@@ -2,7 +2,7 @@ export type MessageCategory = 'otp' | 'family' | 'friends' | 'bank' | 'promo' | 
 
 export type MessageChannel = 'sms' | 'chat';
 
-export type AppView = 'inbox' | 'calls' | 'roadmap' | 'rules' | 'platforms';
+export type AppView = 'inbox' | 'calls' | 'rules' | 'settings';
 
 export type CallMode = 'audio' | 'video';
 
@@ -33,6 +33,14 @@ export interface PrivacySettings {
   lockedCategories: MessageCategory[];
   pinHash?: string;
   pinSalt?: string;
+}
+
+export type RetentionWindow = 'off' | '15m' | '1h' | '24h' | '7d' | '30d';
+
+export interface AppSettings {
+  otpAutoDelete: RetentionWindow;
+  promoAutoDelete: RetentionWindow;
+  spamAutoDelete: RetentionWindow;
 }
 
 export interface IncomingCallInvite {

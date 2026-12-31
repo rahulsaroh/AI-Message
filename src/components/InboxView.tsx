@@ -47,7 +47,8 @@ import { CATEGORY_LABELS } from '../utils/classifier';
 import { isValidPhoneNumber } from '../utils/phoneHelpers';
 import {
   QUICK_REACTION_EMOJIS,
-  countExpiredOtpMessages,
+  RETENTION_WINDOW_LABELS,
+  countMessagesOlderThan,
   detectSuspiciousLinks,
   extractBankSummary,
   formatCurrency,
@@ -70,6 +71,7 @@ import type {
   MessageThread,
   OnlineUser,
   PrivacySettings,
+  RetentionWindow,
   ScheduledMessage,
 } from '../types';
 
@@ -107,6 +109,7 @@ interface InboxViewProps {
   onOpenNewMessage: () => void;
   onStartCall: (thread: MessageThread, mode: CallMode) => void;
   privacySettings: PrivacySettings;
+  otpRetention: RetentionWindow;
   unlockedCategories: MessageCategory[];
   onOpenPrivacyModal: () => void;
   onRequestUnlockCategory: (cat: MessageCategory) => void;
@@ -205,6 +208,7 @@ export function InboxView({
   onOpenNewMessage,
   onStartCall,
   privacySettings,
+  otpRetention,
   unlockedCategories,
   onOpenPrivacyModal,
   onRequestUnlockCategory,
@@ -240,7 +244,10 @@ export function InboxView({
     [threads]
   );
   const archivedCount = useMemo(() => threads.filter((t) => t.archived).length, [threads]);
-  const expiredOtpCount = useMemo(() => countExpiredOtpMessages(threads), [threads]);
+  const expiredOtpCount = useMemo(
+    () => countMessagesOlderThan(threads, 'otp', otpRetention === 'off' ? '24h' : otpRetention),
+    [threads, otpRetention]
+  );
   const bankSummary = useMemo(() => extractBankSummary(threads), [threads]);
 
   const filteredThreads = useMemo(() => {
@@ -802,7 +809,8 @@ export function InboxView({
           {categoryFilter === 'otp' && expiredOtpCount > 0 && (
             <div className="rounded-lg bg-teal-50 border border-teal-200 px-3 py-2 flex items-center justify-between gap-2 text-xs">
               <span className="text-teal-900">
-                {expiredOtpCount} expired OTP{expiredOtpCount === 1 ? '' : 's'} (&gt;15 min)
+                {expiredOtpCount} expired OTP{expiredOtpCount === 1 ? '' : 's'} (&gt;
+                {RETENTION_WINDOW_LABELS[otpRetention === 'off' ? '24h' : otpRetention]})
               </span>
               <button
                 type="button"

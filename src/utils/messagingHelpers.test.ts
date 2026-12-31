@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  applyRetentionSettings,
   countExpiredOtpMessages,
+  countMessagesOlderThan,
   detectSuspiciousLinks,
   extractBankSummary,
   getDueScheduledMessages,
@@ -206,3 +208,69 @@ test('sortThreadsPinnedFirst keeps pinned conversations on top ordered by latest
   assert.equal(sorted[0].id, 't2');
   assert.equal(sorted[1].id, 't1');
 });
+
+test('applyRetentionSettings removes expired OTP, promo, and spam messages while keeping starred and recent messages', () => {
+  const hour = 60 * 60 * 1000;
+  const day = 24 * hour;
+  const now = 100 * day;
+  const threads: MessageThread[] = [
+    {
+      id: 'otp-24h',
+      senderName: 'Auth',
+      senderHandle: 'AUTH',
+      channel: 'sms',
+      category: 'otp',
+      classificationReason: 'OTP',
+      unreadCount: 2,
+      messages: [
+        { id: 'o1', text: 'Old OTP', timestamp: now - 25 * hour, direction: 'incoming', channel: 'sms' },
+        { id: 'o2', text: 'Starred OTP', timestamp: now - 30 * hour, direction: 'incoming', channel: 'sms', starred: true },
+        { id: 'o3', text: 'Recent OTP', timestamp: now - 2 * hour, direction: 'incoming', channel: 'sms' },
+      ],
+    },
+    {
+      id: 'promo-old',
+      senderName: 'Store',
+      senderHandle: 'STORE',
+      channel: 'sms',
+      category: 'promo',
+      classificationReason: 'Promo',
+      unreadCount: 0,
+      messages: [
+        { id: 'p1', text: '50% off', timestamp: now - 8 * day, direction: 'incoming', channel: 'sms' },
+      ],
+    },
+    {
+      id: 'spam-old',
+      senderName: 'Scam',
+      senderHandle: 'SCAM',
+      channel: 'sms',
+      category: 'spam',
+      classificationReason: 'Spam',
+      unreadCount: 0,
+      messages: [
+        { id: 's1', text: 'Win now', timestamp: now - 31 * day, direction: 'incoming', channel: 'sms' },
+      ],
+    },
+  ];
+
+  assert.equal(countMessagesOlderThan(threads, 'otp', '24h', now), 1);
+  assert.equal(countMessagesOlderThan(threads, 'promo', '7d', now), 1);
+  assert.equal(countMessagesOlderThan(threads, 'spam', '30d', now), 1);
+
+  const res = applyRetentionSettings(
+    threads,
+    { otpAutoDelete: '24h', promoAutoDelete: '7d', spamAutoDelete: '30d' },
+    now
+  );
+  assert.equal(res.removedOtp, 1);
+  assert.equal(res.removedPromo, 1);
+  assert.equal(res.removedSpam, 1);
+  assert.equal(res.totalRemoved, 3);
+  assert.equal(res.threads.length, 1);
+  assert.deepEqual(
+    res.threads[0].messages.map((m) => m.id),
+    ['o2', 'o3']
+  );
+});
+

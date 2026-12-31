@@ -4,9 +4,8 @@ import { InboxView } from './components/InboxView';
 import type { CategoryFilter } from './components/InboxView';
 import { CallsView } from './components/CallsView';
 import { CallModal } from './components/CallModal';
-import { RoadmapView } from './components/RoadmapView';
 import { RulesView } from './components/RulesView';
-import { PlatformsView } from './components/PlatformsView';
+import { SettingsView } from './components/SettingsView';
 import { InstallModal } from './components/InstallModal';
 import { SimulateMessageModal } from './components/SimulateMessageModal';
 import { NewMessageModal } from './components/NewMessageModal';
@@ -14,17 +13,20 @@ import { AccountModal } from './components/AccountModal';
 import { IncomingCallModal } from './components/IncomingCallModal';
 import { PrivacyLockModal } from './components/PrivacyLockModal';
 import { SafetyNumberModal } from './components/SafetyNumberModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useCallPresence } from './hooks/useCallPresence';
 import type { IncomingLiveChatMessage } from './hooks/useCallPresence';
 import { INITIAL_CUSTOM_RULES, buildSeedThreads } from './data/seedData';
-import { ROADMAP_PHASES } from './data/roadmapData';
 import { CATEGORY_LABELS, classifyMessage } from './utils/classifier';
 import { evaluateCallerRisk } from './utils/callerId';
 import { showBackgroundNotification } from './utils/notifications';
 import { reclassifyThreads } from './utils/threadHelpers';
 import {
+  DEFAULT_APP_SETTINGS,
+  RETENTION_WINDOW_MS,
+  applyRetentionSettings,
   getDueScheduledMessages,
   pruneExpiredOtps,
   toggleReaction,
@@ -40,14 +42,22 @@ import {
   getSmsPermissionStatus,
   isNativeAndroid,
   listenForIncomingSms,
+  listenForSmsInboxChanges,
+  readAllNativeSmsInbox,
   readNativeSmsInbox,
   requestDefaultSmsRole,
   requestSmsPermissions,
   sendNativeSms,
 } from './native/smsBridge';
-import { isDuplicateIncomingSms, mapNativeSmsToThreads, normalizeHandleKey } from './native/smsMapper';
+import {
+  isDuplicateIncomingSms,
+  mapNativeSmsToThreads,
+  mergeNativeSmsIntoThreads,
+  normalizeHandleKey,
+} from './native/smsMapper';
 import type { NativeSmsRecord } from './native/smsMapper';
 import type {
+  AppSettings,
   AppView,
   BlockedNumberEntry,
   CallLogEntry,
@@ -60,7 +70,6 @@ import type {
   MessageReplyRef,
   MessageThread,
   PrivacySettings,
-  RoadmapStatus,
   ScheduledMessage,
   UserProfile,
 } from './types';
@@ -68,12 +77,14 @@ import type {
 const STORAGE_KEYS = {
   threads: 'postline_threads_v1',
   rules: 'postline_rules_v1',
-  roadmap: 'postline_roadmap_v1',
   calls: 'postline_calls_v1',
   profile: 'postline_profile_v1',
   scheduled: 'postline_scheduled_v1',
   blocked: 'postline_blocked_v1',
   privacy: 'postline_privacy_v1',
+  settings: 'postline_settings_v1',
+  smsSynced: 'postline_sms_synced_v1',
+  smsFullHistorySynced: 'postline_sms_full_history_v1',
 };
 
 const DEFAULT_PRIVACY: PrivacySettings = {
@@ -86,46 +97,48 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return fallback;
-    return JSON.parse(raw) as T;
+    const parsed = JSON.parse(raw);
+    if (parsed === null || parsed === undefined) return fallback;
+    if (Array.isArray(fallback) && !Array.isArray(parsed)) return fallback;
+    return parsed as T;
   } catch {
     return fallback;
   }
 }
 
-function buildDefaultRoadmapStatuses(): Record<string, RoadmapStatus> {
-  const map: Record<string, RoadmapStatus> = {};
-  for (const phase of ROADMAP_PHASES) {
-    for (const m of phase.milestones) {
-      map[m.id] = m.defaultStatus;
-    }
-  }
-  return map;
-}
-
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>('inbox');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
-  const [rules, setRules] = useState<ClassificationRule[]>(() =>
-    loadFromStorage<ClassificationRule[]>(STORAGE_KEYS.rules, INITIAL_CUSTOM_RULES)
-  );
+  const [rules, setRules] = useState<ClassificationRule[]>(() => {
+    const loaded = loadFromStorage<ClassificationRule[]>(STORAGE_KEYS.rules, INITIAL_CUSTOM_RULES);
+    return Array.isArray(loaded) && loaded.length > 0 ? loaded : INITIAL_CUSTOM_RULES;
+  });
+  const [appSettings, setAppSettings] = useState<AppSettings>(() => ({
+    ...DEFAULT_APP_SETTINGS,
+    ...loadFromStorage<Partial<AppSettings>>(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS),
+  }));
   const [threads, setThreads] = useState<MessageThread[]>(() => {
+    const initialSettings: AppSettings = {
+      ...DEFAULT_APP_SETTINGS,
+      ...loadFromStorage<Partial<AppSettings>>(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS),
+    };
     const stored = loadFromStorage<MessageThread[] | null>(STORAGE_KEYS.threads, null);
-    if (stored && stored.length > 0) return stored;
-    return buildSeedThreads(INITIAL_CUSTOM_RULES);
+    const base =
+      Array.isArray(stored) && stored.length > 0 ? stored : buildSeedThreads(INITIAL_CUSTOM_RULES);
+    return applyRetentionSettings(base, initialSettings).threads;
   });
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(() => {
     const stored = loadFromStorage<MessageThread[] | null>(STORAGE_KEYS.threads, null);
-    return stored && stored.length > 0 ? stored[0].id : 't-mom';
+    return Array.isArray(stored) && stored.length > 0 ? stored[0].id : 't-mom';
   });
-  const [milestoneStatuses, setMilestoneStatuses] = useState<Record<string, RoadmapStatus>>(() =>
-    loadFromStorage<Record<string, RoadmapStatus>>(STORAGE_KEYS.roadmap, buildDefaultRoadmapStatuses())
-  );
-  const [callHistory, setCallHistory] = useState<CallLogEntry[]>(() =>
-    loadFromStorage<CallLogEntry[]>(STORAGE_KEYS.calls, [])
-  );
-  const [scheduledMessages, setScheduledMessages] = useState<ScheduledMessage[]>(() =>
-    loadFromStorage<ScheduledMessage[]>(STORAGE_KEYS.scheduled, [])
-  );
+  const [callHistory, setCallHistory] = useState<CallLogEntry[]>(() => {
+    const loaded = loadFromStorage<CallLogEntry[]>(STORAGE_KEYS.calls, []);
+    return Array.isArray(loaded) ? loaded : [];
+  });
+  const [scheduledMessages, setScheduledMessages] = useState<ScheduledMessage[]>(() => {
+    const loaded = loadFromStorage<ScheduledMessage[]>(STORAGE_KEYS.scheduled, []);
+    return Array.isArray(loaded) ? loaded : [];
+  });
   const [userProfile, setUserProfile] = useState<UserProfile | null>(() =>
     loadFromStorage<UserProfile | null>(STORAGE_KEYS.profile, null)
   );
@@ -145,9 +158,10 @@ export default function App() {
   const [showSimulator, setShowSimulator] = useState(false);
   const [showNewMessage, setShowNewMessage] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
-  const [blockedNumbers, setBlockedNumbers] = useState<BlockedNumberEntry[]>(() =>
-    loadFromStorage<BlockedNumberEntry[]>(STORAGE_KEYS.blocked, [])
-  );
+  const [blockedNumbers, setBlockedNumbers] = useState<BlockedNumberEntry[]>(() => {
+    const loaded = loadFromStorage<BlockedNumberEntry[]>(STORAGE_KEYS.blocked, []);
+    return Array.isArray(loaded) ? loaded : [];
+  });
   const [privacySettings, setPrivacySettings] = useState<PrivacySettings>(() => ({
     ...DEFAULT_PRIVACY,
     ...loadFromStorage<Partial<PrivacySettings>>(STORAGE_KEYS.privacy, DEFAULT_PRIVACY),
@@ -164,10 +178,43 @@ export default function App() {
   const [nativeAndroid] = useState<boolean>(() => isNativeAndroid());
   const [smsSyncing, setSmsSyncing] = useState(false);
   const [smsPermissionGranted, setSmsPermissionGranted] = useState(false);
+  const [smsSynced, setSmsSynced] = useState<boolean>(() =>
+    loadFromStorage<boolean>(STORAGE_KEYS.smsSynced, false)
+  );
+  const [smsFullHistorySynced, setSmsFullHistorySynced] = useState<boolean>(() =>
+    loadFromStorage<boolean>(STORAGE_KEYS.smsFullHistorySynced, false)
+  );
+  const [smsSyncProgress, setSmsSyncProgress] = useState<{ loaded: number; total: number } | null>(null);
   const [isDefaultSms, setIsDefaultSms] = useState(false);
+  const smsSyncedRef = useRef(smsSynced);
+  const smsFullHistorySyncedRef = useRef(smsFullHistorySynced);
+  const smsSyncInFlightRef = useRef(false);
+  const smsGrantedRef = useRef(smsPermissionGranted);
   const rulesRef = useRef(rules);
   const privacyRef = useRef(privacySettings);
   const blockedRef = useRef(blockedNumbers);
+
+  useEffect(() => {
+    smsSyncedRef.current = smsSynced;
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.smsSynced, JSON.stringify(smsSynced));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [smsSynced]);
+
+  useEffect(() => {
+    smsFullHistorySyncedRef.current = smsFullHistorySynced;
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.smsFullHistorySynced, JSON.stringify(smsFullHistorySynced));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [smsFullHistorySynced]);
+
+  useEffect(() => {
+    smsGrantedRef.current = smsPermissionGranted;
+  }, [smsPermissionGranted]);
 
   useEffect(() => {
     privacyRef.current = privacySettings;
@@ -343,13 +390,30 @@ export default function App() {
     }
   }, [rules]);
 
+  const appSettingsRef = useRef(appSettings);
+
   useEffect(() => {
+    appSettingsRef.current = appSettings;
     try {
-      window.localStorage.setItem(STORAGE_KEYS.roadmap, JSON.stringify(milestoneStatuses));
+      window.localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(appSettings));
     } catch {
       // Ignore storage quota errors
     }
-  }, [milestoneStatuses]);
+    setThreads((prev) => {
+      const res = applyRetentionSettings(prev, appSettings);
+      return res.totalRemoved > 0 ? res.threads : prev;
+    });
+  }, [appSettings]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setThreads((prev) => {
+        const res = applyRetentionSettings(prev, appSettingsRef.current);
+        return res.totalRemoved > 0 ? res.threads : prev;
+      });
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     try {
@@ -390,8 +454,32 @@ export default function App() {
     }, 2800);
   };
 
+  const refreshAndroidSmsSilently = async () => {
+    if (!nativeAndroid || !smsGrantedRef.current || smsSyncInFlightRef.current) return;
+    if (!smsFullHistorySyncedRef.current) {
+      void syncAndroidSms(false);
+      return;
+    }
+    try {
+      const rawMessages = await readNativeSmsInbox(250);
+      if (rawMessages.length === 0) return;
+      setThreads((prev) => {
+        const { threads: merged, addedCount } = mergeNativeSmsIntoThreads(
+          prev,
+          rawMessages,
+          rulesRef.current
+        );
+        if (addedCount === 0) return prev;
+        return applyRetentionSettings(merged, appSettingsRef.current).threads;
+      });
+    } catch {
+      // Silent background sync; ignore transient errors
+    }
+  };
+
   const syncAndroidSms = async (promptIfNeeded: boolean) => {
-    if (!nativeAndroid) return;
+    if (!nativeAndroid || smsSyncInFlightRef.current) return;
+    smsSyncInFlightRef.current = true;
     setSmsSyncing(true);
     try {
       const status = promptIfNeeded
@@ -399,26 +487,60 @@ export default function App() {
         : await getSmsPermissionStatus();
       const granted = status?.sms === 'granted';
       setSmsPermissionGranted(granted);
+      smsGrantedRef.current = granted;
       setIsDefaultSms(Boolean(status?.isDefaultSmsApp));
       if (!granted) {
+        setSmsSynced(false);
+        setSmsFullHistorySynced(false);
         if (promptIfNeeded) {
           showToast('Grant SMS permission to load real messages');
         }
         return;
       }
-      const rawMessages = await readNativeSmsInbox(250);
+
+      const rawMessages = await readAllNativeSmsInbox({
+        batchSize: 500,
+        onProgress: (loaded, total) => {
+          setSmsSyncProgress({ loaded, total });
+        },
+      });
+
       if (rawMessages.length > 0) {
-        const mapped = mapNativeSmsToThreads(rawMessages, rules);
-        setThreads(mapped);
-        setSelectedThreadId((prev) => (mapped.some((t) => t.id === prev) ? prev : mapped[0]?.id ?? null));
-        showToast(`Synced ${rawMessages.length} real SMS messages`);
-      } else {
+        if (smsSyncedRef.current && !promptIfNeeded) {
+          setThreads((prev) => {
+            const { threads: merged, addedCount } = mergeNativeSmsIntoThreads(
+              prev,
+              rawMessages,
+              rulesRef.current
+            );
+            if (addedCount === 0) return prev;
+            return applyRetentionSettings(merged, appSettingsRef.current).threads;
+          });
+          if (!smsFullHistorySyncedRef.current) {
+            showToast(`Synced full history (${rawMessages.length.toLocaleString()} SMS messages)`);
+          }
+        } else {
+          const mapped = applyRetentionSettings(
+            mapNativeSmsToThreads(rawMessages, rulesRef.current),
+            appSettingsRef.current
+          ).threads;
+          setThreads(mapped);
+          setSelectedThreadId((prev) => (mapped.some((t) => t.id === prev) ? prev : mapped[0]?.id ?? null));
+          showToast(`Synced all ${rawMessages.length.toLocaleString()} SMS messages`);
+        }
+      } else if (promptIfNeeded) {
         showToast('No SMS messages found on device');
       }
+      setSmsSynced(true);
+      setSmsFullHistorySynced(true);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to sync Android SMS');
+      if (promptIfNeeded) {
+        showToast(err instanceof Error ? err.message : 'Unable to sync Android SMS');
+      }
     } finally {
+      smsSyncInFlightRef.current = false;
       setSmsSyncing(false);
+      setSmsSyncProgress(null);
     }
   };
 
@@ -435,7 +557,8 @@ export default function App() {
 
   useEffect(() => {
     if (!nativeAndroid) return;
-    let cleanup = () => {};
+    let cleanupSms = () => {};
+    let cleanupInbox = () => {};
     void syncAndroidSms(false);
     void listenForIncomingSms((sms: NativeSmsRecord) => {
       setThreads((prev) => {
@@ -463,8 +586,9 @@ export default function App() {
               ? {
                   ...t,
                   senderName: sms.contactName?.trim() || t.senderName,
-                  category: cls.category,
-                  classificationReason: cls.meta.reason,
+                  archived: false,
+                  category: t.categoryLockedByRule ? t.category : cls.category,
+                  classificationReason: t.categoryLockedByRule ? t.classificationReason : cls.meta.reason,
                   unreadCount: t.unreadCount + 1,
                   messages: [...t.messages, newMsg],
                 }
@@ -486,9 +610,27 @@ export default function App() {
       });
       showToast(`New SMS from ${sms.contactName?.trim() || sms.address}`);
     }).then((unsub) => {
-      cleanup = unsub;
+      cleanupSms = unsub;
     });
-    return () => cleanup();
+
+    void listenForSmsInboxChanges(() => {
+      void refreshAndroidSmsSilently();
+    }).then((unsub) => {
+      cleanupInbox = unsub;
+    });
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshAndroidSmsSilently();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      cleanupSms();
+      cleanupInbox();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [nativeAndroid]);
 
   const handleSelectThread = (id: string | null) => {
@@ -679,13 +821,24 @@ export default function App() {
   };
 
   const handleCleanupExpiredOtps = () => {
-    const { threads: nextThreads, removedCount } = pruneExpiredOtps(threads);
+    const maxAgeMs = RETENTION_WINDOW_MS[appSettings.otpAutoDelete] ?? 24 * 60 * 60 * 1000;
+    const { threads: nextThreads, removedCount } = pruneExpiredOtps(threads, maxAgeMs);
     if (removedCount === 0) {
       showToast('No expired OTP messages to remove');
       return;
     }
     setThreads(nextThreads);
     showToast(`Cleaned up ${removedCount} expired OTP${removedCount === 1 ? '' : 's'}`);
+  };
+
+  const handleRunCleanupNow = () => {
+    const res = applyRetentionSettings(threads, appSettings);
+    if (res.totalRemoved === 0) {
+      showToast('No expired messages to remove');
+      return;
+    }
+    setThreads(res.threads);
+    showToast(`Removed ${res.totalRemoved} expired message${res.totalRemoved === 1 ? '' : 's'}`);
   };
 
   const handleMoveCategory = (threadId: string, newCategory: MessageCategory) => {
@@ -821,20 +974,6 @@ export default function App() {
     setRules(nextRules);
     setThreads((prev) => reclassifyThreads(prev, nextRules));
     showToast('Rule removed');
-  };
-
-  const handleCycleMilestoneStatus = (milestoneId: string) => {
-    const order: RoadmapStatus[] = ['planned', 'in_progress', 'done'];
-    setMilestoneStatuses((prev) => {
-      const current = prev[milestoneId] ?? 'planned';
-      const next = order[(order.indexOf(current) + 1) % order.length];
-      return { ...prev, [milestoneId]: next };
-    });
-  };
-
-  const handleResetRoadmap = () => {
-    setMilestoneStatuses(buildDefaultRoadmapStatuses());
-    showToast('Roadmap progress reset');
   };
 
   const handleStartCall = (target: CallSessionTarget, direction: 'outgoing' | 'joined' = 'outgoing') => {
@@ -1073,10 +1212,25 @@ export default function App() {
         onQuickInstall={install}
       />
 
-      {nativeAndroid && !smsPermissionGranted && (
+      {nativeAndroid && smsSyncing && smsSyncProgress && smsSynced && (
+        <div className="bg-teal-50 border-b border-teal-200 px-4 py-1.5 flex items-center justify-between gap-2 text-xs text-teal-950 shrink-0">
+          <span>
+            Syncing full message history… {smsSyncProgress.loaded.toLocaleString()} / {smsSyncProgress.total.toLocaleString()}
+          </span>
+          <span className="font-mono tabular-nums text-teal-800">
+            {smsSyncProgress.total > 0
+              ? `${Math.min(100, Math.round((smsSyncProgress.loaded / smsSyncProgress.total) * 100))}%`
+              : ''}
+          </span>
+        </div>
+      )}
+
+      {nativeAndroid && !smsSynced && (
         <div className="bg-teal-50 border-b border-teal-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-teal-950 shrink-0">
           <span>
-            {smsPermissionGranted
+            {smsSyncing && smsSyncProgress
+              ? `Syncing all SMS history (${smsSyncProgress.loaded.toLocaleString()} / ${smsSyncProgress.total.toLocaleString()})…`
+              : smsPermissionGranted
               ? isDefaultSms
                 ? 'Connected to real Android SMS (Default SMS app)'
                 : 'Connected to real Android SMS'
@@ -1105,85 +1259,122 @@ export default function App() {
       )}
 
       {activeView === 'inbox' && (
-        <InboxView
-          threads={threads}
-          scheduledMessages={scheduledMessages}
-          onlineUsers={presence.onlineUsers}
-          typingByPhone={presence.typingByPhone}
-          currentActorId={currentActorId}
-          categoryFilter={categoryFilter}
-          onChangeCategoryFilter={setCategoryFilter}
-          selectedThreadId={selectedThreadId}
-          onSelectThread={handleSelectThread}
-          onSendReply={handleSendReply}
-          onScheduleReply={handleScheduleReply}
-          onSendScheduledNow={handleSendScheduledNow}
-          onCancelScheduled={handleCancelScheduled}
-          onToggleReaction={handleToggleReaction}
-          onToggleStarMessage={handleToggleStarMessage}
-          onTogglePinThread={handleTogglePinThread}
-          onToggleMuteThread={handleToggleMuteThread}
-          onToggleArchiveThread={handleToggleArchiveThread}
-          onCleanupExpiredOtps={handleCleanupExpiredOtps}
-          onTypingChange={presence.sendChatTyping}
-          onMoveCategory={handleMoveCategory}
-          onDeleteThread={handleDeleteThread}
-          onOpenSimulator={() => setShowSimulator(true)}
-          onOpenNewMessage={() => setShowNewMessage(true)}
-          onStartCall={handleStartCallFromThread}
+        <ErrorBoundary label="Inbox" resetKey={activeView}>
+          <InboxView
+            threads={threads}
+            scheduledMessages={scheduledMessages}
+            onlineUsers={presence.onlineUsers}
+            typingByPhone={presence.typingByPhone}
+            currentActorId={currentActorId}
+            categoryFilter={categoryFilter}
+            onChangeCategoryFilter={setCategoryFilter}
+            selectedThreadId={selectedThreadId}
+            onSelectThread={handleSelectThread}
+            onSendReply={handleSendReply}
+            onScheduleReply={handleScheduleReply}
+            onSendScheduledNow={handleSendScheduledNow}
+            onCancelScheduled={handleCancelScheduled}
+            onToggleReaction={handleToggleReaction}
+            onToggleStarMessage={handleToggleStarMessage}
+            onTogglePinThread={handleTogglePinThread}
+            onToggleMuteThread={handleToggleMuteThread}
+            onToggleArchiveThread={handleToggleArchiveThread}
+            onCleanupExpiredOtps={handleCleanupExpiredOtps}
+            onTypingChange={presence.sendChatTyping}
+            onMoveCategory={handleMoveCategory}
+            onDeleteThread={handleDeleteThread}
+            onOpenSimulator={() => setShowSimulator(true)}
+            onOpenNewMessage={() => setShowNewMessage(true)}
+            onStartCall={handleStartCallFromThread}
+            privacySettings={privacySettings}
+            otpRetention={appSettings.otpAutoDelete}
+            unlockedCategories={unlockedCategories}
+            onOpenPrivacyModal={() => {
+              setPendingUnlockCategory(null);
+              setPrivacyModalMode('manage');
+            }}
+            onRequestUnlockCategory={handleRequestUnlockCategory}
+            onOpenSafetyNumber={(peer) => setSafetyNumberTarget(peer)}
+          />
+        </ErrorBoundary>
+      )}
+
+      {activeView === 'calls' && (
+        <ErrorBoundary
+          label="Calls"
+          resetKey={activeView}
+          onReset={() => setActiveView('inbox')}
+          resetLabel="Back to Inbox"
+        >
+          <CallsView
+            history={callHistory}
+            profile={userProfile}
+            onlineUsers={presence.onlineUsers}
+            threads={threads}
+            blockedNumbers={blockedNumbers}
+            autoBlockSpammers={privacySettings.autoBlockSpammers}
+            onToggleAutoBlock={handleToggleAutoBlock}
+            onBlockNumber={handleBlockNumber}
+            onUnblockNumber={handleUnblockNumber}
+            onOpenAccount={() => setShowAccountModal(true)}
+            onStartCall={(target) => handleStartCall(target, 'outgoing')}
+            onStartMessageByPhone={(phone, name) =>
+              handleStartMessageByPhone({ phone, name, channel: 'sms' })
+            }
+          />
+        </ErrorBoundary>
+      )}
+
+      {activeView === 'rules' && (
+        <ErrorBoundary
+          label="Rules"
+          resetKey={activeView}
+          onReset={() => setActiveView('inbox')}
+          resetLabel="Back to Inbox"
+        >
+          <RulesView
+            rules={rules}
+            onAddRule={handleAddRule}
+            onToggleRule={handleToggleRule}
+            onDeleteRule={handleDeleteRule}
+          />
+        </ErrorBoundary>
+      )}
+
+      {activeView === 'settings' && (
+        <SettingsView
+          settings={appSettings}
           privacySettings={privacySettings}
-          unlockedCategories={unlockedCategories}
+          threads={threads}
+          profile={userProfile}
+          nativeAndroid={nativeAndroid}
+          smsPermissionGranted={smsPermissionGranted}
+          smsSyncing={smsSyncing}
+          isDefaultSms={isDefaultSms}
+          isInstalled={isInstalled}
+          isInstallable={isInstallable}
+          onUpdateSettings={(next) => {
+            setAppSettings(next);
+            showToast('Settings saved');
+          }}
+          onRunCleanupNow={handleRunCleanupNow}
+          onToggleIncognito={() =>
+            setPrivacySettings((prev) => {
+              const next = !prev.incognitoRead;
+              showToast(next ? 'Incognito read receipts enabled' : 'Read receipts restored');
+              return { ...prev, incognitoRead: next };
+            })
+          }
+          onToggleAutoBlock={handleToggleAutoBlock}
           onOpenPrivacyModal={() => {
             setPendingUnlockCategory(null);
             setPrivacyModalMode('manage');
           }}
-          onRequestUnlockCategory={handleRequestUnlockCategory}
-          onOpenSafetyNumber={(peer) => setSafetyNumberTarget(peer)}
-        />
-      )}
-
-      {activeView === 'calls' && (
-        <CallsView
-          history={callHistory}
-          profile={userProfile}
-          onlineUsers={presence.onlineUsers}
-          threads={threads}
-          blockedNumbers={blockedNumbers}
-          autoBlockSpammers={privacySettings.autoBlockSpammers}
-          onToggleAutoBlock={handleToggleAutoBlock}
-          onBlockNumber={handleBlockNumber}
-          onUnblockNumber={handleUnblockNumber}
           onOpenAccount={() => setShowAccountModal(true)}
-          onStartCall={(target) => handleStartCall(target, 'outgoing')}
-          onStartMessageByPhone={(phone, name) =>
-            handleStartMessageByPhone({ phone, name, channel: 'sms' })
-          }
-        />
-      )}
-
-      {activeView === 'roadmap' && (
-        <RoadmapView
-          milestoneStatuses={milestoneStatuses}
-          onCycleMilestoneStatus={handleCycleMilestoneStatus}
-          onResetStatuses={handleResetRoadmap}
-        />
-      )}
-
-      {activeView === 'rules' && (
-        <RulesView
-          rules={rules}
-          onAddRule={handleAddRule}
-          onToggleRule={handleToggleRule}
-          onDeleteRule={handleDeleteRule}
-        />
-      )}
-
-      {activeView === 'platforms' && (
-        <PlatformsView
-          isInstallable={isInstallable}
-          isInstalled={isInstalled}
+          onOpenInstall={() => setShowInstallModal(true)}
           onQuickInstall={install}
-          onOpenInstallModal={() => setShowInstallModal(true)}
+          onSyncAllSms={() => void syncAndroidSms(true)}
+          onRequestDefaultSms={() => void handleRequestDefaultSms()}
         />
       )}
 
@@ -1205,6 +1396,8 @@ export default function App() {
 
       <NewMessageModal
         open={showNewMessage}
+        threads={threads}
+        onlineUsers={presence.onlineUsers}
         onClose={() => setShowNewMessage(false)}
         onStartMessage={handleStartMessageByPhone}
         onStartCall={handleStartCallByPhone}
@@ -1288,16 +1481,23 @@ export default function App() {
       />
 
       {activeCall && (
-        <CallModal
-          session={activeCall}
-          displayName={userProfile?.displayName || 'You'}
-          ringStatusText={
-            activeCall.ringCallId && presence.outgoingRing?.callId === activeCall.ringCallId
-              ? presence.outgoingRing.message
-              : null
-          }
-          onEnd={handleEndCall}
-        />
+        <ErrorBoundary
+          label="Call screen"
+          resetKey={activeCall.roomId}
+          onReset={() => setActiveCall(null)}
+          resetLabel="Close call"
+        >
+          <CallModal
+            session={activeCall}
+            displayName={userProfile?.displayName || 'You'}
+            ringStatusText={
+              activeCall.ringCallId && presence.outgoingRing?.callId === activeCall.ringCallId
+                ? presence.outgoingRing.message
+                : null
+            }
+            onEnd={handleEndCall}
+          />
+        </ErrorBoundary>
       )}
 
       {!isOnline && (

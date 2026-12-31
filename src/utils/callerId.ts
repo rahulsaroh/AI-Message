@@ -6,14 +6,14 @@ export interface CallerRiskResult {
   reason: string;
 }
 
-function onlyDigits(input: string): string {
-  return input.replace(/\D/g, '');
+function onlyDigits(input: string | null | undefined): string {
+  return String(input ?? '').replace(/\D/g, '');
 }
 
 export function evaluateCallerRisk(
-  rawPhone: string,
-  blockedList: BlockedNumberEntry[],
-  threads: MessageThread[],
+  rawPhone: string | null | undefined,
+  blockedList: BlockedNumberEntry[] = [],
+  threads: MessageThread[] = [],
   onlineUsers: OnlineUser[] = []
 ): CallerRiskResult {
   const digits = onlyDigits(rawPhone);
@@ -21,7 +21,11 @@ export function evaluateCallerRisk(
     return { level: 'unknown', label: 'Unknown caller', reason: 'No phone number provided.' };
   }
 
-  const blocked = blockedList.find((b) => b.phoneDigits === digits);
+  const safeBlocked = Array.isArray(blockedList) ? blockedList : [];
+  const safeThreads = Array.isArray(threads) ? threads : [];
+  const safeOnline = Array.isArray(onlineUsers) ? onlineUsers : [];
+
+  const blocked = safeBlocked.find((b) => b && b.phoneDigits === digits);
   if (blocked) {
     return {
       level: 'spam',
@@ -30,8 +34,8 @@ export function evaluateCallerRisk(
     };
   }
 
-  const spamThread = threads.find(
-    (t) => t.category === 'spam' && onlyDigits(t.senderHandle) === digits
+  const spamThread = safeThreads.find(
+    (t) => t && t.category === 'spam' && onlyDigits(t.senderHandle) === digits
   );
   if (spamThread) {
     return {
@@ -41,8 +45,9 @@ export function evaluateCallerRisk(
     };
   }
 
-  const trustedThread = threads.find(
+  const trustedThread = safeThreads.find(
     (t) =>
+      t &&
       (t.category === 'family' || t.category === 'friends' || t.category === 'bank') &&
       onlyDigits(t.senderHandle) === digits
   );
@@ -54,7 +59,7 @@ export function evaluateCallerRisk(
     };
   }
 
-  const onlinePeer = onlineUsers.find((u) => u.phoneDigits === digits);
+  const onlinePeer = safeOnline.find((u) => u && u.phoneDigits === digits);
   if (onlinePeer) {
     return {
       level: 'unknown',

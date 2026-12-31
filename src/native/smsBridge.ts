@@ -8,6 +8,12 @@ export interface SmsPermissionStatus {
   isDefaultSmsApp: boolean;
 }
 
+export interface DeviceContact {
+  id: string;
+  name: string;
+  phone: string;
+}
+
 export interface SmsInboxPage {
   messages: NativeSmsRecord[];
   total: number;
@@ -18,6 +24,8 @@ export interface SmsInboxPage {
 interface PostlineSmsNativePlugin {
   getPermissionStatus(): Promise<SmsPermissionStatus>;
   requestSmsPermissions(): Promise<SmsPermissionStatus>;
+  requestContactsPermission(): Promise<{ granted: boolean }>;
+  readContacts(): Promise<{ contacts: DeviceContact[] }>;
   isDefaultSmsApp(): Promise<{ isDefault: boolean }>;
   requestDefaultSmsRole(): Promise<{ isDefault: boolean }>;
   readInbox(options?: { limit?: number; offset?: number }): Promise<SmsInboxPage>;
@@ -46,6 +54,18 @@ export async function getSmsPermissionStatus(): Promise<SmsPermissionStatus | nu
 export async function requestSmsPermissions(): Promise<SmsPermissionStatus | null> {
   if (!isNativeAndroid()) return null;
   return PostlineSms.requestSmsPermissions();
+}
+
+export async function requestContactsPermission(): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  const res = await PostlineSms.requestContactsPermission();
+  return Boolean(res.granted);
+}
+
+export async function readNativeContacts(): Promise<DeviceContact[]> {
+  if (!isNativeAndroid()) return [];
+  const res = await PostlineSms.readContacts();
+  return res.contacts ?? [];
 }
 
 export async function requestDefaultSmsRole(): Promise<boolean> {

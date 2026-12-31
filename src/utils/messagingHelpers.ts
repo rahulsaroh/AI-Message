@@ -1,12 +1,39 @@
 import type {
+  AppSettings,
+  MessageCategory,
   MessageReaction,
   MessageThread,
+  RetentionWindow,
   ScheduledMessage,
 } from '../types';
 
 export const QUICK_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '🙏'] as const;
 
 export const DEFAULT_OTP_MAX_AGE_MS = 15 * 60 * 1000;
+
+export const RETENTION_WINDOW_MS: Record<RetentionWindow, number | null> = {
+  off: null,
+  '15m': 15 * 60 * 1000,
+  '1h': 60 * 60 * 1000,
+  '24h': 24 * 60 * 60 * 1000,
+  '7d': 7 * 24 * 60 * 60 * 1000,
+  '30d': 30 * 24 * 60 * 60 * 1000,
+};
+
+export const RETENTION_WINDOW_LABELS: Record<RetentionWindow, string> = {
+  off: 'Never',
+  '15m': '15 minutes',
+  '1h': '1 hour',
+  '24h': '24 hours',
+  '7d': '7 days',
+  '30d': '30 days',
+};
+
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  otpAutoDelete: '24h',
+  promoAutoDelete: 'off',
+  spamAutoDelete: 'off',
+};
 
 export interface BankTransactionItem {
   id: string;
@@ -181,6 +208,88 @@ export function countExpiredOtpMessages(
   return count;
 }
 
+export function countMessagesOlderThan(
+  threads: MessageThread[],
+  category: MessageCategory,
+  window: RetentionWindow,
+  now: number = Date.now()
+): number {
+  const maxAgeMs = RETENTION_WINDOW_MS[window];
+  if (maxAgeMs === null) return 0;
+  let count = 0;
+  for (const thread of threads) {
+    if (thread.category !== category) continue;
+    for (const msg of thread.messages) {
+      if (msg.direction === 'incoming' && !msg.starred && now - msg.timestamp >= maxAgeMs) {
+        count += 1;
+      }
+    }
+  }
+  return count;
+}
+
+export function applyRetentionSettings(
+  threads: MessageThread[],
+  settings: AppSettings,
+  now: number = Date.now()
+): {
+  threads: MessageThread[];
+  removedOtp: number;
+  removedPromo: number;
+  removedSpam: number;
+  totalRemoved: number;
+} {
+  const cutoffs: Partial<Record<MessageCategory, number>> = {};
+  const otpMs = RETENTION_WINDOW_MS[settings.otpAutoDelete];
+  const promoMs = RETENTION_WINDOW_MS[settings.promoAutoDelete];
+  const spamMs = RETENTION_WINDOW_MS[settings.spamAutoDelete];
+  if (otpMs !== null) cutoffs.otp = otpMs;
+  if (promoMs !== null) cutoffs.promo = promoMs;
+  if (spamMs !== null) cutoffs.spam = spamMs;
+
+  if (Object.keys(cutoffs).length === 0) {
+    return { threads, removedOtp: 0, removedPromo: 0, removedSpam: 0, totalRemoved: 0 };
+  }
+
+  let removedOtp = 0;
+  let removedPromo = 0;
+  let removedSpam = 0;
+  const nextThreads: MessageThread[] = [];
+
+  for (const thread of threads) {
+    const maxAgeMs = cutoffs[thread.category];
+    if (maxAgeMs === undefined) {
+      nextThreads.push(thread);
+      continue;
+    }
+    const kept = thread.messages.filter((msg) => {
+      if (msg.direction === 'incoming' && !msg.starred && now - msg.timestamp >= maxAgeMs) {
+        if (thread.category === 'otp') removedOtp += 1;
+        else if (thread.category === 'promo') removedPromo += 1;
+        else if (thread.category === 'spam') removedSpam += 1;
+        return false;
+      }
+      return true;
+    });
+    if (kept.length > 0) {
+      nextThreads.push({
+        ...thread,
+        unreadCount: Math.min(thread.unreadCount, kept.length),
+        messages: kept,
+      });
+    }
+  }
+
+  const totalRemoved = removedOtp + removedPromo + removedSpam;
+  return {
+    threads: totalRemoved > 0 ? nextThreads : threads,
+    removedOtp,
+    removedPromo,
+    removedSpam,
+    totalRemoved,
+  };
+}
+
 export function pruneExpiredOtps(
   threads: MessageThread[],
   maxAgeMs: number = DEFAULT_OTP_MAX_AGE_MS,
@@ -195,7 +304,7 @@ export function pruneExpiredOtps(
       continue;
     }
     const kept = thread.messages.filter((msg) => {
-      if (msg.direction === 'incoming' && now - msg.timestamp >= maxAgeMs) {
+      if (msg.direction === 'incoming' && !msg.starred && now - msg.timestamp >= maxAgeMs) {
         removedCount += 1;
         return false;
       }

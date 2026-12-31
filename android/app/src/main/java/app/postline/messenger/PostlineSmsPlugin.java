@@ -424,6 +424,89 @@ public class PostlineSmsPlugin extends Plugin {
         }
     }
 
+    @PluginMethod
+    public void requestContactsPermission(PluginCall call) {
+        if (getPermissionState("contacts") == PermissionState.GRANTED) {
+            JSObject res = new JSObject();
+            res.put("granted", true);
+            call.resolve(res);
+            return;
+        }
+        requestPermissionForAlias("contacts", call, "contactsPermissionCallback");
+    }
+
+    @PermissionCallback
+    private void contactsPermissionCallback(PluginCall call) {
+        JSObject res = new JSObject();
+        res.put("granted", getPermissionState("contacts") == PermissionState.GRANTED);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void readContacts(PluginCall call) {
+        if (getPermissionState("contacts") != PermissionState.GRANTED) {
+            call.reject("Contacts permission not granted. Call requestContactsPermission first.");
+            return;
+        }
+
+        smsExecutor.execute(() -> {
+            JSArray list = new JSArray();
+            Map<String, Boolean> seenDigits = new HashMap<>();
+            Cursor cursor = null;
+            try {
+                cursor = getContext().getContentResolver().query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[] {
+                        ContactsContract.CommonDataKinds.Phone._ID,
+                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                        ContactsContract.CommonDataKinds.Phone.NUMBER
+                    },
+                    null,
+                    null,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC"
+                );
+                if (cursor != null) {
+                    int idIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone._ID);
+                    int nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME);
+                    int numIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER);
+                    while (cursor.moveToNext()) {
+                        String rawPhone = numIdx >= 0 ? cursor.getString(numIdx) : "";
+                        if (rawPhone == null) continue;
+                        String phone = rawPhone.trim();
+                        if (phone.isEmpty()) continue;
+                        String digits = phone.replaceAll("\\D", "");
+                        if (digits.length() < 7) continue;
+                        String dedupKey = digits.length() > 10 ? digits.substring(digits.length() - 10) : digits;
+                        if (seenDigits.containsKey(dedupKey)) continue;
+                        seenDigits.put(dedupKey, Boolean.TRUE);
+
+                        String displayName = nameIdx >= 0 ? cursor.getString(nameIdx) : "";
+                        if (displayName == null || displayName.trim().isEmpty()) {
+                            displayName = phone;
+                        }
+
+                        JSObject item = new JSObject();
+                        item.put("id", idIdx >= 0 ? cursor.getString(idIdx) : dedupKey);
+                        item.put("name", displayName.trim());
+                        item.put("phone", phone);
+                        list.put(item);
+                    }
+                }
+                JSObject result = new JSObject();
+                result.put("contacts", list);
+                call.resolve(result);
+            } catch (SecurityException se) {
+                call.reject("Missing READ_CONTACTS permission: " + se.getMessage(), se);
+            } catch (Exception e) {
+                call.reject("Failed to read device contacts: " + e.getMessage(), e);
+            } finally {
+                if (cursor != null) {
+                    cursor.close();
+                }
+            }
+        });
+    }
+
     private String resolveContactName(String address) {
         if (address == null || address.trim().isEmpty()) return "";
         if (getPermissionState("contacts") != PermissionState.GRANTED) return "";

@@ -7,8 +7,6 @@ import android.net.Uri;
 import android.provider.CallLog;
 import android.provider.ContactsContract;
 
-import androidx.core.content.ContextCompat;
-
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -17,9 +15,12 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @CapacitorPlugin(
     name = "PostlineCalls",
@@ -35,6 +36,13 @@ import java.util.Map;
     }
 )
 public class PostlineCallsPlugin extends Plugin {
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    @Override
+    protected void handleOnDestroy() {
+        executor.shutdownNow();
+        super.handleOnDestroy();
+    }
 
     @PluginMethod
     public void getPermissionStatus(PluginCall call) {
@@ -57,6 +65,11 @@ public class PostlineCallsPlugin extends Plugin {
         requestPermissionForAliases(new String[] { "callLog", "contacts" }, call, "permissionsCallback");
     }
 
+    @PermissionCallback
+    private void permissionsCallback(PluginCall call) {
+        getPermissionStatus(call);
+    }
+
     @PluginMethod
     public void readCallLog(PluginCall call) {
         if (getPermissionState("callLog") != PermissionState.GRANTED) {
@@ -64,13 +77,18 @@ public class PostlineCallsPlugin extends Plugin {
             return;
         }
 
-        int limit = call.getInt("limit", 100);
-        if (limit < 1) limit = 100;
-        if (limit > 500) limit = 500;
+        if (getContext() == null) {
+            call.reject("Android context unavailable.");
+            return;
+        }
 
-        JSArray list = new JSArray();
-        Map<String, String> contactCache = new HashMap<>();
-        ContentResolver resolver = getContext().getContentResolver();
+        int requestedLimit = call.getInt("limit", 100);
+        final int limit = requestedLimit < 1 ? 100 : Math.min(requestedLimit, 500);
+        final ContentResolver resolver = getContext().getContentResolver();
+
+        executor.execute(() -> {
+            JSArray list = new JSArray();
+            Map<String, String> contactCache = new HashMap<>();
         String[] projection = new String[] {
             CallLog.Calls._ID,
             CallLog.Calls.NUMBER,
@@ -167,11 +185,12 @@ public class PostlineCallsPlugin extends Plugin {
             call.reject("Missing READ_CALL_LOG permission: " + se.getMessage(), se);
         } catch (Exception e) {
             call.reject("Failed to read call log: " + e.getMessage(), e);
-        } finally {
-            if (cursor != null) {
-                cursor.close();
+            } finally {
+                if (cursor != null) {
+                    cursor.close();
+                }
             }
-        }
+        });
     }
 
     private String resolveContactName(String number) {

@@ -91,6 +91,7 @@ import { extractTravelDeliveryDetails } from '../utils/travelParser';
 import { buildCatchUpSummary } from '../utils/threadSummary';
 import { countUnreadByCategory, formatMessageTime, formatRelativeTime, getLatestMessage } from '../utils/threadHelpers';
 import { useVoiceNoteRecorder } from '../hooks/useVoiceNoteRecorder';
+import { useThreadDragAndDrop } from '../hooks/useThreadDragAndDrop';
 import type {
   CallMode,
   ChatMessage,
@@ -300,6 +301,18 @@ export function InboxView({
   const isTypingSentRef = useRef(false);
 
   const voiceRecorder = useVoiceNoteRecorder();
+  const {
+    dragState,
+    recentDropCategory,
+    floatingCardRef,
+    getRowDragHandlers,
+    shouldSuppressClick,
+  } = useThreadDragAndDrop({
+    enabled: !bulkMode,
+    onMoveThread: onMoveCategory,
+  });
+  const isDraggingThread = dragState !== null;
+  const isActivelyDragging = dragState?.phase === 'dragging';
 
   const onlineDigitsSet = useMemo(() => new Set(onlineUsers.map((u) => u.phoneDigits)), [onlineUsers]);
 
@@ -830,10 +843,17 @@ export function InboxView({
             const active = categoryFilter === item.id;
             const count = getCountForFilter(item.id);
             const locked = isCategoryLocked(item.id);
+            const isDropEligible = item.id !== 'all';
+            const isHoveredTarget =
+              isActivelyDragging && isDropEligible && dragState?.hoveredCategory === item.id;
+            const isPulsingTarget = isDropEligible && recentDropCategory === item.id;
+            const isSameAsSource =
+              isActivelyDragging && isDropEligible && dragState?.thread.category === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
+                data-drop-category={isDropEligible ? item.id : undefined}
                 onClick={() => {
                   if (locked) {
                     onRequestUnlockCategory(item.id as MessageCategory);
@@ -843,16 +863,26 @@ export function InboxView({
                   onChangeMobileShowDetail(false);
                 }}
                 aria-pressed={active}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-teal-50 text-teal-900 font-semibold'
-                    : 'text-slate-700 hover:bg-slate-100 font-medium'
-                }`}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all duration-150 cursor-pointer border ${
+                  isHoveredTarget
+                    ? isSameAsSource
+                      ? 'bg-slate-100 border-slate-300 text-slate-600 scale-[1.02]'
+                      : 'bg-teal-700 border-teal-700 text-white font-semibold scale-[1.04] shadow-md shadow-teal-900/15'
+                    : isActivelyDragging && isDropEligible && !isSameAsSource
+                    ? 'bg-teal-50/40 border-dashed border-teal-300/80 text-slate-800 font-medium'
+                    : active
+                    ? 'bg-teal-50 border-transparent text-teal-900 font-semibold'
+                    : 'border-transparent text-slate-700 hover:bg-slate-100 font-medium'
+                } ${isPulsingTarget ? 'drop-target-pulse' : ''}`}
               >
-                <span className="flex items-center gap-2.5 truncate">
+                <span className="flex items-center gap-2.5 truncate pointer-events-none">
                   <Icon
-                    className={`h-4 w-4 shrink-0 ${
-                      active
+                    className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
+                      isHoveredTarget
+                        ? isSameAsSource
+                          ? 'text-slate-500'
+                          : 'text-white scale-110'
+                        : active
                         ? 'text-teal-700'
                         : item.id === 'spam'
                         ? 'text-rose-600'
@@ -862,12 +892,16 @@ export function InboxView({
                   />
                   <span className="truncate">{item.label}</span>
                   {locked && (
-                    <Lock className="h-3 w-3 text-slate-400 shrink-0" aria-label="Locked tab" />
+                    <Lock className="h-3 w-3 opacity-60 shrink-0" aria-label="Locked tab" />
                   )}
                 </span>
                 <span
-                  className={`text-xs font-mono tabular-nums ${
-                    active ? 'text-teal-800 font-semibold' : 'text-slate-500'
+                  className={`text-xs font-mono tabular-nums pointer-events-none ${
+                    isHoveredTarget && !isSameAsSource
+                      ? 'text-teal-100 font-semibold'
+                      : active
+                      ? 'text-teal-800 font-semibold'
+                      : 'text-slate-500'
                   }`}
                 >
                   {count}
@@ -908,10 +942,14 @@ export function InboxView({
               const active = categoryFilter === item.id;
               const count = getCountForFilter(item.id);
               const locked = isCategoryLocked(item.id);
+              const isHoveredTarget = isActivelyDragging && dragState?.hoveredCategory === item.id;
+              const isPulsingTarget = recentDropCategory === item.id;
+              const isSameAsSource = isActivelyDragging && dragState?.thread.category === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
+                  data-drop-category={item.id}
                   onClick={() => {
                     if (locked) {
                       onRequestUnlockCategory(item.id as MessageCategory);
@@ -921,25 +959,43 @@ export function InboxView({
                     onChangeMobileShowDetail(false);
                   }}
                   aria-pressed={active}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-teal-50 text-teal-900 font-semibold'
-                      : 'text-slate-700 hover:bg-slate-100 font-medium'
-                  }`}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all duration-150 cursor-pointer border ${
+                    isHoveredTarget
+                      ? isSameAsSource
+                        ? 'bg-slate-100 border-slate-300 text-slate-600 scale-[1.02]'
+                        : 'bg-teal-700 border-teal-700 text-white font-semibold scale-[1.04] shadow-md shadow-teal-900/15'
+                      : isActivelyDragging && !isSameAsSource
+                      ? 'bg-teal-50/40 border-dashed border-teal-300/80 text-slate-800 font-medium'
+                      : active
+                      ? 'bg-teal-50 border-transparent text-teal-900 font-semibold'
+                      : 'border-transparent text-slate-700 hover:bg-slate-100 font-medium'
+                  } ${isPulsingTarget ? 'drop-target-pulse' : ''}`}
                 >
-                  <span className="flex items-center gap-2.5 truncate">
+                  <span className="flex items-center gap-2.5 truncate pointer-events-none">
                     <Icon
-                      className={`h-4 w-4 shrink-0 ${active ? 'text-teal-700' : 'text-slate-500'}`}
+                      className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
+                        isHoveredTarget
+                          ? isSameAsSource
+                            ? 'text-slate-500'
+                            : 'text-white scale-110'
+                          : active
+                          ? 'text-teal-700'
+                          : 'text-slate-500'
+                      }`}
                       aria-hidden="true"
                     />
                     <span className="truncate">{item.label}</span>
                     {locked && (
-                      <Lock className="h-3 w-3 text-slate-400 shrink-0" aria-label="Locked tab" />
+                      <Lock className="h-3 w-3 opacity-60 shrink-0" aria-label="Locked tab" />
                     )}
                   </span>
                   <span
-                    className={`text-xs font-mono tabular-nums ${
-                      active ? 'text-teal-800 font-semibold' : 'text-slate-500'
+                    className={`text-xs font-mono tabular-nums pointer-events-none ${
+                      isHoveredTarget && !isSameAsSource
+                        ? 'text-teal-100 font-semibold'
+                        : active
+                        ? 'text-teal-800 font-semibold'
+                        : 'text-slate-500'
                     }`}
                   >
                     {count}
@@ -1131,10 +1187,16 @@ export function InboxView({
             {[...CATEGORY_ITEMS, ...customCategoryItems, ...UTILITY_ITEMS].map((item) => {
               const active = categoryFilter === item.id;
               const locked = isCategoryLocked(item.id);
+              const isDropEligible =
+                item.id !== 'all' && item.id !== 'starred' && item.id !== 'archived';
+              const isHoveredTarget =
+                isActivelyDragging && isDropEligible && dragState?.hoveredCategory === item.id;
+              const isPulsingTarget = isDropEligible && recentDropCategory === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
+                  data-drop-category={isDropEligible ? item.id : undefined}
                   onClick={() => {
                     if (locked) {
                       onRequestUnlockCategory(item.id as MessageCategory);
@@ -1143,11 +1205,13 @@ export function InboxView({
                     onChangeCategoryFilter(item.id);
                   }}
                   aria-pressed={active}
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    active
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
+                    isHoveredTarget
+                      ? 'bg-teal-700 text-white scale-105 shadow-md'
+                      : active
                       ? 'bg-teal-700 text-white'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
+                  } ${isPulsingTarget ? 'drop-target-pulse' : ''}`}
                 >
                   {locked && <Lock className="h-3 w-3 opacity-80" aria-label="Locked" />}
                   <span>{item.label}</span>{' '}
@@ -1369,7 +1433,10 @@ export function InboxView({
 
                     <button
                       type="button"
+                      {...getRowDragHandlers(thread)}
+                      title={bulkMode ? undefined : 'Drag onto a group folder to move'}
                       onClick={() => {
+                        if (shouldSuppressClick()) return;
                         if (bulkMode) {
                           toggleBulkSelectId(thread.id);
                           return;
@@ -1381,8 +1448,14 @@ export function InboxView({
                         onSelectThread(thread.id);
                         onChangeMobileShowDetail(true);
                       }}
-                      className={`w-full text-left px-4 py-3.5 flex items-start gap-3 transition-transform duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 ${
-                        isSwipeOpen ? '-translate-x-48' : 'translate-x-0'
+                      className={`w-full text-left px-4 py-3.5 flex items-start gap-3 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 ${
+                        bulkMode ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing select-none'
+                      } ${
+                        dragState?.thread.id === thread.id
+                          ? 'opacity-30 scale-[0.98] bg-teal-50/50'
+                          : isSwipeOpen
+                          ? '-translate-x-48'
+                          : 'translate-x-0'
                       } ${
                         isBulkChecked
                           ? 'bg-teal-50'
@@ -2895,6 +2968,103 @@ export function InboxView({
                 ))
               )}
             </div>
+          </div>
+        </div>
+      )}
+      {/* Mobile / Tablet floating Group Drop Dock (appears while dragging a conversation) */}
+      {isDraggingThread && (
+        <div className="lg:hidden fixed inset-x-0 bottom-20 z-[60] flex justify-center px-3 pointer-events-none">
+          <div
+            data-drop-dock="true"
+            aria-label="Drop on a group folder"
+            className={`w-full max-w-md rounded-2xl bg-white/95 backdrop-blur-md border border-teal-200/90 shadow-2xl p-3 drop-dock-enter pointer-events-auto transition-opacity duration-150 ${
+              dragState?.phase === 'absorbing' || dragState?.phase === 'canceling' ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
+          <div className="text-[11px] font-semibold text-slate-500 text-center mb-2">
+            {dragState?.hoveredCategory
+              ? dragState.hoveredCategory === dragState.thread.category
+                ? `Already in ${getCategoryLabel(dragState.hoveredCategory, customGroups)}`
+                : `Release to move to ${getCategoryLabel(dragState.hoveredCategory, customGroups)}`
+              : 'Drop onto a group folder'}
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto slim-scroll">
+            {[
+              ...CATEGORY_ITEMS.filter((c) => c.id !== 'all'),
+              ...customCategoryItems,
+            ].map((item) => {
+              const Icon = item.icon;
+              const isHovered = isActivelyDragging && dragState?.hoveredCategory === item.id;
+              const isCurrent = dragState?.thread.category === item.id;
+              return (
+                <div
+                  key={`dock-${item.id}`}
+                  data-drop-category={item.id}
+                  data-drop-hovered={isHovered ? 'true' : 'false'}
+                  className={`flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl border text-[11px] font-semibold transition-transform duration-150 ${
+                    isHovered
+                      ? isCurrent
+                        ? 'bg-slate-200 border-slate-300 text-slate-600'
+                        : 'bg-teal-700 border-teal-700 text-white scale-105 shadow-lg shadow-teal-900/20'
+                      : isCurrent
+                      ? 'bg-slate-50 border-slate-200 text-slate-400'
+                      : 'bg-teal-50/50 border-teal-200/70 text-teal-900'
+                  }`}
+                >
+                  <Icon
+                    className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
+                      isHovered && !isCurrent ? 'scale-110' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate max-w-full">{item.label}</span>
+                </div>
+              );
+            })}
+          </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fluid floating preview card following cursor / finger during drag */}
+      {dragState && (
+        <div
+          ref={floatingCardRef}
+          aria-hidden="true"
+          className={`fixed top-0 left-0 z-[70] pointer-events-none w-64 rounded-2xl bg-white/95 backdrop-blur-md border px-3.5 py-2.5 shadow-2xl shadow-slate-900/20 will-change-transform ${
+            dragState.hoveredCategory && dragState.hoveredCategory !== dragState.thread.category
+              ? 'border-teal-500 ring-2 ring-teal-500/25'
+              : 'border-slate-200'
+          } ${
+            dragState.phase === 'absorbing'
+              ? 'transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
+              : dragState.phase === 'canceling'
+              ? 'transition-[transform,opacity] duration-200 ease-out'
+              : 'drag-card-lift'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            <Avatar
+              name={dragState.thread.senderName}
+              category={dragState.thread.category}
+              src={dragState.thread.avatarUrl}
+              size="sm"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-semibold text-slate-900 truncate">
+                {dragState.thread.senderName}
+              </div>
+              <div className="text-[11px] text-slate-500 truncate">
+                {dragState.hoveredCategory
+                  ? dragState.hoveredCategory === dragState.thread.category
+                    ? `Already in ${getCategoryLabel(dragState.hoveredCategory, customGroups)}`
+                    : `Move to ${getCategoryLabel(dragState.hoveredCategory, customGroups)}`
+                  : getLatestMessage(dragState.thread)?.text || 'Drag to a group folder'}
+              </div>
+            </div>
+            {dragState.hoveredCategory && dragState.hoveredCategory !== dragState.thread.category && (
+              <FolderInput className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
+            )}
           </div>
         </div>
       )}

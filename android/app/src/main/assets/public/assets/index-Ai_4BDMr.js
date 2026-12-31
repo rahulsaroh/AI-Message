@@ -15235,6 +15235,287 @@ function useVoiceNoteRecorder() {
 		}, [stopTracks])
 	};
 }
+// src/hooks/useThreadDragAndDrop.ts
+var MOUSE_DRAG_THRESHOLD_PX = 8;
+var TOUCH_CANCEL_THRESHOLD_PX = 10;
+var TOUCH_LONG_PRESS_MS = 230;
+function findDropTargetAt(x, y) {
+	if (typeof document === "undefined" || !document.elementsFromPoint) return null;
+	const elements = document.elementsFromPoint(x, y);
+	for (const el of elements) {
+		if (!(el instanceof Element)) continue;
+		const zone = el.closest("[data-drop-category]");
+		if (zone instanceof HTMLElement) {
+			const cat = zone.dataset.dropCategory;
+			if (cat) return {
+				category: cat,
+				rect: zone.getBoundingClientRect()
+			};
+		}
+	}
+	return null;
+}
+function useThreadDragAndDrop({ enabled, onMoveThread }) {
+	const [dragState, setDragState] = import_react.useState(null);
+	const [recentDropCategory, setRecentDropCategory] = import_react.useState(null);
+	const floatingCardRef = import_react.useRef(null);
+	const onMoveRef = import_react.useRef(onMoveThread);
+	const suppressClickRef = import_react.useRef(false);
+	const pulseTimerRef = import_react.useRef(null);
+	const finishTimerRef = import_react.useRef(null);
+	const longPressTimerRef = import_react.useRef(null);
+	const rafRef = import_react.useRef(null);
+	const sessionRef = import_react.useRef(null);
+	import_react.useEffect(() => {
+		onMoveRef.current = onMoveThread;
+	}, [onMoveThread]);
+	const getCardCoords = import_react.useCallback((x, y, pointerType) => {
+		const el = floatingCardRef.current;
+		const width = el?.offsetWidth || 256;
+		const height = el?.offsetHeight || 60;
+		const halfW = width / 2;
+		const halfH = height / 2;
+		const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
+		const vh = typeof window !== "undefined" ? window.innerHeight : 768;
+		const margin = 12;
+		const isTouchOrNarrow = pointerType === "touch" || vw < 768;
+		let cx = x;
+		let cy = y;
+		if (isTouchOrNarrow) {
+			const dockEl = typeof document !== "undefined" ? document.querySelector("[data-drop-dock=\"true\"]") : null;
+			const dockRect = dockEl instanceof HTMLElement ? dockEl.getBoundingClientRect() : null;
+			const desiredY = dockRect ? Math.min(y - halfH - 42, dockRect.top - halfH - 12) : y - halfH - 42;
+			cy = Math.max(halfH + margin, Math.min(vh - halfH - margin, desiredY));
+			cx = Math.max(halfW + margin, Math.min(vw - halfW - margin, x));
+		} else {
+			cx = x + halfW + 18;
+			if (cx + halfW + margin > vw) cx = x - halfW - 18;
+			cy = y - 10;
+			cx = Math.max(halfW + margin, Math.min(vw - halfW - margin, cx));
+			cy = Math.max(halfH + margin, Math.min(vh - halfH - margin, cy));
+		}
+		return {
+			cx,
+			cy
+		};
+	}, []);
+	const applyCardTransform = import_react.useCallback((x, y, tilt, scale = 1.03, opacity = 1, rawCenter = false) => {
+		const el = floatingCardRef.current;
+		if (!el) return;
+		const pointerType = sessionRef.current?.pointerType || "mouse";
+		const { cx, cy } = rawCenter ? {
+			cx: x,
+			cy: y
+		} : getCardCoords(x, y, pointerType);
+		el.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%) rotate(${tilt.toFixed(2)}deg) scale(${scale})`;
+		el.style.opacity = String(opacity);
+	}, [getCardCoords]);
+	const clearLongPress = import_react.useCallback(() => {
+		if (longPressTimerRef.current !== null) {
+			window.clearTimeout(longPressTimerRef.current);
+			longPressTimerRef.current = null;
+		}
+	}, []);
+	const triggerDropPulse = import_react.useCallback((category) => {
+		setRecentDropCategory(category);
+		if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+		pulseTimerRef.current = window.setTimeout(() => {
+			setRecentDropCategory(null);
+			pulseTimerRef.current = null;
+		}, 560);
+	}, []);
+	const activateDrag = import_react.useCallback((s) => {
+		if (s.active) return;
+		s.active = true;
+		suppressClickRef.current = true;
+		if (s.pointerType === "touch" && typeof navigator !== "undefined" && navigator.vibrate) try {
+			navigator.vibrate(18);
+		} catch {}
+		setDragState({
+			thread: s.thread,
+			initialX: s.lastX,
+			initialY: s.lastY,
+			hoveredCategory: null,
+			phase: "dragging"
+		});
+	}, []);
+	import_react.useEffect(() => {
+		if (!dragState) return;
+		if (dragState.phase === "dragging" && sessionRef.current) applyCardTransform(sessionRef.current.lastX, sessionRef.current.lastY, sessionRef.current.tilt, 1.03, 1);
+		else if (dragState.phase === "absorbing" && dragState.absorbX !== void 0 && dragState.absorbY !== void 0) window.requestAnimationFrame(() => {
+			applyCardTransform(dragState.absorbX, dragState.absorbY, 0, .42, 0, true);
+		});
+		else if (dragState.phase === "canceling") window.requestAnimationFrame(() => {
+			applyCardTransform(dragState.initialX, dragState.initialY, 0, .9, 0, true);
+		});
+	}, [dragState, applyCardTransform]);
+	import_react.useEffect(() => {
+		if (!enabled) {
+			clearLongPress();
+			sessionRef.current = null;
+			setDragState(null);
+			return;
+		}
+		const handlePointerMove = (e) => {
+			const s = sessionRef.current;
+			if (!s || e.pointerId !== s.pointerId) return;
+			const dxFromStart = e.clientX - s.startX;
+			const dyFromStart = e.clientY - s.startY;
+			const dist = Math.hypot(dxFromStart, dyFromStart);
+			if (!s.active) {
+				if (s.pointerType === "touch") {
+					if (dist > TOUCH_CANCEL_THRESHOLD_PX) {
+						clearLongPress();
+						sessionRef.current = null;
+					}
+					return;
+				}
+				if (dist >= MOUSE_DRAG_THRESHOLD_PX) {
+					s.lastX = e.clientX;
+					s.lastY = e.clientY;
+					activateDrag(s);
+				}
+				return;
+			}
+			const vx = e.clientX - s.lastX;
+			s.lastX = e.clientX;
+			s.lastY = e.clientY;
+			const targetTilt = Math.max(-3.5, Math.min(3.5, vx * .28));
+			s.tilt = s.tilt * .65 + targetTilt * .35;
+			if (rafRef.current === null) rafRef.current = window.requestAnimationFrame(() => {
+				rafRef.current = null;
+				const cur = sessionRef.current;
+				if (!cur || !cur.active) return;
+				applyCardTransform(cur.lastX, cur.lastY, cur.tilt, 1.03, 1);
+				const hit = findDropTargetAt(cur.lastX, cur.lastY);
+				const nextCat = hit ? hit.category : null;
+				cur.hoveredRect = hit ? hit.rect : null;
+				if (nextCat !== cur.hoveredCategory) {
+					cur.hoveredCategory = nextCat;
+					setDragState((prev) => prev && prev.phase === "dragging" ? {
+						...prev,
+						hoveredCategory: nextCat
+					} : prev);
+				}
+			});
+		};
+		const handleTouchMovePreventScroll = (e) => {
+			if (sessionRef.current?.active) e.preventDefault();
+		};
+		const finishDrag = (e, cancelled = false) => {
+			const s = sessionRef.current;
+			clearLongPress();
+			if (!s) return;
+			if (e && e.pointerId !== s.pointerId) return;
+			if (!s.active) {
+				sessionRef.current = null;
+				return;
+			}
+			const dropCat = !cancelled ? s.hoveredCategory : null;
+			const dropRect = !cancelled ? s.hoveredRect : null;
+			const threadId = s.thread.id;
+			const currentCat = s.thread.category;
+			const startX = s.startX;
+			const startY = s.startY;
+			sessionRef.current = null;
+			if (finishTimerRef.current !== null) window.clearTimeout(finishTimerRef.current);
+			if (dropCat && dropCat !== currentCat && dropRect) {
+				const absorbX = dropRect.left + dropRect.width / 2;
+				const absorbY = dropRect.top + dropRect.height / 2;
+				onMoveRef.current(threadId, dropCat);
+				triggerDropPulse(dropCat);
+				setDragState((prev) => prev ? {
+					...prev,
+					phase: "absorbing",
+					hoveredCategory: dropCat,
+					absorbX,
+					absorbY
+				} : null);
+				finishTimerRef.current = window.setTimeout(() => {
+					setDragState(null);
+					finishTimerRef.current = null;
+				}, 210);
+			} else {
+				setDragState((prev) => prev ? {
+					...prev,
+					phase: "canceling",
+					initialX: startX,
+					initialY: startY
+				} : null);
+				finishTimerRef.current = window.setTimeout(() => {
+					setDragState(null);
+					finishTimerRef.current = null;
+				}, 180);
+			}
+			window.setTimeout(() => {
+				suppressClickRef.current = false;
+			}, 60);
+		};
+		const handleKeyDown = (e) => {
+			if (e.key === "Escape" && sessionRef.current?.active) finishDrag(void 0, true);
+		};
+		const handlePointerCancel = (e) => finishDrag(e, true);
+		window.addEventListener("pointermove", handlePointerMove, { passive: true });
+		window.addEventListener("pointerup", finishDrag);
+		window.addEventListener("pointercancel", handlePointerCancel);
+		window.addEventListener("touchmove", handleTouchMovePreventScroll, { passive: false });
+		window.addEventListener("keydown", handleKeyDown);
+		return () => {
+			window.removeEventListener("pointermove", handlePointerMove);
+			window.removeEventListener("pointerup", finishDrag);
+			window.removeEventListener("pointercancel", handlePointerCancel);
+			window.removeEventListener("touchmove", handleTouchMovePreventScroll);
+			window.removeEventListener("keydown", handleKeyDown);
+		};
+	}, [
+		enabled,
+		activateDrag,
+		applyCardTransform,
+		clearLongPress,
+		triggerDropPulse
+	]);
+	import_react.useEffect(() => {
+		return () => {
+			clearLongPress();
+			if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+			if (finishTimerRef.current !== null) window.clearTimeout(finishTimerRef.current);
+			if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+		};
+	}, [clearLongPress]);
+	return {
+		dragState,
+		recentDropCategory,
+		floatingCardRef,
+		getRowDragHandlers: import_react.useCallback((thread) => ({ onPointerDown: (e) => {
+			if (!enabled) return;
+			if (e.pointerType === "mouse" && e.button !== 0) return;
+			if (e.target?.closest("input, select, textarea, a")) return;
+			clearLongPress();
+			const session = {
+				pointerId: e.pointerId,
+				pointerType: e.pointerType,
+				thread,
+				startX: e.clientX,
+				startY: e.clientY,
+				lastX: e.clientX,
+				lastY: e.clientY,
+				active: false,
+				hoveredCategory: null,
+				hoveredRect: null,
+				tilt: 0
+			};
+			sessionRef.current = session;
+			if (e.pointerType === "touch") longPressTimerRef.current = window.setTimeout(() => {
+				if (sessionRef.current === session) activateDrag(session);
+			}, TOUCH_LONG_PRESS_MS);
+		} }), [
+			enabled,
+			activateDrag,
+			clearLongPress
+		]),
+		shouldSuppressClick: import_react.useCallback(() => suppressClickRef.current, [])
+	};
+}
 // src/components/InboxView.tsx
 var CATEGORY_ITEMS = [
 	{
@@ -15337,6 +15618,12 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 	const typingTimerRef = import_react.useRef(null);
 	const isTypingSentRef = import_react.useRef(false);
 	const voiceRecorder = useVoiceNoteRecorder();
+	const { dragState, recentDropCategory, floatingCardRef, getRowDragHandlers, shouldSuppressClick } = useThreadDragAndDrop({
+		enabled: !bulkMode,
+		onMoveThread: onMoveCategory
+	});
+	const isDraggingThread = dragState !== null;
+	const isActivelyDragging = dragState?.phase === "dragging";
 	const onlineDigitsSet = import_react.useMemo(() => new Set(onlineUsers.map((u) => u.phoneDigits)), [onlineUsers]);
 	const counts = import_react.useMemo(() => countUnreadByCategory(threads), [threads]);
 	const starredThreadCount = import_react.useMemo(() => threads.filter((t) => t.messages.some((m) => m.starred)).length, [threads]);
@@ -15803,8 +16090,13 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 								const active = categoryFilter === item.id;
 								const count = getCountForFilter(item.id);
 								const locked = isCategoryLocked(item.id);
+								const isDropEligible = item.id !== "all";
+								const isHoveredTarget = isActivelyDragging && isDropEligible && dragState?.hoveredCategory === item.id;
+								const isPulsingTarget = isDropEligible && recentDropCategory === item.id;
+								const isSameAsSource = isActivelyDragging && isDropEligible && dragState?.thread.category === item.id;
 								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
+									"data-drop-category": isDropEligible ? item.id : void 0,
 									onClick: () => {
 										if (locked) {
 											onRequestUnlockCategory(item.id);
@@ -15814,12 +16106,12 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 										onChangeMobileShowDetail(false);
 									},
 									"aria-pressed": active,
-									className: `w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${active ? "bg-teal-50 text-teal-900 font-semibold" : "text-slate-700 hover:bg-slate-100 font-medium"}`,
+									className: `w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all duration-150 cursor-pointer border ${isHoveredTarget ? isSameAsSource ? "bg-slate-100 border-slate-300 text-slate-600 scale-[1.02]" : "bg-teal-700 border-teal-700 text-white font-semibold scale-[1.04] shadow-md shadow-teal-900/15" : isActivelyDragging && isDropEligible && !isSameAsSource ? "bg-teal-50/40 border-dashed border-teal-300/80 text-slate-800 font-medium" : active ? "bg-teal-50 border-transparent text-teal-900 font-semibold" : "border-transparent text-slate-700 hover:bg-slate-100 font-medium"} ${isPulsingTarget ? "drop-target-pulse" : ""}`,
 									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-										className: "flex items-center gap-2.5 truncate",
+										className: "flex items-center gap-2.5 truncate pointer-events-none",
 										children: [
 											/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
-												className: `h-4 w-4 shrink-0 ${active ? "text-teal-700" : item.id === "spam" ? "text-rose-600" : "text-slate-500"}`,
+												className: `h-4 w-4 shrink-0 transition-transform duration-150 ${isHoveredTarget ? isSameAsSource ? "text-slate-500" : "text-white scale-110" : active ? "text-teal-700" : item.id === "spam" ? "text-rose-600" : "text-slate-500"}`,
 												"aria-hidden": "true"
 											}),
 											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
@@ -15827,12 +16119,12 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 												children: item.label
 											}),
 											locked && /* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
-												className: "h-3 w-3 text-slate-400 shrink-0",
+												className: "h-3 w-3 opacity-60 shrink-0",
 												"aria-label": "Locked tab"
 											})
 										]
 									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: `text-xs font-mono tabular-nums ${active ? "text-teal-800 font-semibold" : "text-slate-500"}`,
+										className: `text-xs font-mono tabular-nums pointer-events-none ${isHoveredTarget && !isSameAsSource ? "text-teal-100 font-semibold" : active ? "text-teal-800 font-semibold" : "text-slate-500"}`,
 										children: count
 									})]
 								}, item.id);
@@ -15868,8 +16160,12 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 								const active = categoryFilter === item.id;
 								const count = getCountForFilter(item.id);
 								const locked = isCategoryLocked(item.id);
+								const isHoveredTarget = isActivelyDragging && dragState?.hoveredCategory === item.id;
+								const isPulsingTarget = recentDropCategory === item.id;
+								const isSameAsSource = isActivelyDragging && dragState?.thread.category === item.id;
 								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
+									"data-drop-category": item.id,
 									onClick: () => {
 										if (locked) {
 											onRequestUnlockCategory(item.id);
@@ -15879,12 +16175,12 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 										onChangeMobileShowDetail(false);
 									},
 									"aria-pressed": active,
-									className: `w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${active ? "bg-teal-50 text-teal-900 font-semibold" : "text-slate-700 hover:bg-slate-100 font-medium"}`,
+									className: `w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all duration-150 cursor-pointer border ${isHoveredTarget ? isSameAsSource ? "bg-slate-100 border-slate-300 text-slate-600 scale-[1.02]" : "bg-teal-700 border-teal-700 text-white font-semibold scale-[1.04] shadow-md shadow-teal-900/15" : isActivelyDragging && !isSameAsSource ? "bg-teal-50/40 border-dashed border-teal-300/80 text-slate-800 font-medium" : active ? "bg-teal-50 border-transparent text-teal-900 font-semibold" : "border-transparent text-slate-700 hover:bg-slate-100 font-medium"} ${isPulsingTarget ? "drop-target-pulse" : ""}`,
 									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-										className: "flex items-center gap-2.5 truncate",
+										className: "flex items-center gap-2.5 truncate pointer-events-none",
 										children: [
 											/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
-												className: `h-4 w-4 shrink-0 ${active ? "text-teal-700" : "text-slate-500"}`,
+												className: `h-4 w-4 shrink-0 transition-transform duration-150 ${isHoveredTarget ? isSameAsSource ? "text-slate-500" : "text-white scale-110" : active ? "text-teal-700" : "text-slate-500"}`,
 												"aria-hidden": "true"
 											}),
 											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
@@ -15892,12 +16188,12 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 												children: item.label
 											}),
 											locked && /* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
-												className: "h-3 w-3 text-slate-400 shrink-0",
+												className: "h-3 w-3 opacity-60 shrink-0",
 												"aria-label": "Locked tab"
 											})
 										]
 									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: `text-xs font-mono tabular-nums ${active ? "text-teal-800 font-semibold" : "text-slate-500"}`,
+										className: `text-xs font-mono tabular-nums pointer-events-none ${isHoveredTarget && !isSameAsSource ? "text-teal-100 font-semibold" : active ? "text-teal-800 font-semibold" : "text-slate-500"}`,
 										children: count
 									})]
 								}, item.id);
@@ -16090,8 +16386,12 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 									].map((item) => {
 										const active = categoryFilter === item.id;
 										const locked = isCategoryLocked(item.id);
+										const isDropEligible = item.id !== "all" && item.id !== "starred" && item.id !== "archived";
+										const isHoveredTarget = isActivelyDragging && isDropEligible && dragState?.hoveredCategory === item.id;
+										const isPulsingTarget = isDropEligible && recentDropCategory === item.id;
 										return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 											type: "button",
+											"data-drop-category": isDropEligible ? item.id : void 0,
 											onClick: () => {
 												if (locked) {
 													onRequestUnlockCategory(item.id);
@@ -16100,7 +16400,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 												onChangeCategoryFilter(item.id);
 											},
 											"aria-pressed": active,
-											className: `inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${active ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`,
+											className: `inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${isHoveredTarget ? "bg-teal-700 text-white scale-105 shadow-md" : active ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"} ${isPulsingTarget ? "drop-target-pulse" : ""}`,
 											children: [
 												locked && /* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
 													className: "h-3 w-3 opacity-80",
@@ -16332,7 +16632,10 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 									]
 								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
+									...getRowDragHandlers(thread),
+									title: bulkMode ? void 0 : "Drag onto a group folder to move",
 									onClick: () => {
+										if (shouldSuppressClick()) return;
 										if (bulkMode) {
 											toggleBulkSelectId(thread.id);
 											return;
@@ -16344,7 +16647,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 										onSelectThread(thread.id);
 										onChangeMobileShowDetail(true);
 									},
-									className: `w-full text-left px-4 py-3.5 flex items-start gap-3 transition-transform duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 ${isSwipeOpen ? "-translate-x-48" : "translate-x-0"} ${isBulkChecked ? "bg-teal-50" : isSelected && !bulkMode ? "bg-teal-50/70" : "bg-white hover:bg-slate-50"}`,
+									className: `w-full text-left px-4 py-3.5 flex items-start gap-3 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 ${bulkMode ? "cursor-pointer" : "cursor-grab active:cursor-grabbing select-none"} ${dragState?.thread.id === thread.id ? "opacity-30 scale-[0.98] bg-teal-50/50" : isSwipeOpen ? "-translate-x-48" : "translate-x-0"} ${isBulkChecked ? "bg-teal-50" : isSelected && !bulkMode ? "bg-teal-50/70" : "bg-white hover:bg-slate-50"}`,
 									children: [
 										bulkMode && /* @__PURE__ */ import_jsx_runtime.jsx("input", {
 											type: "checkbox",
@@ -17817,6 +18120,67 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 							})]
 						}, c.id))
 					})]
+				})
+			}),
+			isDraggingThread && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "lg:hidden fixed inset-x-0 bottom-20 z-[60] flex justify-center px-3 pointer-events-none",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					"data-drop-dock": "true",
+					"aria-label": "Drop on a group folder",
+					className: `w-full max-w-md rounded-2xl bg-white/95 backdrop-blur-md border border-teal-200/90 shadow-2xl p-3 drop-dock-enter pointer-events-auto transition-opacity duration-150 ${dragState?.phase === "absorbing" || dragState?.phase === "canceling" ? "opacity-0" : "opacity-100"}`,
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "text-[11px] font-semibold text-slate-500 text-center mb-2",
+						children: dragState?.hoveredCategory ? dragState.hoveredCategory === dragState.thread.category ? `Already in ${getCategoryLabel(dragState.hoveredCategory, customGroups)}` : `Release to move to ${getCategoryLabel(dragState.hoveredCategory, customGroups)}` : "Drop onto a group folder"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto slim-scroll",
+						children: [...CATEGORY_ITEMS.filter((c) => c.id !== "all"), ...customCategoryItems].map((item) => {
+							const Icon = item.icon;
+							const isHovered = isActivelyDragging && dragState?.hoveredCategory === item.id;
+							const isCurrent = dragState?.thread.category === item.id;
+							return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								"data-drop-category": item.id,
+								"data-drop-hovered": isHovered ? "true" : "false",
+								className: `flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl border text-[11px] font-semibold transition-transform duration-150 ${isHovered ? isCurrent ? "bg-slate-200 border-slate-300 text-slate-600" : "bg-teal-700 border-teal-700 text-white scale-105 shadow-lg shadow-teal-900/20" : isCurrent ? "bg-slate-50 border-slate-200 text-slate-400" : "bg-teal-50/50 border-teal-200/70 text-teal-900"}`,
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
+									className: `h-4 w-4 shrink-0 transition-transform duration-150 ${isHovered && !isCurrent ? "scale-110" : ""}`,
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "truncate max-w-full",
+									children: item.label
+								})]
+							}, `dock-${item.id}`);
+						})
+					})]
+				})
+			}),
+			dragState && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				ref: floatingCardRef,
+				"aria-hidden": "true",
+				className: `fixed top-0 left-0 z-[70] pointer-events-none w-64 rounded-2xl bg-white/95 backdrop-blur-md border px-3.5 py-2.5 shadow-2xl shadow-slate-900/20 will-change-transform ${dragState.hoveredCategory && dragState.hoveredCategory !== dragState.thread.category ? "border-teal-500 ring-2 ring-teal-500/25" : "border-slate-200"} ${dragState.phase === "absorbing" ? "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]" : dragState.phase === "canceling" ? "transition-[transform,opacity] duration-200 ease-out" : "drag-card-lift"}`,
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-2.5",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
+							name: dragState.thread.senderName,
+							category: dragState.thread.category,
+							src: dragState.thread.avatarUrl,
+							size: "sm"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "min-w-0 flex-1",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "text-xs font-semibold text-slate-900 truncate",
+								children: dragState.thread.senderName
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "text-[11px] text-slate-500 truncate",
+								children: dragState.hoveredCategory ? dragState.hoveredCategory === dragState.thread.category ? `Already in ${getCategoryLabel(dragState.hoveredCategory, customGroups)}` : `Move to ${getCategoryLabel(dragState.hoveredCategory, customGroups)}` : getLatestMessage(dragState.thread)?.text || "Drag to a group folder"
+							})]
+						}),
+						dragState.hoveredCategory && dragState.hoveredCategory !== dragState.thread.category && /* @__PURE__ */ import_jsx_runtime.jsx(FolderInput, {
+							className: "h-4 w-4 text-teal-700 shrink-0",
+							"aria-hidden": "true"
+						})
+					]
 				})
 			})
 		]

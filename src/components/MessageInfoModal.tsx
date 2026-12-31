@@ -1,13 +1,14 @@
 import { Info, Lock, Smartphone, X } from 'lucide-react';
-import { CATEGORY_LABELS } from '../utils/classifier';
+import { getCategoryLabel } from '../utils/classifier';
 import { formatAttachmentSummary, formatFileSize } from '../utils/samsungFeatures';
-import type { ChatMessage, MessageThread, SimSubscription } from '../types';
+import type { ChatMessage, CustomGroup, MessageThread, SimSubscription } from '../types';
 
 interface MessageInfoModalProps {
   open: boolean;
   message: ChatMessage | null;
   thread: MessageThread | null;
   activeSims: SimSubscription[];
+  customGroups?: CustomGroup[];
   onClose: () => void;
 }
 
@@ -16,6 +17,7 @@ export function MessageInfoModal({
   message,
   thread,
   activeSims,
+  customGroups = [],
   onClose,
 }: MessageInfoModalProps) {
   if (!open || !message || !thread) return null;
@@ -49,7 +51,7 @@ export function MessageInfoModal({
     { label: 'Timestamp', value: exactDate, mono: true },
     {
       label: 'Group',
-      value: CATEGORY_LABELS[thread.category],
+      value: getCategoryLabel(thread.category, customGroups),
     },
   ];
 

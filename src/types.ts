@@ -1,4 +1,14 @@
-export type MessageCategory = 'otp' | 'family' | 'friends' | 'bank' | 'promo' | 'spam';
+export type BuiltInCategory = 'otp' | 'family' | 'friends' | 'bank' | 'promo' | 'spam';
+
+export type CustomGroupId = `custom:${string}`;
+
+export type MessageCategory = BuiltInCategory | CustomGroupId;
+
+export interface CustomGroup {
+  id: CustomGroupId;
+  name: string;
+  createdAt: number;
+}
 
 export type MessageChannel = 'sms' | 'chat';
 
@@ -65,6 +75,8 @@ export interface AppSettings {
   deleteFromCarrierSms: boolean;
   defaultSimId: number | null;
   mutedSimIds: number[];
+  uiScale: number;
+  pinchZoomEnabled: boolean;
 }
 
 export interface IncomingCallInvite {

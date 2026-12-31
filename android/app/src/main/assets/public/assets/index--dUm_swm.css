@@ -513,6 +513,10 @@
     top: calc(var(--spacing) * 10);
   }
 
+  .top-28 {
+    top: calc(var(--spacing) * 28);
+  }
+
   .-right-0\.5 {
     right: calc(var(--spacing) * -.5);
   }
@@ -845,6 +849,10 @@
 
   .max-h-44 {
     max-height: calc(var(--spacing) * 44);
+  }
+
+  .max-h-48 {
+    max-height: calc(var(--spacing) * 48);
   }
 
   .max-h-60 {
@@ -1448,6 +1456,11 @@
     border-bottom-width: 0;
   }
 
+  .border-l {
+    border-left-style: var(--tw-border-style);
+    border-left-width: 1px;
+  }
+
   .border-l-2 {
     border-left-style: var(--tw-border-style);
     border-left-width: 2px;
@@ -1777,6 +1790,16 @@
     background-color: var(--color-slate-50);
   }
 
+  .bg-slate-50\/70 {
+    background-color: #f8fafcb3;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-slate-50\/70 {
+      background-color: color-mix(in oklab, var(--color-slate-50) 70%, transparent);
+    }
+  }
+
   .bg-slate-100 {
     background-color: var(--color-slate-100);
   }
@@ -1838,6 +1861,16 @@
   @supports (color: color-mix(in lab, red, red)) {
     .bg-slate-900\/50 {
       background-color: color-mix(in oklab, var(--color-slate-900) 50%, transparent);
+    }
+  }
+
+  .bg-slate-900\/92 {
+    background-color: #0f172beb;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-slate-900\/92 {
+      background-color: color-mix(in oklab, var(--color-slate-900) 92%, transparent);
     }
   }
 
@@ -2578,6 +2611,10 @@
     accent-color: var(--color-teal-500);
   }
 
+  .accent-teal-700 {
+    accent-color: var(--color-teal-700);
+  }
+
   .opacity-0 {
     opacity: 0;
   }
@@ -3017,6 +3054,10 @@
     --tw-ring-inset: inset;
   }
 
+  .disabled\:cursor-default:disabled {
+    cursor: default;
+  }
+
   .disabled\:cursor-not-allowed:disabled {
     cursor: not-allowed;
   }
@@ -3035,6 +3076,12 @@
 
   .disabled\:opacity-60:disabled {
     opacity: .6;
+  }
+
+  @media (hover: hover) {
+    .disabled\:hover\:bg-slate-100:disabled:hover {
+      background-color: var(--color-slate-100);
+    }
   }
 
   @media (min-width: 40rem) {
@@ -3153,6 +3200,10 @@
   }
 
   @media (min-width: 48rem) {
+    .md\:top-16 {
+      top: calc(var(--spacing) * 16);
+    }
+
     .md\:bottom-4 {
       bottom: calc(var(--spacing) * 4);
     }

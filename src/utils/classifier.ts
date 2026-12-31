@@ -1,4 +1,11 @@
-import type { ClassificationMeta, ClassificationRule, MessageCategory } from '../types';
+import type {
+  BuiltInCategory,
+  ClassificationMeta,
+  ClassificationRule,
+  CustomGroup,
+  CustomGroupId,
+  MessageCategory,
+} from '../types';
 
 export interface ClassifyInput {
   senderName: string;
@@ -13,7 +20,16 @@ export interface ClassifyResult {
   meta: ClassificationMeta;
 }
 
-export const CATEGORY_LABELS: Record<MessageCategory, string> = {
+export const BUILT_IN_CATEGORIES: BuiltInCategory[] = [
+  'otp',
+  'family',
+  'friends',
+  'bank',
+  'promo',
+  'spam',
+];
+
+export const CATEGORY_LABELS: Record<BuiltInCategory, string> = {
   otp: 'OTP',
   family: 'Family',
   friends: 'Friends',
@@ -22,7 +38,7 @@ export const CATEGORY_LABELS: Record<MessageCategory, string> = {
   spam: 'Spam',
 };
 
-export const CATEGORY_DESCRIPTIONS: Record<MessageCategory, string> = {
+export const CATEGORY_DESCRIPTIONS: Record<BuiltInCategory, string> = {
   otp: 'One-time login codes and verification pins',
   family: 'Direct messages and group chats with family',
   friends: 'Personal SMS and encrypted chats with friends',
@@ -30,6 +46,25 @@ export const CATEGORY_DESCRIPTIONS: Record<MessageCategory, string> = {
   promo: 'Offers, coupons, and retail shipping updates',
   spam: 'Suspected phishing links, scams, and cold blasts',
 };
+
+export function isCustomGroupId(value: string): value is CustomGroupId {
+  return value.startsWith('custom:');
+}
+
+export function getCategoryLabel(
+  category: MessageCategory,
+  customGroups: CustomGroup[] = []
+): string {
+  if (Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, category)) {
+    return CATEGORY_LABELS[category as BuiltInCategory];
+  }
+  const found = customGroups.find((g) => g.id === category);
+  return found ? found.name : 'Custom group';
+}
+
+export function getAllCategoryIds(customGroups: CustomGroup[] = []): MessageCategory[] {
+  return [...BUILT_IN_CATEGORIES, ...customGroups.map((g) => g.id)];
+}
 
 const SPAM_PATTERNS: Array<{ regex: RegExp; label: string }> = [
   { regex: /\b(won|winner|lottery|prize|jackpot|claim your reward|cash bonus)\b/i, label: 'Prize or lottery claim' },

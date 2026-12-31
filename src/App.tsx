@@ -15,13 +15,23 @@ import { PrivacyLockModal } from './components/PrivacyLockModal';
 import { SafetyNumberModal } from './components/SafetyNumberModal';
 import { RecycleBinModal } from './components/RecycleBinModal';
 import { ContactsModal } from './components/ContactsModal';
+import { ManageGroupsModal } from './components/ManageGroupsModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { usePinchZoom } from './hooks/usePinchZoom';
 import { useCallPresence } from './hooks/useCallPresence';
 import type { IncomingLiveChatMessage } from './hooks/useCallPresence';
+import { ZoomIn } from 'lucide-react';
+import { formatZoomPercent } from './utils/uiZoom';
 import { INITIAL_CUSTOM_RULES, buildSeedThreads } from './data/seedData';
-import { CATEGORY_LABELS, classifyMessage } from './utils/classifier';
+import { classifyMessage, getCategoryLabel } from './utils/classifier';
+import {
+  createCustomGroup,
+  removeCustomGroup,
+  renameCustomGroup,
+  validateGroupName,
+} from './utils/customGroups';
 import { evaluateCallerRisk } from './utils/callerId';
 import { showBackgroundNotification } from './utils/notifications';
 import { reclassifyThreads } from './utils/threadHelpers';
@@ -85,11 +95,14 @@ import type {
   SimSubscription,
   TrashEntry,
   UserProfile,
+  CustomGroup,
+  CustomGroupId,
 } from './types';
 
 const STORAGE_KEYS = {
   threads: 'postline_threads_v1',
   rules: 'postline_rules_v1',
+  customGroups: 'postline_custom_groups_v1',
   calls: 'postline_calls_v1',
   profile: 'postline_profile_v1',
   scheduled: 'postline_scheduled_v1',
@@ -133,6 +146,18 @@ export default function App() {
     ...DEFAULT_APP_SETTINGS,
     ...loadFromStorage<Partial<AppSettings>>(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS),
   }));
+  const handleCommitUiScale = useCallback((nextScale: number) => {
+    setAppSettings((prev) => (prev.uiScale === nextScale ? prev : { ...prev, uiScale: nextScale }));
+  }, []);
+  const {
+    displayScale: activeUiScale,
+    indicatorVisible: zoomIndicatorVisible,
+    resetZoom,
+  } = usePinchZoom({
+    scale: appSettings.uiScale,
+    enabled: appSettings.pinchZoomEnabled,
+    onCommitScale: handleCommitUiScale,
+  });
   const [threads, setThreads] = useState<MessageThread[]>(() => {
     const initialSettings: AppSettings = {
       ...DEFAULT_APP_SETTINGS,
@@ -176,6 +201,11 @@ export default function App() {
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [showRecycleBin, setShowRecycleBin] = useState(false);
   const [showContactsModal, setShowContactsModal] = useState(false);
+  const [showManageGroups, setShowManageGroups] = useState(false);
+  const [customGroups, setCustomGroups] = useState<CustomGroup[]>(() => {
+    const loaded = loadFromStorage<CustomGroup[]>(STORAGE_KEYS.customGroups, []);
+    return Array.isArray(loaded) ? loaded : [];
+  });
   const [trash, setTrash] = useState<TrashEntry[]>(() => {
     const initialSettings: AppSettings = {
       ...DEFAULT_APP_SETTINGS,
@@ -508,6 +538,14 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [quickResponses]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.customGroups, JSON.stringify(customGroups));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [customGroups]);
 
   useEffect(() => {
     try {
@@ -949,6 +987,7 @@ export default function App() {
     );
 
     let nextRules: ClassificationRule[];
+    const groupLabel = getCategoryLabel(newCategory, customGroups);
     if (existingRuleIdx >= 0) {
       nextRules = rules.map((r, idx) =>
         idx === existingRuleIdx
@@ -956,14 +995,14 @@ export default function App() {
               ...r,
               targetCategory: newCategory,
               enabled: true,
-              label: `Always group ${target.senderName} in ${CATEGORY_LABELS[newCategory]}`,
+              label: `Always group ${target.senderName} in ${groupLabel}`,
             }
           : r
       );
     } else {
       const newRule: ClassificationRule = {
         id: `rule-${Date.now()}`,
-        label: `Always group ${target.senderName} in ${CATEGORY_LABELS[newCategory]}`,
+        label: `Always group ${target.senderName} in ${groupLabel}`,
         matchType: 'sender',
         pattern: target.senderHandle,
         targetCategory: newCategory,
@@ -974,7 +1013,44 @@ export default function App() {
 
     setRules(nextRules);
     setThreads((prev) => reclassifyThreads(prev, nextRules));
-    showToast(`Moved ${target.senderName} to ${CATEGORY_LABELS[newCategory]} and saved sender rule`);
+    showToast(`Moved ${target.senderName} to ${groupLabel} and saved sender rule`);
+  };
+
+  const handleCreateCustomGroup = (rawName: string): CustomGroup | null => {
+    if (validateGroupName(rawName, customGroups)) return null;
+    const created = createCustomGroup(rawName, customGroups);
+    setCustomGroups((prev) => [...prev, created]);
+    showToast(`Created group “${created.name}”`);
+    return created;
+  };
+
+  const handleRenameCustomGroup = (id: CustomGroupId, rawName: string): boolean => {
+    if (validateGroupName(rawName, customGroups, id)) return false;
+    const nextGroups = renameCustomGroup(customGroups, id, rawName);
+    const updated = nextGroups.find((g) => g.id === id);
+    setCustomGroups(nextGroups);
+    if (updated) {
+      showToast(`Renamed group to “${updated.name}”`);
+    }
+    return true;
+  };
+
+  const handleDeleteCustomGroup = (id: CustomGroupId) => {
+    const target = customGroups.find((g) => g.id === id);
+    const nextGroups = removeCustomGroup(customGroups, id);
+    const nextRules = rules.filter((r) => r.targetCategory !== id);
+    setCustomGroups(nextGroups);
+    setRules(nextRules);
+    setThreads((prev) => reclassifyThreads(prev, nextRules));
+    setPrivacySettings((prev) => ({
+      ...prev,
+      lockedCategories: prev.lockedCategories.filter((c) => c !== id),
+    }));
+    setUnlockedCategories((prev) => prev.filter((c) => c !== id));
+    if (categoryFilter === id) {
+      setCategoryFilter('all');
+    }
+    showToast(target ? `Deleted group “${target.name}”` : 'Group deleted');
   };
 
   const handleDeleteThread = (threadId: string) => {
@@ -1260,7 +1336,7 @@ export default function App() {
     setCategoryFilter(result.category);
     setActiveView('inbox');
     setMobileShowDetail(true);
-    showToast(`Delivered to ${CATEGORY_LABELS[result.category]} inbox`);
+    showToast(`Delivered to ${getCategoryLabel(result.category, customGroups)} inbox`);
   };
 
   const handleAddRule = (ruleData: Omit<ClassificationRule, 'id'>) => {
@@ -1538,6 +1614,7 @@ export default function App() {
       privacyModalMode !== null ||
       showRecycleBin ||
       showContactsModal ||
+      showManageGroups ||
       showAccountModal ||
       showInstallModal ||
       showNewMessage ||
@@ -1574,6 +1651,10 @@ export default function App() {
     }
     if (showContactsModal) {
       setShowContactsModal(false);
+      return true;
+    }
+    if (showManageGroups) {
+      setShowManageGroups(false);
       return true;
     }
     if (showAccountModal) {
@@ -1740,6 +1821,8 @@ export default function App() {
             onOpenNewMessage={() => setShowNewMessage(true)}
             onOpenContacts={() => setShowContactsModal(true)}
             onOpenRecycleBin={() => setShowRecycleBin(true)}
+            onOpenManageGroups={() => setShowManageGroups(true)}
+            customGroups={customGroups}
             onNotify={showToast}
             onStartCall={handleStartCallFromThread}
             privacySettings={privacySettings}
@@ -1800,6 +1883,8 @@ export default function App() {
         >
           <RulesView
             rules={rules}
+            customGroups={customGroups}
+            onOpenManageGroups={() => setShowManageGroups(true)}
             onAddRule={handleAddRule}
             onToggleRule={handleToggleRule}
             onDeleteRule={handleDeleteRule}
@@ -1864,6 +1949,7 @@ export default function App() {
         open={showSimulator}
         onClose={() => setShowSimulator(false)}
         rules={rules}
+        customGroups={customGroups}
         onDeliver={handleDeliverSimulated}
       />
 
@@ -1909,8 +1995,11 @@ export default function App() {
       <PrivacyLockModal
         open={privacyModalMode !== null}
         mode={privacyModalMode ?? 'manage'}
-        unlockTargetLabel={pendingUnlockCategory ? CATEGORY_LABELS[pendingUnlockCategory] : undefined}
+        unlockTargetLabel={
+          pendingUnlockCategory ? getCategoryLabel(pendingUnlockCategory, customGroups) : undefined
+        }
         settings={privacySettings}
+        customGroups={customGroups}
         onClose={() => {
           setPrivacyModalMode(null);
           setPendingUnlockCategory(null);
@@ -1963,6 +2052,16 @@ export default function App() {
         onEmptyTrash={handleEmptyTrash}
       />
 
+      <ManageGroupsModal
+        open={showManageGroups}
+        customGroups={customGroups}
+        threads={threads}
+        onClose={() => setShowManageGroups(false)}
+        onCreateGroup={handleCreateCustomGroup}
+        onRenameGroup={handleRenameCustomGroup}
+        onDeleteGroup={handleDeleteCustomGroup}
+      />
+
       <ContactsModal
         open={showContactsModal}
         threads={threads}
@@ -2005,6 +2104,26 @@ export default function App() {
           className="fixed bottom-16 md:bottom-4 left-4 z-40 px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-medium shadow-md"
         >
           Offline mode — showing cached messages
+        </div>
+      )}
+
+      {zoomIndicatorVisible && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-28 md:top-16 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/92 text-white text-xs font-semibold shadow-lg backdrop-blur-sm whitespace-nowrap"
+        >
+          <ZoomIn className="h-3.5 w-3.5 text-teal-300 shrink-0" aria-hidden="true" />
+          <span className="tabular-nums">{formatZoomPercent(activeUiScale)}</span>
+          {activeUiScale !== 1 && (
+            <button
+              type="button"
+              onClick={resetZoom}
+              className="pl-2 border-l border-white/25 text-teal-200 hover:text-white transition-colors cursor-pointer"
+            >
+              Reset
+            </button>
+          )}
         </div>
       )}
 

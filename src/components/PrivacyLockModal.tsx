@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { EyeOff, Lock, Unlock, X } from 'lucide-react';
-import { CATEGORY_LABELS } from '../utils/classifier';
+import { getCategoryLabel } from '../utils/classifier';
 import { generateSaltHex, hashPin, verifyPin } from '../utils/e2eeCrypto';
-import type { MessageCategory, PrivacySettings } from '../types';
+import type { CustomGroup, MessageCategory, PrivacySettings } from '../types';
 
 interface PrivacyLockModalProps {
   open: boolean;
   mode: 'manage' | 'unlock';
   unlockTargetLabel?: string;
   settings: PrivacySettings;
+  customGroups?: CustomGroup[];
   onClose: () => void;
   onUpdateSettings: (next: PrivacySettings) => void;
   onUnlocked?: () => void;
@@ -21,6 +22,7 @@ export function PrivacyLockModal({
   mode,
   unlockTargetLabel,
   settings,
+  customGroups = [],
   onClose,
   onUpdateSettings,
   onUnlocked,
@@ -263,7 +265,7 @@ export function PrivacyLockModal({
                 <div className="space-y-2.5">
                   <div className="text-xs font-medium text-slate-700">Protected tabs:</div>
                   <div className="grid grid-cols-2 gap-2">
-                    {LOCKABLE_CATEGORIES.map((cat) => {
+                    {[...LOCKABLE_CATEGORIES, ...customGroups.map((g) => g.id)].map((cat) => {
                       const active = settings.lockedCategories.includes(cat);
                       return (
                         <button
@@ -271,13 +273,13 @@ export function PrivacyLockModal({
                           type="button"
                           aria-pressed={active}
                           onClick={() => handleToggleCategory(cat)}
-                          className={`px-3 py-2 rounded-lg border text-xs font-medium flex items-center justify-between cursor-pointer ${
+                          className={`px-3 py-2 rounded-lg border text-xs font-medium flex items-center justify-between gap-2 cursor-pointer ${
                             active
                               ? 'bg-teal-50 border-teal-300 text-teal-900'
                               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                           }`}
                         >
-                          <span>{CATEGORY_LABELS[cat]}</span>
+                          <span className="truncate">{getCategoryLabel(cat, customGroups)}</span>
                           {active ? (
                             <Lock className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
                           ) : (

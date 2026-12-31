@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Folder,
   FolderInput,
+  FolderPlus,
   KeyRound,
   Landmark,
   ShieldAlert,
@@ -9,21 +11,23 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { CATEGORY_LABELS, extractSuggestedKeyword } from '../utils/classifier';
-import type { MessageCategory, MessageThread } from '../types';
+import { CATEGORY_LABELS, extractSuggestedKeyword, getCategoryLabel } from '../utils/classifier';
+import type { CustomGroup, MessageCategory, MessageThread } from '../types';
 
 interface MoveToGroupModalProps {
   open: boolean;
   thread: MessageThread | null;
   threads: MessageThread[];
+  customGroups?: CustomGroup[];
   messageText?: string;
   initialScope?: 'similar' | 'sender';
   onClose: () => void;
   onMoveSender: (threadId: string, category: MessageCategory) => void;
   onCreateKeywordRule: (pattern: string, category: MessageCategory) => void;
+  onOpenManageGroups?: () => void;
 }
 
-const GROUP_OPTIONS: Array<{ id: MessageCategory; label: string; icon: typeof Users }> = [
+const BUILT_IN_GROUP_OPTIONS: Array<{ id: MessageCategory; label: string; icon: typeof Users }> = [
   { id: 'otp', label: CATEGORY_LABELS.otp, icon: KeyRound },
   { id: 'family', label: CATEGORY_LABELS.family, icon: Users },
   { id: 'friends', label: CATEGORY_LABELS.friends, icon: UserCheck },
@@ -36,11 +40,13 @@ export function MoveToGroupModal({
   open,
   thread,
   threads,
+  customGroups = [],
   messageText = '',
   initialScope = 'similar',
   onClose,
   onMoveSender,
   onCreateKeywordRule,
+  onOpenManageGroups,
 }: MoveToGroupModalProps) {
   const [scope, setScope] = useState<'similar' | 'sender'>(initialScope);
   const [keyword, setKeyword] = useState('');
@@ -188,9 +194,27 @@ export function MoveToGroupModal({
 
           {/* Group selector */}
           <div className="space-y-1.5">
-            <div className="text-xs font-medium text-slate-700">Choose destination group</div>
-            <div className="grid grid-cols-3 gap-2">
-              {GROUP_OPTIONS.map((opt) => {
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-medium text-slate-700">Choose destination group</div>
+              {onOpenManageGroups && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenManageGroups();
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-800 cursor-pointer"
+                >
+                  <FolderPlus className="h-3 w-3" aria-hidden="true" />
+                  New / edit
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-3 gap-2 max-h-48 overflow-y-auto slim-scroll">
+              {[
+                ...BUILT_IN_GROUP_OPTIONS,
+                ...customGroups.map((g) => ({ id: g.id as MessageCategory, label: g.name, icon: Folder })),
+              ].map((opt) => {
                 const Icon = opt.icon;
                 const active = selectedGroup === opt.id;
                 return (
@@ -205,8 +229,8 @@ export function MoveToGroupModal({
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                    <span>{opt.label}</span>
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate max-w-full">{opt.label}</span>
                   </button>
                 );
               })}
@@ -228,7 +252,7 @@ export function MoveToGroupModal({
             className="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
             {scope === 'sender'
-              ? `Move to ${CATEGORY_LABELS[selectedGroup]}`
+              ? `Move to ${getCategoryLabel(selectedGroup, customGroups)}`
               : `Move & save rule`}
           </button>
         </div>

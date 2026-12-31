@@ -41,6 +41,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   deleteFromCarrierSms: false,
   defaultSimId: null,
   mutedSimIds: [],
+  uiScale: 1,
+  pinchZoomEnabled: true,
 };
 
 export interface BankTransactionItem {

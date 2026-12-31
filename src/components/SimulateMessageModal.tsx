@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { X, Send, ArrowRight } from 'lucide-react';
-import { CATEGORY_LABELS, classifyMessage } from '../utils/classifier';
+import { CATEGORY_LABELS, classifyMessage, getCategoryLabel } from '../utils/classifier';
 import { SIMULATOR_PRESETS } from '../data/seedData';
-import type { ClassificationRule, MessageCategory, MessageChannel } from '../types';
+import type { ClassificationRule, CustomGroup, MessageCategory, MessageChannel } from '../types';
 
 interface SimulateMessageModalProps {
   open: boolean;
   onClose: () => void;
   rules: ClassificationRule[];
+  customGroups?: CustomGroup[];
   onDeliver: (payload: {
     senderName: string;
     senderHandle: string;
@@ -17,7 +18,7 @@ interface SimulateMessageModalProps {
   }) => void;
 }
 
-export function SimulateMessageModal({ open, onClose, rules, onDeliver }: SimulateMessageModalProps) {
+export function SimulateMessageModal({ open, onClose, rules, customGroups = [], onDeliver }: SimulateMessageModalProps) {
   const [senderName, setSenderName] = useState(SIMULATOR_PRESETS[0].senderName);
   const [senderHandle, setSenderHandle] = useState(SIMULATOR_PRESETS[0].senderHandle);
   const [channel, setChannel] = useState<MessageChannel>(SIMULATOR_PRESETS[0].channel);
@@ -192,7 +193,7 @@ export function SimulateMessageModal({ open, onClose, rules, onDeliver }: Simula
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <span>Detected group</span>
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                <span className="font-semibold text-teal-800">{CATEGORY_LABELS[preview.category]}</span>
+                <span className="font-semibold text-teal-800">{getCategoryLabel(preview.category, customGroups)}</span>
                 {preview.meta.otpCode && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -232,7 +233,7 @@ export function SimulateMessageModal({ open, onClose, rules, onDeliver }: Simula
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 transition-colors cursor-pointer"
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              Deliver to {CATEGORY_LABELS[preview.category]}
+              Deliver to {getCategoryLabel(preview.category, customGroups)}
             </button>
           </div>
         </form>

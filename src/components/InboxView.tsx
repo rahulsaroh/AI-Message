@@ -15,7 +15,9 @@ import {
   Download,
   EyeOff,
   FileText,
+  Folder,
   FolderInput,
+  FolderPlus,
   Forward,
   Inbox,
   Info,
@@ -60,7 +62,7 @@ import { ForwardMessageModal } from './ForwardMessageModal';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import { MessageInfoModal } from './MessageInfoModal';
 import { MoveToGroupModal } from './MoveToGroupModal';
-import { CATEGORY_LABELS } from '../utils/classifier';
+import { getAllCategoryIds, getCategoryLabel } from '../utils/classifier';
 import { isValidPhoneNumber } from '../utils/phoneHelpers';
 import {
   buildMapsLink,
@@ -93,6 +95,7 @@ import type {
   CallMode,
   ChatMessage,
   ClassificationRule,
+  CustomGroup,
   MessageAttachment,
   MessageCategory,
   MessageChannel,
@@ -150,6 +153,8 @@ interface InboxViewProps {
   onOpenNewMessage: () => void;
   onOpenContacts: () => void;
   onOpenRecycleBin: () => void;
+  onOpenManageGroups: () => void;
+  customGroups: CustomGroup[];
   onNotify: (message: string) => void;
   onStartCall: (thread: MessageThread, mode: CallMode) => void;
   privacySettings: PrivacySettings;
@@ -244,6 +249,8 @@ export function InboxView({
   onOpenPrivacyModal,
   onRequestUnlockCategory,
   onOpenSafetyNumber,
+  onOpenManageGroups,
+  customGroups,
   mobileShowDetail,
   onChangeMobileShowDetail,
   onRegisterOverlayCloser,
@@ -770,13 +777,17 @@ export function InboxView({
 
   const privacyActive = Boolean(privacySettings.incognitoRead || privacySettings.pinHash);
 
+  const customCategoryItems: Array<{ id: CategoryFilter; label: string; icon: typeof Folder }> =
+    customGroups.map((g) => ({ id: g.id, label: g.name, icon: Folder }));
+
   const activeCategoryLabel =
-    [...CATEGORY_ITEMS, ...UTILITY_ITEMS].find((c) => c.id === categoryFilter)?.label ?? 'Inbox';
+    [...CATEGORY_ITEMS, ...customCategoryItems, ...UTILITY_ITEMS].find((c) => c.id === categoryFilter)
+      ?.label ?? 'Inbox';
 
   const getCountForFilter = (id: CategoryFilter): number => {
     if (id === 'starred') return starredThreadCount;
     if (id === 'archived') return archivedCount;
-    return counts[id];
+    return counts[id] ?? 0;
   };
 
   return (
@@ -864,6 +875,79 @@ export function InboxView({
               </button>
             );
           })}
+
+          <div className="my-2.5 border-t border-slate-200" />
+
+          <div className="px-3 pb-1 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              Custom groups
+            </span>
+            <button
+              type="button"
+              onClick={onOpenManageGroups}
+              aria-label="Create or manage custom groups"
+              title="Create or manage custom groups"
+              className="h-6 w-6 rounded-md flex items-center justify-center text-slate-500 hover:bg-teal-50 hover:text-teal-700 transition-colors cursor-pointer"
+            >
+              <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {customCategoryItems.length === 0 ? (
+            <button
+              type="button"
+              onClick={onOpenManageGroups}
+              className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium text-teal-800 hover:bg-teal-50 transition-colors cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>New group</span>
+            </button>
+          ) : (
+            customCategoryItems.map((item) => {
+              const Icon = item.icon;
+              const active = categoryFilter === item.id;
+              const count = getCountForFilter(item.id);
+              const locked = isCategoryLocked(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    if (locked) {
+                      onRequestUnlockCategory(item.id as MessageCategory);
+                      return;
+                    }
+                    onChangeCategoryFilter(item.id);
+                    onChangeMobileShowDetail(false);
+                  }}
+                  aria-pressed={active}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-teal-50 text-teal-900 font-semibold'
+                      : 'text-slate-700 hover:bg-slate-100 font-medium'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 truncate">
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${active ? 'text-teal-700' : 'text-slate-500'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.label}</span>
+                    {locked && (
+                      <Lock className="h-3 w-3 text-slate-400 shrink-0" aria-label="Locked tab" />
+                    )}
+                  </span>
+                  <span
+                    className={`text-xs font-mono tabular-nums ${
+                      active ? 'text-teal-800 font-semibold' : 'text-slate-500'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })
+          )}
 
           <div className="my-2.5 border-t border-slate-200" />
 
@@ -1044,7 +1128,7 @@ export function InboxView({
 
           {/* Responsive category scroll strip (tablet/mobile only) */}
           <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto pb-0.5 slim-scroll">
-            {[...CATEGORY_ITEMS, ...UTILITY_ITEMS].map((item) => {
+            {[...CATEGORY_ITEMS, ...customCategoryItems, ...UTILITY_ITEMS].map((item) => {
               const active = categoryFilter === item.id;
               const locked = isCategoryLocked(item.id);
               return (
@@ -1071,6 +1155,15 @@ export function InboxView({
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={onOpenManageGroups}
+              aria-label="Manage custom groups"
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 bg-teal-50 text-teal-800 hover:bg-teal-100 cursor-pointer"
+            >
+              <FolderPlus className="h-3 w-3" aria-hidden="true" />
+              <span>Groups</span>
+            </button>
             <button
               type="button"
               onClick={onOpenRecycleBin}
@@ -1350,7 +1443,7 @@ export function InboxView({
                           )}
                           <span aria-hidden="true">·</span>
                           <span className={thread.category === 'spam' ? 'text-rose-700 font-medium' : ''}>
-                            {CATEGORY_LABELS[thread.category]}
+                            {getCategoryLabel(thread.category, customGroups)}
                           </span>
                           {latest?.meta?.otpCode && (
                             <>
@@ -1610,9 +1703,9 @@ export function InboxView({
                   onChange={(e) => onMoveCategory(activeThread.id, e.target.value as MessageCategory)}
                   className="hidden sm:block px-2 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer"
                 >
-                  {(Object.keys(CATEGORY_LABELS) as MessageCategory[]).map((cat) => (
+                  {getAllCategoryIds(customGroups).map((cat) => (
                     <option key={cat} value={cat}>
-                      Group: {CATEGORY_LABELS[cat]}
+                      Group: {getCategoryLabel(cat, customGroups)}
                     </option>
                   ))}
                 </select>
@@ -2711,13 +2804,15 @@ export function InboxView({
         open={moveGroupTarget !== null}
         thread={moveGroupTarget?.thread ?? null}
         threads={threads}
+        customGroups={customGroups}
         messageText={moveGroupTarget?.messageText ?? ''}
         initialScope={moveGroupTarget?.initialScope ?? 'similar'}
         onClose={() => setMoveGroupTarget(null)}
         onMoveSender={onMoveCategory}
+        onOpenManageGroups={onOpenManageGroups}
         onCreateKeywordRule={(pattern, category) => {
           onAddRule({
-            label: `Group “${pattern}” in ${CATEGORY_LABELS[category]}`,
+            label: `Group “${pattern}” in ${getCategoryLabel(category, customGroups)}`,
             matchType: 'keyword',
             pattern,
             targetCategory: category,
@@ -2741,6 +2836,7 @@ export function InboxView({
         message={infoTarget?.message ?? null}
         thread={infoTarget?.thread ?? null}
         activeSims={activeSims}
+        customGroups={customGroups}
         onClose={() => setInfoTarget(null)}
       />
 

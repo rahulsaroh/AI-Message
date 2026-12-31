@@ -58,8 +58,8 @@ export function reclassifyThreads(threads: MessageThread[], rules: Classificatio
   });
 }
 
-export function countUnreadByCategory(threads: MessageThread[]): Record<'all' | MessageCategory, number> {
-  const counts: Record<'all' | MessageCategory, number> = {
+export function countUnreadByCategory(threads: MessageThread[]): Record<string, number> {
+  const counts: Record<string, number> = {
     all: 0,
     otp: 0,
     family: 0,
@@ -71,7 +71,7 @@ export function countUnreadByCategory(threads: MessageThread[]): Record<'all' | 
   for (const thread of threads) {
     if (thread.archived) continue;
     counts.all += thread.category === 'spam' ? 0 : 1;
-    counts[thread.category] += 1;
+    counts[thread.category] = (counts[thread.category] ?? 0) + 1;
   }
   return counts;
 }

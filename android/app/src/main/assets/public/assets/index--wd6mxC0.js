@@ -11692,6 +11692,36 @@ var FolderInput = createLucideIcon("folder-input", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var FolderPlus = createLucideIcon("folder-plus", [
+	["path", {
+		d: "M12 10v6",
+		key: "1bos4e"
+	}],
+	["path", {
+		d: "M9 13h6",
+		key: "1uhe8q"
+	}],
+	["path", {
+		d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+		key: "1kt360"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Folder = createLucideIcon("folder", [["path", {
+	d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+	key: "1kt360"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Forward = createLucideIcon("forward", [["path", {
 	d: "m15 17 5-5-5-5",
 	key: "nf172w"
@@ -12101,6 +12131,16 @@ var Minimize2 = createLucideIcon("minimize-2", [
 		key: "rmj7iw"
 	}]
 ]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Minus = createLucideIcon("minus", [["path", {
+	d: "M5 12h14",
+	key: "1ays0h"
+}]]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -13942,6 +13982,14 @@ function LinkPreviewCard({ url, isOutgoing }) {
 	});
 }
 // src/utils/classifier.ts
+var BUILT_IN_CATEGORIES = [
+	"otp",
+	"family",
+	"friends",
+	"bank",
+	"promo",
+	"spam"
+];
 var CATEGORY_LABELS = {
 	otp: "OTP",
 	family: "Family",
@@ -13950,6 +13998,14 @@ var CATEGORY_LABELS = {
 	promo: "Promo",
 	spam: "Spam"
 };
+function getCategoryLabel(category, customGroups = []) {
+	if (Object.prototype.hasOwnProperty.call(CATEGORY_LABELS, category)) return CATEGORY_LABELS[category];
+	const found = customGroups.find((g) => g.id === category);
+	return found ? found.name : "Custom group";
+}
+function getAllCategoryIds(customGroups = []) {
+	return [...BUILT_IN_CATEGORIES, ...customGroups.map((g) => g.id)];
+}
 var SPAM_PATTERNS = [
 	{
 		regex: /\b(won|winner|lottery|prize|jackpot|claim your reward|cash bonus)\b/i,
@@ -14185,7 +14241,7 @@ function extractSuggestedKeyword(text) {
 	return tokens.slice(0, 2).join(" ").toLowerCase();
 }
 // src/components/MessageInfoModal.tsx
-function MessageInfoModal({ open, message, thread, activeSims, onClose }) {
+function MessageInfoModal({ open, message, thread, activeSims, customGroups = [], onClose }) {
 	if (!open || !message || !thread) return null;
 	const matchedSim = typeof message.simSubscriptionId === "number" ? activeSims.find((s) => s.subscriptionId === message.simSubscriptionId) : void 0;
 	const simLabel = matchedSim ? `SIM ${matchedSim.slotIndex + 1} · ${matchedSim.carrierName || matchedSim.displayName}` : typeof message.simSlot === "number" ? `SIM ${message.simSlot + 1}${message.simCarrier ? ` · ${message.simCarrier}` : ""}` : typeof message.simSubscriptionId === "number" ? `SIM ID ${message.simSubscriptionId}` : void 0;
@@ -14218,7 +14274,7 @@ function MessageInfoModal({ open, message, thread, activeSims, onClose }) {
 		},
 		{
 			label: "Group",
-			value: CATEGORY_LABELS[thread.category]
+			value: getCategoryLabel(thread.category, customGroups)
 		}
 	];
 	if (message.direction === "outgoing" && message.status) rows.push({
@@ -14307,7 +14363,7 @@ function MessageInfoModal({ open, message, thread, activeSims, onClose }) {
 	});
 }
 // src/components/MoveToGroupModal.tsx
-var GROUP_OPTIONS = [
+var BUILT_IN_GROUP_OPTIONS = [
 	{
 		id: "otp",
 		label: CATEGORY_LABELS.otp,
@@ -14339,7 +14395,7 @@ var GROUP_OPTIONS = [
 		icon: ShieldAlert
 	}
 ];
-function MoveToGroupModal({ open, thread, threads, messageText = "", initialScope = "similar", onClose, onMoveSender, onCreateKeywordRule }) {
+function MoveToGroupModal({ open, thread, threads, customGroups = [], messageText = "", initialScope = "similar", onClose, onMoveSender, onCreateKeywordRule, onOpenManageGroups }) {
 	const [scope, setScope] = import_react.useState(initialScope);
 	const [keyword, setKeyword] = import_react.useState("");
 	const [selectedGroup, setSelectedGroup] = import_react.useState("promo");
@@ -14492,12 +14548,30 @@ function MoveToGroupModal({ open, thread, threads, messageText = "", initialScop
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "space-y-1.5",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "text-xs font-medium text-slate-700",
-								children: "Choose destination group"
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between gap-2",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-xs font-medium text-slate-700",
+									children: "Choose destination group"
+								}), onOpenManageGroups && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => {
+										onClose();
+										onOpenManageGroups();
+									},
+									className: "inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-800 cursor-pointer",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderPlus, {
+										className: "h-3 w-3",
+										"aria-hidden": "true"
+									}), "New / edit"]
+								})]
 							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "grid grid-cols-3 gap-2",
-								children: GROUP_OPTIONS.map((opt) => {
+								className: "grid grid-cols-3 gap-2 max-h-48 overflow-y-auto slim-scroll",
+								children: [...BUILT_IN_GROUP_OPTIONS, ...customGroups.map((g) => ({
+									id: g.id,
+									label: g.name,
+									icon: Folder
+								}))].map((opt) => {
 									const Icon = opt.icon;
 									const active = selectedGroup === opt.id;
 									return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
@@ -14506,9 +14580,12 @@ function MoveToGroupModal({ open, thread, threads, messageText = "", initialScop
 										"aria-pressed": active,
 										className: `flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${active ? "border-teal-700 bg-teal-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`,
 										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
-											className: "h-4 w-4",
+											className: "h-4 w-4 shrink-0",
 											"aria-hidden": "true"
-										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: opt.label })]
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "truncate max-w-full",
+											children: opt.label
+										})]
 									}, opt.id);
 								})
 							})]
@@ -14526,7 +14603,7 @@ function MoveToGroupModal({ open, thread, threads, messageText = "", initialScop
 						type: "submit",
 						disabled: !canSubmit,
 						className: "px-4 py-2 rounded-lg text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer",
-						children: scope === "sender" ? `Move to ${CATEGORY_LABELS[selectedGroup]}` : `Move & save rule`
+						children: scope === "sender" ? `Move to ${getCategoryLabel(selectedGroup, customGroups)}` : `Move & save rule`
 					})]
 				})
 			]
@@ -14569,7 +14646,9 @@ var DEFAULT_APP_SETTINGS = {
 	linkPreviewsContactsOnly: true,
 	deleteFromCarrierSms: false,
 	defaultSimId: null,
-	mutedSimIds: []
+	mutedSimIds: [],
+	uiScale: 1,
+	pinchZoomEnabled: true
 };
 function parseCurrencyAmount(raw) {
 	if (!raw) return null;
@@ -14997,7 +15076,7 @@ function countUnreadByCategory(threads) {
 	for (const thread of threads) {
 		if (thread.archived) continue;
 		counts.all += thread.category === "spam" ? 0 : 1;
-		counts[thread.category] += 1;
+		counts[thread.category] = (counts[thread.category] ?? 0) + 1;
 	}
 	return counts;
 }
@@ -15224,7 +15303,7 @@ var SCHEDULE_PRESETS = [
 function digitsOnly(input) {
 	return input.replace(/\D/g, "");
 }
-function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, currentActorId, categoryFilter, onChangeCategoryFilter, selectedThreadId, onSelectThread, onSendReply, onScheduleReply, onSendScheduledNow, onCancelScheduled, onToggleReaction, onToggleStarMessage, onTogglePinThread, onToggleMuteThread, onToggleArchiveThread, onToggleUnreadThread, onBulkAction, onDeleteSingleMessage, onForwardToThread, onForwardToPhone, onCleanupExpiredOtps, onTypingChange, onMoveCategory, onAddRule, onDeleteThread, onOpenSimulator, onOpenNewMessage, onOpenContacts, onOpenRecycleBin, onNotify, onStartCall, privacySettings, otpRetention, trashCount, quickResponses, activeSims, defaultSimId, stripImageLocation, linkPreviewsEnabled, linkPreviewsContactsOnly, unlockedCategories, onOpenPrivacyModal, onRequestUnlockCategory, onOpenSafetyNumber, mobileShowDetail, onChangeMobileShowDetail, onRegisterOverlayCloser }) {
+function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, currentActorId, categoryFilter, onChangeCategoryFilter, selectedThreadId, onSelectThread, onSendReply, onScheduleReply, onSendScheduledNow, onCancelScheduled, onToggleReaction, onToggleStarMessage, onTogglePinThread, onToggleMuteThread, onToggleArchiveThread, onToggleUnreadThread, onBulkAction, onDeleteSingleMessage, onForwardToThread, onForwardToPhone, onCleanupExpiredOtps, onTypingChange, onMoveCategory, onAddRule, onDeleteThread, onOpenSimulator, onOpenNewMessage, onOpenContacts, onOpenRecycleBin, onNotify, onStartCall, privacySettings, otpRetention, trashCount, quickResponses, activeSims, defaultSimId, stripImageLocation, linkPreviewsEnabled, linkPreviewsContactsOnly, unlockedCategories, onOpenPrivacyModal, onRequestUnlockCategory, onOpenSafetyNumber, onOpenManageGroups, customGroups, mobileShowDetail, onChangeMobileShowDetail, onRegisterOverlayCloser }) {
 	const [channelFilter, setChannelFilter] = import_react.useState("all");
 	const [searchQuery, setSearchQuery] = import_react.useState("");
 	const [draftsByThread, setDraftsByThread] = import_react.useState({});
@@ -15662,11 +15741,20 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 	}, [activeThread]);
 	const activeCatchUpSummary = import_react.useMemo(() => activeThread ? buildCatchUpSummary(activeThread) : null, [activeThread]);
 	const privacyActive = Boolean(privacySettings.incognitoRead || privacySettings.pinHash);
-	const activeCategoryLabel = [...CATEGORY_ITEMS, ...UTILITY_ITEMS].find((c) => c.id === categoryFilter)?.label ?? "Inbox";
+	const customCategoryItems = customGroups.map((g) => ({
+		id: g.id,
+		label: g.name,
+		icon: Folder
+	}));
+	const activeCategoryLabel = [
+		...CATEGORY_ITEMS,
+		...customCategoryItems,
+		...UTILITY_ITEMS
+	].find((c) => c.id === categoryFilter)?.label ?? "Inbox";
 	const getCountForFilter = (id) => {
 		if (id === "starred") return starredThreadCount;
 		if (id === "archived") return archivedCount;
-		return counts[id];
+		return counts[id] ?? 0;
 	};
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "flex flex-1 min-h-0 bg-white overflow-hidden",
@@ -15732,6 +15820,71 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 										children: [
 											/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
 												className: `h-4 w-4 shrink-0 ${active ? "text-teal-700" : item.id === "spam" ? "text-rose-600" : "text-slate-500"}`,
+												"aria-hidden": "true"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "truncate",
+												children: item.label
+											}),
+											locked && /* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
+												className: "h-3 w-3 text-slate-400 shrink-0",
+												"aria-label": "Locked tab"
+											})
+										]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: `text-xs font-mono tabular-nums ${active ? "text-teal-800 font-semibold" : "text-slate-500"}`,
+										children: count
+									})]
+								}, item.id);
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "my-2.5 border-t border-slate-200" }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-3 pb-1 flex items-center justify-between gap-2",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-[11px] font-semibold uppercase tracking-wide text-slate-400",
+									children: "Custom groups"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: onOpenManageGroups,
+									"aria-label": "Create or manage custom groups",
+									title: "Create or manage custom groups",
+									className: "h-6 w-6 rounded-md flex items-center justify-center text-slate-500 hover:bg-teal-50 hover:text-teal-700 transition-colors cursor-pointer",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(FolderPlus, {
+										className: "h-3.5 w-3.5",
+										"aria-hidden": "true"
+									})
+								})]
+							}),
+							customCategoryItems.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: onOpenManageGroups,
+								className: "w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium text-teal-800 hover:bg-teal-50 transition-colors cursor-pointer",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
+									className: "h-3.5 w-3.5 shrink-0",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "New group" })]
+							}) : customCategoryItems.map((item) => {
+								const Icon = item.icon;
+								const active = categoryFilter === item.id;
+								const count = getCountForFilter(item.id);
+								const locked = isCategoryLocked(item.id);
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => {
+										if (locked) {
+											onRequestUnlockCategory(item.id);
+											return;
+										}
+										onChangeCategoryFilter(item.id);
+										onChangeMobileShowDetail(false);
+									},
+									"aria-pressed": active,
+									className: `w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${active ? "bg-teal-50 text-teal-900 font-semibold" : "text-slate-700 hover:bg-slate-100 font-medium"}`,
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+										className: "flex items-center gap-2.5 truncate",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
+												className: `h-4 w-4 shrink-0 ${active ? "text-teal-700" : "text-slate-500"}`,
 												"aria-hidden": "true"
 											}),
 											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
@@ -15929,49 +16082,66 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "lg:hidden flex items-center gap-1.5 overflow-x-auto pb-0.5 slim-scroll",
-								children: [[...CATEGORY_ITEMS, ...UTILITY_ITEMS].map((item) => {
-									const active = categoryFilter === item.id;
-									const locked = isCategoryLocked(item.id);
-									return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								children: [
+									[
+										...CATEGORY_ITEMS,
+										...customCategoryItems,
+										...UTILITY_ITEMS
+									].map((item) => {
+										const active = categoryFilter === item.id;
+										const locked = isCategoryLocked(item.id);
+										return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => {
+												if (locked) {
+													onRequestUnlockCategory(item.id);
+													return;
+												}
+												onChangeCategoryFilter(item.id);
+											},
+											"aria-pressed": active,
+											className: `inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${active ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`,
+											children: [
+												locked && /* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
+													className: "h-3 w-3 opacity-80",
+													"aria-label": "Locked"
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: item.label }),
+												" ",
+												/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+													className: "font-mono tabular-nums opacity-80",
+													children: getCountForFilter(item.id)
+												})
+											]
+										}, item.id);
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 										type: "button",
-										onClick: () => {
-											if (locked) {
-												onRequestUnlockCategory(item.id);
-												return;
-											}
-											onChangeCategoryFilter(item.id);
-										},
-										"aria-pressed": active,
-										className: `inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${active ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`,
-										children: [
-											locked && /* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
-												className: "h-3 w-3 opacity-80",
-												"aria-label": "Locked"
-											}),
-											/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: item.label }),
-											" ",
-											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "font-mono tabular-nums opacity-80",
-												children: getCountForFilter(item.id)
-											})
-										]
-									}, item.id);
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: onOpenRecycleBin,
-									className: "inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer",
-									children: [
-										/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
+										onClick: onOpenManageGroups,
+										"aria-label": "Manage custom groups",
+										className: "inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 bg-teal-50 text-teal-800 hover:bg-teal-100 cursor-pointer",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderPlus, {
 											className: "h-3 w-3",
 											"aria-hidden": "true"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Bin" }),
-										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-											className: "font-mono tabular-nums opacity-80",
-											children: trashCount
-										})
-									]
-								})]
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Groups" })]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: onOpenRecycleBin,
+										className: "inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
+												className: "h-3 w-3",
+												"aria-hidden": "true"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Bin" }),
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "font-mono tabular-nums opacity-80",
+												children: trashCount
+											})
+										]
+									})
+								]
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "flex items-center gap-1 p-1 rounded-lg bg-slate-100",
@@ -16235,7 +16405,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 														}),
 														/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 															className: thread.category === "spam" ? "text-rose-700 font-medium" : "",
-															children: CATEGORY_LABELS[thread.category]
+															children: getCategoryLabel(thread.category, customGroups)
 														}),
 														latest?.meta?.otpCode && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 															"aria-hidden": "true",
@@ -16502,9 +16672,9 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 									value: activeThread.category,
 									onChange: (e) => onMoveCategory(activeThread.id, e.target.value),
 									className: "hidden sm:block px-2 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer",
-									children: Object.keys(CATEGORY_LABELS).map((cat) => /* @__PURE__ */ import_jsx_runtime.jsxs("option", {
+									children: getAllCategoryIds(customGroups).map((cat) => /* @__PURE__ */ import_jsx_runtime.jsxs("option", {
 										value: cat,
-										children: ["Group: ", CATEGORY_LABELS[cat]]
+										children: ["Group: ", getCategoryLabel(cat, customGroups)]
 									}, cat))
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
@@ -17557,13 +17727,15 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 				open: moveGroupTarget !== null,
 				thread: moveGroupTarget?.thread ?? null,
 				threads,
+				customGroups,
 				messageText: moveGroupTarget?.messageText ?? "",
 				initialScope: moveGroupTarget?.initialScope ?? "similar",
 				onClose: () => setMoveGroupTarget(null),
 				onMoveSender: onMoveCategory,
+				onOpenManageGroups,
 				onCreateKeywordRule: (pattern, category) => {
 					onAddRule({
-						label: `Group “${pattern}” in ${CATEGORY_LABELS[category]}`,
+						label: `Group “${pattern}” in ${getCategoryLabel(category, customGroups)}`,
 						matchType: "keyword",
 						pattern,
 						targetCategory: category,
@@ -17585,6 +17757,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 				message: infoTarget?.message ?? null,
 				thread: infoTarget?.thread ?? null,
 				activeSims,
+				customGroups,
 				onClose: () => setInfoTarget(null)
 			}),
 			showContactSharePicker && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
@@ -23479,7 +23652,7 @@ function CallModal({ session, displayName, ringStatusText, onEnd }) {
 	});
 }
 // src/components/RulesView.tsx
-function RulesView({ rules, onAddRule, onToggleRule, onDeleteRule }) {
+function RulesView({ rules, customGroups = [], onOpenManageGroups, onAddRule, onToggleRule, onDeleteRule }) {
 	const [label, setLabel] = import_react.useState("");
 	const [matchType, setMatchType] = import_react.useState("keyword");
 	const [pattern, setPattern] = import_react.useState("");
@@ -23492,7 +23665,7 @@ function RulesView({ rules, onAddRule, onToggleRule, onDeleteRule }) {
 			return;
 		}
 		onAddRule({
-			label: label.trim() || `Route "${pattern.trim()}" to ${CATEGORY_LABELS[targetCategory]}`,
+			label: label.trim() || `Route "${pattern.trim()}" to ${getCategoryLabel(targetCategory, customGroups)}`,
 			matchType,
 			pattern: pattern.trim(),
 			targetCategory,
@@ -23518,9 +23691,20 @@ function RulesView({ rules, onAddRule, onToggleRule, onDeleteRule }) {
 					onSubmit: handleSubmit,
 					className: "bg-white border border-slate-200 rounded-xl p-6 space-y-4",
 					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "text-sm font-semibold text-slate-900",
-							children: "Create custom rule"
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center justify-between gap-3",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+								className: "text-sm font-semibold text-slate-900",
+								children: "Create custom rule"
+							}), onOpenManageGroups && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: onOpenManageGroups,
+								className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold transition-colors cursor-pointer",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderPlus, {
+									className: "h-3.5 w-3.5 text-teal-700",
+									"aria-hidden": "true"
+								}), "Manage groups"]
+							})]
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4",
@@ -23569,9 +23753,9 @@ function RulesView({ rules, onAddRule, onToggleRule, onDeleteRule }) {
 									value: targetCategory,
 									onChange: (e) => setTargetCategory(e.target.value),
 									className: "w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer",
-									children: Object.keys(CATEGORY_LABELS).map((cat) => /* @__PURE__ */ import_jsx_runtime.jsx("option", {
+									children: getAllCategoryIds(customGroups).map((cat) => /* @__PURE__ */ import_jsx_runtime.jsx("option", {
 										value: cat,
-										children: CATEGORY_LABELS[cat]
+										children: getCategoryLabel(cat, customGroups)
 									}, cat))
 								})] })
 							]
@@ -23643,7 +23827,7 @@ function RulesView({ rules, onAddRule, onToggleRule, onDeleteRule }) {
 										}),
 										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "text-xs text-teal-800 font-medium",
-											children: CATEGORY_LABELS[rule.targetCategory]
+											children: getCategoryLabel(rule.targetCategory, customGroups)
 										})
 									]
 								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -23682,6 +23866,35 @@ function RulesView({ rules, onAddRule, onToggleRule, onDeleteRule }) {
 			]
 		})
 	});
+}
+// src/utils/uiZoom.ts
+var MIN_UI_SCALE = .8;
+var MAX_UI_SCALE = 1.4;
+var UI_SCALE_STEP = .05;
+function clampUiScale(value) {
+	if (!Number.isFinite(value) || value <= 0) return 1;
+	return Math.round(Math.min(MAX_UI_SCALE, Math.max(MIN_UI_SCALE, value)) * 100) / 100;
+}
+function getTouchDistance(a, b) {
+	return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+}
+function computePinchScale(startScale, startDistance, currentDistance) {
+	if (!Number.isFinite(startDistance) || startDistance < 12) return clampUiScale(startScale);
+	if (!Number.isFinite(currentDistance) || currentDistance <= 0) return clampUiScale(startScale);
+	return clampUiScale(startScale * (currentDistance / startDistance));
+}
+function computeWheelScale(currentScale, deltaY) {
+	if (!Number.isFinite(deltaY) || deltaY === 0) return clampUiScale(currentScale);
+	const step = Math.min(.08, Math.max(.015, Math.abs(deltaY) * .002));
+	return clampUiScale(currentScale + (deltaY < 0 ? 1 : -1) * step);
+}
+function formatZoomPercent(scale) {
+	return `${Math.round(clampUiScale(scale) * 100)}%`;
+}
+function applyRootZoom(scale) {
+	if (typeof document === "undefined") return;
+	const clamped = clampUiScale(scale);
+	document.documentElement.style.fontSize = `${(clamped * 100).toFixed(1)}%`;
 }
 // src/utils/notifications.ts
 function getNotificationPermissionState() {
@@ -23790,7 +24003,7 @@ function SettingsView({ settings, privacySettings, threads, trashCount, quickRes
 					children: "Settings"
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 					className: "text-sm text-slate-500 mt-0.5",
-					children: "Control automatic cleanup, Recycle Bin, quick responses, privacy, Dual-SIM, and SMS sync."
+					children: "Control automatic cleanup, display zoom, Recycle Bin, quick responses, privacy, Dual-SIM, and SMS sync."
 				})] }),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
 					className: "bg-white border border-slate-200 rounded-xl overflow-hidden",
@@ -23905,6 +24118,129 @@ function SettingsView({ settings, privacySettings, threads, trashCount, quickRes
 							children: "Removes expired messages inside Postline only — your phone's carrier SMS store is untouched."
 						})
 					]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "bg-white border border-slate-200 rounded-xl overflow-hidden",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-2.5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(ZoomIn, {
+								className: "h-4 w-4 text-teal-700 shrink-0",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+								className: "text-sm font-semibold text-slate-900",
+								children: "Display & zoom"
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: () => onUpdateSettings({
+								...settings,
+								uiScale: 1
+							}),
+							disabled: clampUiScale(settings.uiScale) === 1,
+							className: "px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 disabled:opacity-45 disabled:hover:bg-slate-100 text-slate-800 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default",
+							children: "Reset"
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "divide-y divide-slate-100",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "px-4 py-3.5 space-y-3",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center justify-between gap-4",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "min-w-0",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: "text-sm font-medium text-slate-900",
+											children: "Text & screen size"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: "text-xs text-slate-500 mt-0.5",
+											children: "Scale messages, buttons, and layout across the app."
+										})]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "text-sm font-semibold text-teal-700 tabular-nums shrink-0",
+										children: formatZoomPercent(settings.uiScale)
+									})]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-2.5",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "button",
+											"aria-label": "Zoom out",
+											disabled: clampUiScale(settings.uiScale) <= MIN_UI_SCALE,
+											onClick: () => onUpdateSettings({
+												...settings,
+												uiScale: clampUiScale(settings.uiScale - UI_SCALE_STEP)
+											}),
+											className: "h-8 w-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 flex items-center justify-center text-slate-700 cursor-pointer shrink-0",
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(Minus, {
+												className: "h-3.5 w-3.5",
+												"aria-hidden": "true"
+											})
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+											type: "range",
+											"aria-label": "Text and screen zoom level",
+											min: MIN_UI_SCALE,
+											max: MAX_UI_SCALE,
+											step: UI_SCALE_STEP,
+											value: clampUiScale(settings.uiScale),
+											onChange: (e) => onUpdateSettings({
+												...settings,
+												uiScale: clampUiScale(Number(e.target.value))
+											}),
+											className: "flex-1 accent-teal-700 cursor-pointer"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "button",
+											"aria-label": "Zoom in",
+											disabled: clampUiScale(settings.uiScale) >= MAX_UI_SCALE,
+											onClick: () => onUpdateSettings({
+												...settings,
+												uiScale: clampUiScale(settings.uiScale + UI_SCALE_STEP)
+											}),
+											className: "h-8 w-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 flex items-center justify-center text-slate-700 cursor-pointer shrink-0",
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
+												className: "h-3.5 w-3.5",
+												"aria-hidden": "true"
+											})
+										})
+									]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2.5 flex items-center justify-between gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "text-sm text-slate-800",
+										children: "Your messages and screen scale smoothly."
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "text-xs font-mono text-slate-500 tabular-nums shrink-0",
+										children: formatZoomPercent(settings.uiScale)
+									})]
+								})
+							]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "px-4 py-3.5 flex items-center justify-between gap-4",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-sm font-medium text-slate-900",
+									children: "Pinch to zoom"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-xs text-slate-500 mt-0.5",
+									children: "Pinch out with two fingers anywhere to make text larger, or pinch in to make it smaller."
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx(ToggleSwitch, {
+								checked: settings.pinchZoomEnabled,
+								label: "Pinch to zoom",
+								onClick: () => onUpdateSettings({
+									...settings,
+									pinchZoomEnabled: !settings.pinchZoomEnabled
+								})
+							})]
+						})]
+					})]
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
 					className: "bg-white border border-slate-200 rounded-xl overflow-hidden",
@@ -25226,7 +25562,7 @@ var SIMULATOR_PRESETS = [
 	}
 ];
 // src/components/SimulateMessageModal.tsx
-function SimulateMessageModal({ open, onClose, rules, onDeliver }) {
+function SimulateMessageModal({ open, onClose, rules, customGroups = [], onDeliver }) {
 	const [senderName, setSenderName] = import_react.useState(SIMULATOR_PRESETS[0].senderName);
 	const [senderHandle, setSenderHandle] = import_react.useState(SIMULATOR_PRESETS[0].senderHandle);
 	const [channel, setChannel] = import_react.useState(SIMULATOR_PRESETS[0].channel);
@@ -25388,7 +25724,7 @@ function SimulateMessageModal({ open, onClose, rules, onDeliver }) {
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									className: "font-semibold text-teal-800",
-									children: CATEGORY_LABELS[preview.category]
+									children: getCategoryLabel(preview.category, customGroups)
 								}),
 								preview.meta.otpCode && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									"aria-hidden": "true",
@@ -25433,7 +25769,7 @@ function SimulateMessageModal({ open, onClose, rules, onDeliver }) {
 									"aria-hidden": "true"
 								}),
 								"Deliver to ",
-								CATEGORY_LABELS[preview.category]
+								getCategoryLabel(preview.category, customGroups)
 							]
 						})]
 					})
@@ -26539,7 +26875,7 @@ var LOCKABLE_CATEGORIES = [
 	"otp",
 	"friends"
 ];
-function PrivacyLockModal({ open, mode, unlockTargetLabel, settings, onClose, onUpdateSettings, onUnlocked }) {
+function PrivacyLockModal({ open, mode, unlockTargetLabel, settings, customGroups = [], onClose, onUpdateSettings, onUnlocked }) {
 	const [pinInput, setPinInput] = import_react.useState("");
 	const [confirmPin, setConfirmPin] = import_react.useState("");
 	const [error, setError] = import_react.useState("");
@@ -26780,14 +27116,17 @@ function PrivacyLockModal({ open, mode, unlockTargetLabel, settings, onClose, on
 							children: "Protected tabs:"
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "grid grid-cols-2 gap-2",
-							children: LOCKABLE_CATEGORIES.map((cat) => {
+							children: [...LOCKABLE_CATEGORIES, ...customGroups.map((g) => g.id)].map((cat) => {
 								const active = settings.lockedCategories.includes(cat);
 								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
 									"aria-pressed": active,
 									onClick: () => handleToggleCategory(cat),
-									className: `px-3 py-2 rounded-lg border text-xs font-medium flex items-center justify-between cursor-pointer ${active ? "bg-teal-50 border-teal-300 text-teal-900" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"}`,
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: CATEGORY_LABELS[cat] }), active ? /* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
+									className: `px-3 py-2 rounded-lg border text-xs font-medium flex items-center justify-between gap-2 cursor-pointer ${active ? "bg-teal-50 border-teal-300 text-teal-900" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"}`,
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "truncate",
+										children: getCategoryLabel(cat, customGroups)
+									}), active ? /* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
 										className: "h-3.5 w-3.5 text-teal-700",
 										"aria-hidden": "true"
 									}) : /* @__PURE__ */ import_jsx_runtime.jsx(LockOpen, {
@@ -27418,6 +27757,348 @@ function ContactsModal({ open, threads, onlineUsers, favoriteKeys, blockedNumber
 		})
 	});
 }
+function normalizeGroupName(raw) {
+	return raw.replace(/\s+/g, " ").trim();
+}
+function validateGroupName(raw, existing, excludeId) {
+	const name = normalizeGroupName(raw);
+	if (!name) return "Enter a group name.";
+	if (name.length > 28) return `Group name must be 28 characters or fewer.`;
+	const lower = name.toLowerCase();
+	if ((/* @__PURE__ */ new Set([
+		"all",
+		"all inbox",
+		"inbox",
+		"starred",
+		"archived",
+		"recycle bin",
+		"bin",
+		...BUILT_IN_CATEGORIES.map((id) => CATEGORY_LABELS[id].toLowerCase()),
+		...BUILT_IN_CATEGORIES.map((id) => id.toLowerCase())
+	])).has(lower)) return `“${name}” is already a built-in folder.`;
+	if (existing.some((g) => g.id !== excludeId && normalizeGroupName(g.name).toLowerCase() === lower)) return `A group named “${name}” already exists.`;
+	return null;
+}
+function createCustomGroup(rawName, existing, now = Date.now()) {
+	const name = normalizeGroupName(rawName);
+	const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 20) || "group";
+	let candidate = `custom:${slug}`;
+	let suffix = 2;
+	const used = new Set(existing.map((g) => g.id));
+	while (used.has(candidate)) {
+		candidate = `custom:${slug}-${suffix}`;
+		suffix += 1;
+	}
+	return {
+		id: candidate,
+		name,
+		createdAt: now
+	};
+}
+function renameCustomGroup(groups, id, rawName) {
+	const name = normalizeGroupName(rawName);
+	return groups.map((g) => g.id === id ? {
+		...g,
+		name
+	} : g);
+}
+function removeCustomGroup(groups, id) {
+	return groups.filter((g) => g.id !== id);
+}
+// src/components/ManageGroupsModal.tsx
+function ManageGroupsModal({ open, customGroups, threads, onClose, onCreateGroup, onRenameGroup, onDeleteGroup }) {
+	const [newName, setNewName] = import_react.useState("");
+	const [createError, setCreateError] = import_react.useState("");
+	const [editingId, setEditingId] = import_react.useState(null);
+	const [editName, setEditName] = import_react.useState("");
+	const [editError, setEditError] = import_react.useState("");
+	const [confirmDeleteId, setConfirmDeleteId] = import_react.useState(null);
+	import_react.useEffect(() => {
+		if (!open) return;
+		setCreateError("");
+		setEditError("");
+		setEditingId(null);
+		setConfirmDeleteId(null);
+	}, [open]);
+	import_react.useEffect(() => {
+		if (!open) return;
+		const onKey = (e) => {
+			if (e.key === "Escape") onClose();
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [open, onClose]);
+	if (!open) return null;
+	const getThreadCount = (groupId) => threads.filter((t) => !t.archived && t.category === groupId).length;
+	const handleCreate = (e) => {
+		e.preventDefault();
+		const err = validateGroupName(newName, customGroups);
+		if (err) {
+			setCreateError(err);
+			return;
+		}
+		if (onCreateGroup(newName)) {
+			setNewName("");
+			setCreateError("");
+		}
+	};
+	const handleStartRename = (group) => {
+		setConfirmDeleteId(null);
+		setEditingId(group.id);
+		setEditName(group.name);
+		setEditError("");
+	};
+	const handleSaveRename = (e, id) => {
+		e.preventDefault();
+		const err = validateGroupName(editName, customGroups, id);
+		if (err) {
+			setEditError(err);
+			return;
+		}
+		if (onRenameGroup(id, editName)) {
+			setEditingId(null);
+			setEditName("");
+			setEditError("");
+		}
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-labelledby": "manage-groups-title",
+		onClick: onClose,
+		className: "fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4",
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			onClick: (e) => e.stopPropagation(),
+			className: "w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[85vh] flex flex-col",
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-2.5 min-w-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "h-8 w-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(FolderPlus, {
+								className: "h-4 w-4",
+								"aria-hidden": "true"
+							})
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "min-w-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+								id: "manage-groups-title",
+								className: "text-sm font-semibold text-slate-900",
+								children: "Custom groups"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-xs text-slate-500",
+								children: "Create, rename, or delete your own inbox folders"
+							})]
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: onClose,
+						"aria-label": "Close custom groups dialog",
+						className: "h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+					onSubmit: handleCreate,
+					className: "p-5 border-b border-slate-100 bg-slate-50/70 space-y-2 shrink-0",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+							htmlFor: "new-custom-group-name",
+							className: "block text-xs font-medium text-slate-700",
+							children: "New group name"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+								id: "new-custom-group-name",
+								type: "text",
+								maxLength: 32,
+								value: newName,
+								onChange: (e) => {
+									setNewName(e.target.value);
+									if (createError) setCreateError("");
+								},
+								placeholder: "e.g. Work, Orders, Travel",
+								className: "flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700 focus:border-teal-700"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "submit",
+								className: "px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0",
+								children: "Create"
+							})]
+						}),
+						createError && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs font-medium text-rose-700",
+							children: createError
+						})
+					]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "flex-1 overflow-y-auto slim-scroll divide-y divide-slate-100",
+					children: customGroups.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "px-5 py-10 text-center space-y-1.5",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(Folder, {
+								className: "h-7 w-7 text-slate-300 mx-auto",
+								"aria-hidden": "true"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-sm font-medium text-slate-700",
+								children: "No custom groups yet"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-xs text-slate-500",
+								children: "Add folders like Work, Orders, or Travel to organize chats alongside OTP and Family."
+							})
+						]
+					}) : customGroups.map((group) => {
+						const count = getThreadCount(group.id);
+						const isEditing = editingId === group.id;
+						const isConfirmingDelete = confirmDeleteId === group.id;
+						return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "px-5 py-3",
+							children: isEditing ? /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+								onSubmit: (e) => handleSaveRename(e, group.id),
+								className: "space-y-2",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-2",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+											type: "text",
+											value: editName,
+											onChange: (e) => {
+												setEditName(e.target.value);
+												if (editError) setEditError("");
+											},
+											"aria-label": `Rename ${group.name}`,
+											maxLength: 32,
+											autoFocus: true,
+											className: "flex-1 min-w-0 px-3 py-1.5 text-sm rounded-lg border border-teal-600 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-700"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "submit",
+											"aria-label": "Save group name",
+											className: "h-8 w-8 rounded-lg bg-teal-700 hover:bg-teal-800 text-white flex items-center justify-center cursor-pointer shrink-0",
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(Check, {
+												className: "h-4 w-4",
+												"aria-hidden": "true"
+											})
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "button",
+											onClick: () => {
+												setEditingId(null);
+												setEditError("");
+											},
+											"aria-label": "Cancel rename",
+											className: "h-8 w-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer shrink-0",
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+												className: "h-4 w-4",
+												"aria-hidden": "true"
+											})
+										})
+									]
+								}), editError && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-xs font-medium text-rose-700",
+									children: editError
+								})]
+							}) : isConfirmingDelete ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+										className: "text-xs font-semibold text-slate-900 truncate",
+										children: [
+											"Delete “",
+											group.name,
+											"”?"
+										]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "text-[11px] text-slate-500",
+										children: count > 0 ? `${count} conversation${count === 1 ? "" : "s"} will re-sort back to built-in folders.` : "Rules targeting this folder will also be removed."
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-1.5 shrink-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => setConfirmDeleteId(null),
+										className: "px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer",
+										children: "Cancel"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => {
+											onDeleteGroup(group.id);
+											setConfirmDeleteId(null);
+										},
+										className: "px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer",
+										children: "Delete"
+									})]
+								})]
+							}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-2.5 min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "h-8 w-8 rounded-lg bg-slate-100 text-teal-700 flex items-center justify-center shrink-0",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(Folder, {
+											className: "h-4 w-4",
+											"aria-hidden": "true"
+										})
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "min-w-0",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: "text-sm font-medium text-slate-900 truncate",
+											children: group.name
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "text-[11px] text-slate-500 tabular-nums",
+											children: [
+												count,
+												" conversation",
+												count === 1 ? "" : "s"
+											]
+										})]
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-1 shrink-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => handleStartRename(group),
+										"aria-label": `Rename ${group.name}`,
+										className: "h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(Pencil, {
+											className: "h-3.5 w-3.5",
+											"aria-hidden": "true"
+										})
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => {
+											setEditingId(null);
+											setConfirmDeleteId(group.id);
+										},
+										"aria-label": `Delete ${group.name}`,
+										className: "h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
+											className: "h-3.5 w-3.5",
+											"aria-hidden": "true"
+										})
+									})]
+								})]
+							})
+						}, group.id);
+					})
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "px-5 py-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 shrink-0",
+					children: "Built-in folders (OTP, Family, Friends, Banks, Promo, Spam) are always kept."
+				})
+			]
+		})
+	});
+}
 // src/hooks/usePWAInstall.ts
 function usePWAInstall() {
 	const [deferredPrompt, setDeferredPrompt] = import_react.useState(null);
@@ -27481,6 +28162,141 @@ function useOnlineStatus() {
 		};
 	}, []);
 	return isOnline;
+}
+// src/hooks/usePinchZoom.ts
+function usePinchZoom({ scale, enabled, onCommitScale }) {
+	const safeScale = clampUiScale(scale);
+	const [liveScale, setLiveScale] = import_react.useState(safeScale);
+	const [indicatorVisible, setIndicatorVisible] = import_react.useState(false);
+	const scaleRef = import_react.useRef(safeScale);
+	const onCommitRef = import_react.useRef(onCommitScale);
+	const hideTimerRef = import_react.useRef(null);
+	const wheelCommitTimerRef = import_react.useRef(null);
+	const rafRef = import_react.useRef(null);
+	const pendingScaleRef = import_react.useRef(null);
+	const pinchStateRef = import_react.useRef({
+		active: false,
+		startDist: 0,
+		startScale: safeScale
+	});
+	import_react.useEffect(() => {
+		onCommitRef.current = onCommitScale;
+	}, [onCommitScale]);
+	import_react.useEffect(() => {
+		scaleRef.current = safeScale;
+		setLiveScale(safeScale);
+		applyRootZoom(safeScale);
+	}, [safeScale]);
+	const scheduleHideIndicator = import_react.useCallback(() => {
+		if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+		hideTimerRef.current = window.setTimeout(() => {
+			setIndicatorVisible(false);
+			hideTimerRef.current = null;
+		}, 1150);
+	}, []);
+	const showLiveScale = import_react.useCallback((next) => {
+		const clamped = clampUiScale(next);
+		scaleRef.current = clamped;
+		pendingScaleRef.current = clamped;
+		if (rafRef.current === null) rafRef.current = window.requestAnimationFrame(() => {
+			rafRef.current = null;
+			if (pendingScaleRef.current !== null) {
+				const val = pendingScaleRef.current;
+				pendingScaleRef.current = null;
+				applyRootZoom(val);
+				setLiveScale(val);
+			}
+		});
+		setIndicatorVisible(true);
+	}, []);
+	import_react.useEffect(() => {
+		if (!enabled) {
+			pinchStateRef.current.active = false;
+			return;
+		}
+		const handleTouchStart = (e) => {
+			if (e.touches.length === 2) {
+				const dist = getTouchDistance(e.touches[0], e.touches[1]);
+				if (dist >= 12) {
+					pinchStateRef.current = {
+						active: true,
+						startDist: dist,
+						startScale: scaleRef.current
+					};
+					if (hideTimerRef.current !== null) {
+						window.clearTimeout(hideTimerRef.current);
+						hideTimerRef.current = null;
+					}
+				}
+			}
+		};
+		const handleTouchMove = (e) => {
+			if (!pinchStateRef.current.active || e.touches.length !== 2) return;
+			e.preventDefault();
+			const dist = getTouchDistance(e.touches[0], e.touches[1]);
+			const next = computePinchScale(pinchStateRef.current.startScale, pinchStateRef.current.startDist, dist);
+			showLiveScale(next);
+		};
+		const finishPinch = () => {
+			if (!pinchStateRef.current.active) return;
+			pinchStateRef.current.active = false;
+			const finalScale = clampUiScale(scaleRef.current);
+			applyRootZoom(finalScale);
+			setLiveScale(finalScale);
+			onCommitRef.current(finalScale);
+			scheduleHideIndicator();
+		};
+		const handleTouchEnd = (e) => {
+			if (e.touches.length < 2) finishPinch();
+		};
+		const handleWheel = (e) => {
+			if (!e.ctrlKey && !e.metaKey) return;
+			e.preventDefault();
+			const next = computeWheelScale(scaleRef.current, e.deltaY);
+			showLiveScale(next);
+			if (wheelCommitTimerRef.current !== null) window.clearTimeout(wheelCommitTimerRef.current);
+			wheelCommitTimerRef.current = window.setTimeout(() => {
+				wheelCommitTimerRef.current = null;
+				onCommitRef.current(clampUiScale(scaleRef.current));
+				scheduleHideIndicator();
+			}, 180);
+		};
+		window.addEventListener("touchstart", handleTouchStart, { passive: true });
+		window.addEventListener("touchmove", handleTouchMove, { passive: false });
+		window.addEventListener("touchend", handleTouchEnd, { passive: true });
+		window.addEventListener("touchcancel", finishPinch, { passive: true });
+		window.addEventListener("wheel", handleWheel, { passive: false });
+		return () => {
+			window.removeEventListener("touchstart", handleTouchStart);
+			window.removeEventListener("touchmove", handleTouchMove);
+			window.removeEventListener("touchend", handleTouchEnd);
+			window.removeEventListener("touchcancel", finishPinch);
+			window.removeEventListener("wheel", handleWheel);
+		};
+	}, [
+		enabled,
+		scheduleHideIndicator,
+		showLiveScale
+	]);
+	import_react.useEffect(() => {
+		return () => {
+			if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+			if (wheelCommitTimerRef.current !== null) window.clearTimeout(wheelCommitTimerRef.current);
+			if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+		};
+	}, []);
+	return {
+		displayScale: liveScale,
+		indicatorVisible,
+		resetZoom: import_react.useCallback(() => {
+			scaleRef.current = 1;
+			applyRootZoom(1);
+			setLiveScale(1);
+			onCommitRef.current(1);
+			setIndicatorVisible(true);
+			scheduleHideIndicator();
+		}, [scheduleHideIndicator])
+	};
 }
 // src/hooks/useCallPresence.ts
 var KEYPAIR_STORAGE_KEY = "postline_e2ee_keypair_v1";
@@ -27926,6 +28742,7 @@ function useCallPresence({ profile, onCallAccepted, onCallDeclined, onIncomingCh
 var STORAGE_KEYS = {
 	threads: "postline_threads_v1",
 	rules: "postline_rules_v1",
+	customGroups: "postline_custom_groups_v1",
 	calls: "postline_calls_v1",
 	profile: "postline_profile_v1",
 	scheduled: "postline_scheduled_v1",
@@ -27966,6 +28783,17 @@ function App() {
 		...DEFAULT_APP_SETTINGS,
 		...loadFromStorage(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS)
 	}));
+	const handleCommitUiScale = import_react.useCallback((nextScale) => {
+		setAppSettings((prev) => prev.uiScale === nextScale ? prev : {
+			...prev,
+			uiScale: nextScale
+		});
+	}, []);
+	const { displayScale: activeUiScale, indicatorVisible: zoomIndicatorVisible, resetZoom } = usePinchZoom({
+		scale: appSettings.uiScale,
+		enabled: appSettings.pinchZoomEnabled,
+		onCommitScale: handleCommitUiScale
+	});
 	const [threads, setThreads] = import_react.useState(() => {
 		const initialSettings = {
 			...DEFAULT_APP_SETTINGS,
@@ -28003,6 +28831,11 @@ function App() {
 	const [showAccountModal, setShowAccountModal] = import_react.useState(false);
 	const [showRecycleBin, setShowRecycleBin] = import_react.useState(false);
 	const [showContactsModal, setShowContactsModal] = import_react.useState(false);
+	const [showManageGroups, setShowManageGroups] = import_react.useState(false);
+	const [customGroups, setCustomGroups] = import_react.useState(() => {
+		const loaded = loadFromStorage(STORAGE_KEYS.customGroups, []);
+		return Array.isArray(loaded) ? loaded : [];
+	});
 	const [trash, setTrash] = import_react.useState(() => {
 		const initialSettings = {
 			...DEFAULT_APP_SETTINGS,
@@ -28259,6 +29092,11 @@ function App() {
 			window.localStorage.setItem(STORAGE_KEYS.quickResponses, JSON.stringify(quickResponses));
 		} catch {}
 	}, [quickResponses]);
+	import_react.useEffect(() => {
+		try {
+			window.localStorage.setItem(STORAGE_KEYS.customGroups, JSON.stringify(customGroups));
+		} catch {}
+	}, [customGroups]);
 	import_react.useEffect(() => {
 		try {
 			window.localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favoriteContactKeys));
@@ -28592,15 +29430,16 @@ function App() {
 		const patternKey = target.senderHandle.toLowerCase();
 		const existingRuleIdx = rules.findIndex((r) => !r.builtIn && r.matchType === "sender" && r.pattern.toLowerCase() === patternKey);
 		let nextRules;
+		const groupLabel = getCategoryLabel(newCategory, customGroups);
 		if (existingRuleIdx >= 0) nextRules = rules.map((r, idx) => idx === existingRuleIdx ? {
 			...r,
 			targetCategory: newCategory,
 			enabled: true,
-			label: `Always group ${target.senderName} in ${CATEGORY_LABELS[newCategory]}`
+			label: `Always group ${target.senderName} in ${groupLabel}`
 		} : r);
 		else nextRules = [{
 			id: `rule-${Date.now()}`,
-			label: `Always group ${target.senderName} in ${CATEGORY_LABELS[newCategory]}`,
+			label: `Always group ${target.senderName} in ${groupLabel}`,
 			matchType: "sender",
 			pattern: target.senderHandle,
 			targetCategory: newCategory,
@@ -28608,7 +29447,37 @@ function App() {
 		}, ...rules];
 		setRules(nextRules);
 		setThreads((prev) => reclassifyThreads(prev, nextRules));
-		showToast(`Moved ${target.senderName} to ${CATEGORY_LABELS[newCategory]} and saved sender rule`);
+		showToast(`Moved ${target.senderName} to ${groupLabel} and saved sender rule`);
+	};
+	const handleCreateCustomGroup = (rawName) => {
+		if (validateGroupName(rawName, customGroups)) return null;
+		const created = createCustomGroup(rawName, customGroups);
+		setCustomGroups((prev) => [...prev, created]);
+		showToast(`Created group “${created.name}”`);
+		return created;
+	};
+	const handleRenameCustomGroup = (id, rawName) => {
+		if (validateGroupName(rawName, customGroups, id)) return false;
+		const nextGroups = renameCustomGroup(customGroups, id, rawName);
+		const updated = nextGroups.find((g) => g.id === id);
+		setCustomGroups(nextGroups);
+		if (updated) showToast(`Renamed group to “${updated.name}”`);
+		return true;
+	};
+	const handleDeleteCustomGroup = (id) => {
+		const target = customGroups.find((g) => g.id === id);
+		const nextGroups = removeCustomGroup(customGroups, id);
+		const nextRules = rules.filter((r) => r.targetCategory !== id);
+		setCustomGroups(nextGroups);
+		setRules(nextRules);
+		setThreads((prev) => reclassifyThreads(prev, nextRules));
+		setPrivacySettings((prev) => ({
+			...prev,
+			lockedCategories: prev.lockedCategories.filter((c) => c !== id)
+		}));
+		setUnlockedCategories((prev) => prev.filter((c) => c !== id));
+		if (categoryFilter === id) setCategoryFilter("all");
+		showToast(target ? `Deleted group “${target.name}”` : "Group deleted");
 	};
 	const handleDeleteThread = (threadId) => {
 		const target = threadsRef.current.find((t) => t.id === threadId);
@@ -28858,7 +29727,7 @@ function App() {
 		setCategoryFilter(result.category);
 		setActiveView("inbox");
 		setMobileShowDetail(true);
-		showToast(`Delivered to ${CATEGORY_LABELS[result.category]} inbox`);
+		showToast(`Delivered to ${getCategoryLabel(result.category, customGroups)} inbox`);
 	};
 	const handleAddRule = (ruleData) => {
 		const nextRules = [{
@@ -29073,7 +29942,7 @@ function App() {
 		setMobileShowDetail(false);
 		setActiveView(nextView);
 	};
-	const hasDeeperNavState = Boolean(activeCall || presence.incomingInvite || safetyNumberTarget || privacyModalMode !== null || showRecycleBin || showContactsModal || showAccountModal || showInstallModal || showNewMessage || showSimulator || activeView === "inbox" && mobileShowDetail || activeView !== "inbox" || categoryFilter !== "all");
+	const hasDeeperNavState = Boolean(activeCall || presence.incomingInvite || safetyNumberTarget || privacyModalMode !== null || showRecycleBin || showContactsModal || showManageGroups || showAccountModal || showInstallModal || showNewMessage || showSimulator || activeView === "inbox" && mobileShowDetail || activeView !== "inbox" || categoryFilter !== "all");
 	backHandlerRef.current = () => {
 		if (inboxOverlayCloserRef.current?.()) return true;
 		if (activeCall) {
@@ -29102,6 +29971,10 @@ function App() {
 		}
 		if (showContactsModal) {
 			setShowContactsModal(false);
+			return true;
+		}
+		if (showManageGroups) {
+			setShowManageGroups(false);
 			return true;
 		}
 		if (showAccountModal) {
@@ -29246,6 +30119,8 @@ function App() {
 					onOpenNewMessage: () => setShowNewMessage(true),
 					onOpenContacts: () => setShowContactsModal(true),
 					onOpenRecycleBin: () => setShowRecycleBin(true),
+					onOpenManageGroups: () => setShowManageGroups(true),
+					customGroups,
 					onNotify: showToast,
 					onStartCall: handleStartCallFromThread,
 					privacySettings,
@@ -29300,6 +30175,8 @@ function App() {
 				resetLabel: "Back to Inbox",
 				children: /* @__PURE__ */ import_jsx_runtime.jsx(RulesView, {
 					rules,
+					customGroups,
+					onOpenManageGroups: () => setShowManageGroups(true),
 					onAddRule: handleAddRule,
 					onToggleRule: handleToggleRule,
 					onDeleteRule: handleDeleteRule
@@ -29359,6 +30236,7 @@ function App() {
 				open: showSimulator,
 				onClose: () => setShowSimulator(false),
 				rules,
+				customGroups,
 				onDeliver: handleDeliverSimulated
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx(NewMessageModal, {
@@ -29393,8 +30271,9 @@ function App() {
 			/* @__PURE__ */ import_jsx_runtime.jsx(PrivacyLockModal, {
 				open: privacyModalMode !== null,
 				mode: privacyModalMode ?? "manage",
-				unlockTargetLabel: pendingUnlockCategory ? CATEGORY_LABELS[pendingUnlockCategory] : void 0,
+				unlockTargetLabel: pendingUnlockCategory ? getCategoryLabel(pendingUnlockCategory, customGroups) : void 0,
 				settings: privacySettings,
+				customGroups,
 				onClose: () => {
 					setPrivacyModalMode(null);
 					setPendingUnlockCategory(null);
@@ -29433,6 +30312,15 @@ function App() {
 				onDeleteForever: handleDeleteTrashForever,
 				onEmptyTrash: handleEmptyTrash
 			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(ManageGroupsModal, {
+				open: showManageGroups,
+				customGroups,
+				threads,
+				onClose: () => setShowManageGroups(false),
+				onCreateGroup: handleCreateCustomGroup,
+				onRenameGroup: handleRenameCustomGroup,
+				onDeleteGroup: handleDeleteCustomGroup
+			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx(ContactsModal, {
 				open: showContactsModal,
 				threads,
@@ -29466,6 +30354,27 @@ function App() {
 				role: "status",
 				className: "fixed bottom-16 md:bottom-4 left-4 z-40 px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-medium shadow-md",
 				children: "Offline mode — showing cached messages"
+			}),
+			zoomIndicatorVisible && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				role: "status",
+				"aria-live": "polite",
+				className: "fixed top-28 md:top-16 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/92 text-white text-xs font-semibold shadow-lg backdrop-blur-sm whitespace-nowrap",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx(ZoomIn, {
+						className: "h-3.5 w-3.5 text-teal-300 shrink-0",
+						"aria-hidden": "true"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "tabular-nums",
+						children: formatZoomPercent(activeUiScale)
+					}),
+					activeUiScale !== 1 && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: resetZoom,
+						className: "pl-2 border-l border-white/25 text-teal-200 hover:text-white transition-colors cursor-pointer",
+						children: "Reset"
+					})
+				]
 			}),
 			toastMessage && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				role: "status",

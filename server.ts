@@ -1,0 +1,558 @@
+import 'dotenv/config';
+import express from 'express';
+import http from 'http';
+import path from 'path';
+import { randomUUID } from 'crypto';
+import { fileURLToPath } from 'url';
+import { WebSocketServer, WebSocket } from 'ws';
+import {
+  CallRoomStore,
+  sanitizeDisplayName,
+  sanitizeRoomId,
+} from './src/server/callRooms';
+import type { CallMode } from './src/server/callRooms';
+import { CallDirectoryStore, normalizeDirectoryPhone } from './src/server/callDirectory';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT || 3000);
+const IS_PROD = process.env.NODE_ENV === 'production';
+
+interface SocketMeta {
+  roomId: string | null;
+  peerId: string | null;
+}
+
+const roomStore = new CallRoomStore();
+const directoryStore = new CallDirectoryStore();
+const peerSockets = new Map<string, Map<string, WebSocket>>();
+const allSockets = new Map<string, WebSocket>();
+
+function broadcastOnlineDirectory(): void {
+  const payload = JSON.stringify({
+    type: 'presence:online-list',
+    users: directoryStore.listOnline(),
+  });
+  for (const client of allSockets.values()) {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(payload);
+    }
+  }
+}
+
+function sendToSocketIds(socketIds: string[], payload: Record<string, unknown>): void {
+  const serialized = JSON.stringify(payload);
+  for (const id of socketIds) {
+    const client = allSockets.get(id);
+    if (client && client.readyState === WebSocket.OPEN) {
+      client.send(serialized);
+    }
+  }
+}
+
+function registerPeerSocket(roomId: string, peerId: string, ws: WebSocket): void {
+  let map = peerSockets.get(roomId);
+  if (!map) {
+    map = new Map();
+    peerSockets.set(roomId, map);
+  }
+  map.set(peerId, ws);
+}
+
+function removePeerSocket(roomId: string, peerId: string, ws: WebSocket): void {
+  const map = peerSockets.get(roomId);
+  if (!map) return;
+  if (map.get(peerId) === ws) {
+    map.delete(peerId);
+  }
+  if (map.size === 0) {
+    peerSockets.delete(roomId);
+  }
+}
+
+function sendJson(ws: WebSocket, payload: Record<string, unknown>): void {
+  if (ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(payload));
+  }
+}
+
+function broadcastToRoom(roomId: string, excludePeerId: string | null, payload: Record<string, unknown>): void {
+  const map = peerSockets.get(roomId);
+  if (!map) return;
+  const serialized = JSON.stringify(payload);
+  for (const [peerId, client] of map.entries()) {
+    if (excludePeerId && peerId === excludePeerId) continue;
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(serialized);
+    }
+  }
+}
+
+async function startServer() {
+  const app = express();
+  app.use(express.json({ limit: '64kb' }));
+
+  app.get('/api/calls/health', (_req, res) => {
+    res.json({ ok: true, service: 'postline-call-signaling' });
+  });
+
+  app.get('/api/calls/ice-config', (_req, res) => {
+    const iceServers: Array<{ urls: string | string[]; username?: string; credential?: string }> = [
+      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    ];
+    if (process.env.TURN_URL) {
+      iceServers.push({
+        urls: process.env.TURN_URL,
+        ...(process.env.TURN_USERNAME ? { username: process.env.TURN_USERNAME } : {}),
+        ...(process.env.TURN_CREDENTIAL ? { credential: process.env.TURN_CREDENTIAL } : {}),
+      });
+    }
+    res.json({ iceServers, hasTurn: Boolean(process.env.TURN_URL) });
+  });
+
+  app.get('/api/calls/rooms/:roomId', (req, res) => {
+    const roomId = sanitizeRoomId(req.params.roomId);
+    if (!roomId) {
+      res.status(400).json({ error: 'Invalid room ID' });
+      return;
+    }
+    res.json({ roomId, participantCount: roomStore.getCount(roomId) });
+  });
+
+  app.get('/api/calls/presence/:phone', (req, res) => {
+    const normalized = normalizeDirectoryPhone(req.params.phone);
+    if (!normalized) {
+      res.status(400).json({ error: 'Invalid phone number' });
+      return;
+    }
+    res.json({
+      phone: normalized.phone,
+      online: directoryStore.isPhoneOnline(normalized.phoneDigits),
+    });
+  });
+
+  const server = http.createServer(app);
+  const wss = new WebSocketServer({ server, path: '/ws/calls', maxPayload: 2 * 1024 * 1024 });
+
+  wss.on('connection', (ws) => {
+    const socketId = randomUUID();
+    allSockets.set(socketId, ws);
+    const meta: SocketMeta = { roomId: null, peerId: null };
+
+    const detachCurrentPeer = () => {
+      if (!meta.roomId || !meta.peerId) return;
+      const roomId = meta.roomId;
+      const peerId = meta.peerId;
+      removePeerSocket(roomId, peerId, ws);
+      const map = peerSockets.get(roomId);
+      // Only remove peer from authoritative state if no newer socket replaced it
+      if (!map || !map.has(peerId)) {
+        const removed = roomStore.leave(roomId, peerId);
+        if (removed) {
+          broadcastToRoom(roomId, null, { type: 'call:peer-left', peerId });
+        }
+      }
+      meta.roomId = null;
+      meta.peerId = null;
+    };
+
+    ws.on('message', (raw) => {
+      let msg: Record<string, unknown>;
+      try {
+        msg = JSON.parse(raw.toString()) as Record<string, unknown>;
+      } catch {
+        sendJson(ws, { type: 'call:error', message: 'Invalid JSON payload' });
+        return;
+      }
+
+      const type = typeof msg.type === 'string' ? msg.type : '';
+
+      if (type === 'ping') {
+        sendJson(ws, { type: 'pong', ts: Date.now() });
+        return;
+      }
+
+      if (type === 'presence:register') {
+        const record = directoryStore.register(socketId, msg.phone, msg.displayName, msg.publicKeyJwk);
+        if (!record) {
+          sendJson(ws, { type: 'presence:error', message: 'Enter a valid phone number (7–15 digits).' });
+          return;
+        }
+        sendJson(ws, {
+          type: 'presence:registered',
+          user: {
+            phone: record.phone,
+            phoneDigits: record.phoneDigits,
+            displayName: record.displayName,
+            ...(record.publicKeyJwk ? { publicKeyJwk: record.publicKeyJwk } : {}),
+          },
+          users: directoryStore.listOnline(),
+        });
+        broadcastOnlineDirectory();
+        return;
+      }
+
+      if (type === 'presence:unregister') {
+        const { removed, cancelledInvites } = directoryStore.unregister(socketId);
+        for (const invite of cancelledInvites) {
+          sendToSocketIds(directoryStore.getSocketIdsForPhone(invite.toPhoneDigits), {
+            type: 'ring:cancelled',
+            callId: invite.callId,
+          });
+        }
+        if (removed) {
+          broadcastOnlineDirectory();
+        }
+        return;
+      }
+
+      if (type === 'ring:invite') {
+        const callId = typeof msg.callId === 'string' ? msg.callId.trim().slice(0, 64) : '';
+        const roomId = sanitizeRoomId(msg.roomId);
+        const mode: CallMode = msg.mode === 'audio' ? 'audio' : 'video';
+        if (!callId || !roomId) {
+          sendJson(ws, { type: 'ring:sent', callId, delivered: false, reason: 'Invalid call ID or room ID.' });
+          return;
+        }
+        const result = directoryStore.createInvite({
+          callId,
+          roomId,
+          fromSocketId: socketId,
+          toPhone: msg.toPhone,
+          mode,
+        });
+        if (!result.ok) {
+          sendJson(ws, { type: 'ring:sent', callId, delivered: false, reason: result.reason });
+          return;
+        }
+        sendToSocketIds(result.recipientSocketIds, {
+          type: 'ring:incoming',
+          invite: {
+            callId: result.invite.callId,
+            roomId: result.invite.roomId,
+            fromPhone: result.invite.fromPhone,
+            fromName: result.invite.fromName,
+            toPhone: result.invite.toPhone,
+            mode: result.invite.mode,
+            createdAt: result.invite.createdAt,
+          },
+        });
+        sendJson(ws, {
+          type: 'ring:sent',
+          callId,
+          delivered: true,
+          toPhone: result.invite.toPhone,
+        });
+        return;
+      }
+
+      if (type === 'ring:accept') {
+        const callId = typeof msg.callId === 'string' ? msg.callId.trim() : '';
+        const invite = directoryStore.resolveInvite(callId, socketId, 'callee');
+        if (!invite) return;
+        const actor = directoryStore.getSocketRecord(socketId);
+        sendToSocketIds(directoryStore.getSocketIdsForPhone(invite.fromPhoneDigits), {
+          type: 'ring:accepted',
+          callId: invite.callId,
+          roomId: invite.roomId,
+          mode: invite.mode,
+          byPhone: actor?.phone ?? invite.toPhone,
+          byName: actor?.displayName ?? invite.toPhone,
+        });
+        // Dismiss ring banner on callee's other open tabs
+        const otherCalleeTabs = directoryStore
+          .getSocketIdsForPhone(invite.toPhoneDigits)
+          .filter((id) => id !== socketId);
+        sendToSocketIds(otherCalleeTabs, {
+          type: 'ring:cancelled',
+          callId: invite.callId,
+        });
+        return;
+      }
+
+      if (type === 'ring:decline') {
+        const callId = typeof msg.callId === 'string' ? msg.callId.trim() : '';
+        const invite = directoryStore.resolveInvite(callId, socketId, 'callee');
+        if (!invite) return;
+        const actor = directoryStore.getSocketRecord(socketId);
+        sendToSocketIds(directoryStore.getSocketIdsForPhone(invite.fromPhoneDigits), {
+          type: 'ring:declined',
+          callId: invite.callId,
+          byPhone: actor?.phone ?? invite.toPhone,
+          byName: actor?.displayName ?? invite.toPhone,
+        });
+        const otherCalleeTabs = directoryStore
+          .getSocketIdsForPhone(invite.toPhoneDigits)
+          .filter((id) => id !== socketId);
+        sendToSocketIds(otherCalleeTabs, {
+          type: 'ring:cancelled',
+          callId: invite.callId,
+        });
+        return;
+      }
+
+      if (type === 'ring:cancel') {
+        const callId = typeof msg.callId === 'string' ? msg.callId.trim() : '';
+        const invite = directoryStore.resolveInvite(callId, socketId, 'caller');
+        if (!invite) return;
+        sendToSocketIds(directoryStore.getSocketIdsForPhone(invite.toPhoneDigits), {
+          type: 'ring:cancelled',
+          callId: invite.callId,
+        });
+        return;
+      }
+
+      if (type === 'chat:send') {
+        const sender = directoryStore.getSocketRecord(socketId);
+        const toNormalized = normalizeDirectoryPhone(msg.toPhone);
+        const messageId = typeof msg.messageId === 'string' ? msg.messageId.trim().slice(0, 64) : '';
+        const text = typeof msg.text === 'string' ? msg.text.slice(0, 4000) : '';
+        const timestamp = typeof msg.timestamp === 'number' && Number.isFinite(msg.timestamp) ? msg.timestamp : Date.now();
+        const rawAttachment = msg.attachment && typeof msg.attachment === 'object' ? (msg.attachment as Record<string, unknown>) : null;
+        let attachment: { type: 'image' | 'audio'; url: string; name?: string; durationSec?: number; mimeType?: string } | undefined;
+        if (rawAttachment && (rawAttachment.type === 'image' || rawAttachment.type === 'audio') && typeof rawAttachment.url === 'string') {
+          const url = rawAttachment.url;
+          if (url.startsWith('data:image/') || url.startsWith('data:audio/')) {
+            attachment = {
+              type: rawAttachment.type,
+              url,
+              name: typeof rawAttachment.name === 'string' ? rawAttachment.name.slice(0, 120) : undefined,
+              durationSec: typeof rawAttachment.durationSec === 'number' ? rawAttachment.durationSec : undefined,
+              mimeType: typeof rawAttachment.mimeType === 'string' ? rawAttachment.mimeType.slice(0, 64) : undefined,
+            };
+          }
+        }
+        const rawReply = msg.replyTo && typeof msg.replyTo === 'object' ? (msg.replyTo as Record<string, unknown>) : null;
+        const replyTo =
+          rawReply && typeof rawReply.id === 'string' && typeof rawReply.text === 'string'
+            ? {
+                id: rawReply.id.slice(0, 64),
+                senderName: typeof rawReply.senderName === 'string' ? rawReply.senderName.slice(0, 80) : 'Contact',
+                text: rawReply.text.slice(0, 240),
+              }
+            : undefined;
+
+        const rawEncrypted = msg.encrypted && typeof msg.encrypted === 'object' ? (msg.encrypted as Record<string, unknown>) : null;
+        const encrypted =
+          rawEncrypted &&
+          rawEncrypted.alg === 'ECDH-P256+AES-GCM-256' &&
+          typeof rawEncrypted.iv === 'string' &&
+          typeof rawEncrypted.ct === 'string' &&
+          rawEncrypted.senderPublicKeyJwk &&
+          typeof rawEncrypted.senderPublicKeyJwk === 'object'
+            ? {
+                alg: 'ECDH-P256+AES-GCM-256',
+                iv: rawEncrypted.iv.slice(0, 64),
+                ct: rawEncrypted.ct.slice(0, 12000),
+                senderPublicKeyJwk: rawEncrypted.senderPublicKeyJwk,
+              }
+            : undefined;
+
+        if (!sender || !toNormalized || !messageId || (!text.trim() && !attachment && !encrypted)) {
+          sendJson(ws, {
+            type: 'chat:sent',
+            messageId,
+            delivered: false,
+            status: 'sent',
+            reason: !sender ? 'Sign in with a phone number to send live internet chat.' : 'Invalid message payload.',
+          });
+          return;
+        }
+
+        const recipientSockets = directoryStore.getSocketIdsForPhone(toNormalized.phoneDigits);
+        const delivered = recipientSockets.length > 0;
+
+        if (delivered) {
+          sendToSocketIds(recipientSockets, {
+            type: 'chat:incoming',
+            message: {
+              id: messageId,
+              fromPhone: sender.phone,
+              fromPhoneDigits: sender.phoneDigits,
+              fromName: sender.displayName,
+              toPhone: toNormalized.phone,
+              text: encrypted ? '' : text,
+              ...(encrypted ? { encrypted } : {}),
+              timestamp,
+              replyTo,
+              attachment,
+            },
+          });
+        }
+
+        sendJson(ws, {
+          type: 'chat:sent',
+          messageId,
+          toPhone: toNormalized.phone,
+          delivered,
+          status: delivered ? 'delivered' : 'sent',
+        });
+        return;
+      }
+
+      if (type === 'chat:typing') {
+        const sender = directoryStore.getSocketRecord(socketId);
+        const toNormalized = normalizeDirectoryPhone(msg.toPhone);
+        if (!sender || !toNormalized) return;
+        const recipientSockets = directoryStore.getSocketIdsForPhone(toNormalized.phoneDigits);
+        sendToSocketIds(recipientSockets, {
+          type: 'chat:typing',
+          fromPhone: sender.phone,
+          fromPhoneDigits: sender.phoneDigits,
+          isTyping: Boolean(msg.isTyping),
+        });
+        return;
+      }
+
+      if (type === 'chat:react') {
+        const sender = directoryStore.getSocketRecord(socketId);
+        const toNormalized = normalizeDirectoryPhone(msg.toPhone);
+        const messageId = typeof msg.messageId === 'string' ? msg.messageId.trim().slice(0, 64) : '';
+        const emoji = typeof msg.emoji === 'string' ? msg.emoji.trim().slice(0, 8) : '';
+        if (!sender || !toNormalized || !messageId || !emoji) return;
+        const recipientSockets = directoryStore.getSocketIdsForPhone(toNormalized.phoneDigits);
+        sendToSocketIds(recipientSockets, {
+          type: 'chat:react',
+          fromPhone: sender.phone,
+          fromPhoneDigits: sender.phoneDigits,
+          messageId,
+          emoji,
+        });
+        return;
+      }
+
+      if (type === 'chat:read') {
+        const sender = directoryStore.getSocketRecord(socketId);
+        const toNormalized = normalizeDirectoryPhone(msg.toPhone);
+        if (!sender || !toNormalized) return;
+        const recipientSockets = directoryStore.getSocketIdsForPhone(toNormalized.phoneDigits);
+        sendToSocketIds(recipientSockets, {
+          type: 'chat:read',
+          fromPhone: sender.phone,
+          fromPhoneDigits: sender.phoneDigits,
+          upToTimestamp: typeof msg.upToTimestamp === 'number' ? msg.upToTimestamp : Date.now(),
+        });
+        return;
+      }
+
+      if (type === 'call:join') {
+        const roomId = sanitizeRoomId(msg.roomId);
+        const peerId = typeof msg.peerId === 'string' ? msg.peerId.trim().slice(0, 64) : '';
+        const mode: CallMode = msg.mode === 'audio' ? 'audio' : 'video';
+        const displayName = sanitizeDisplayName(msg.displayName);
+
+        if (!roomId || !peerId) {
+          sendJson(ws, { type: 'call:error', message: 'Valid roomId and peerId are required.' });
+          return;
+        }
+
+        if (meta.roomId && (meta.roomId !== roomId || meta.peerId !== peerId)) {
+          detachCurrentPeer();
+        }
+
+        const result = roomStore.join({ roomId, peerId, displayName, mode });
+        if (!result.ok) {
+          sendJson(ws, { type: 'call:error', message: result.reason });
+          return;
+        }
+
+        meta.roomId = roomId;
+        meta.peerId = peerId;
+        registerPeerSocket(roomId, peerId, ws);
+
+        sendJson(ws, {
+          type: 'call:room-state',
+          roomId,
+          self: result.peer,
+          peers: result.existingPeers,
+        });
+
+        broadcastToRoom(roomId, peerId, {
+          type: 'call:peer-joined',
+          peer: result.peer,
+        });
+        return;
+      }
+
+      if (type === 'call:leave') {
+        detachCurrentPeer();
+        return;
+      }
+
+      if (!meta.roomId || !meta.peerId) {
+        sendJson(ws, { type: 'call:error', message: 'Join a call room first.' });
+        return;
+      }
+
+      if (type === 'call:media-state') {
+        const updated = roomStore.updateMediaState(meta.roomId, meta.peerId, {
+          audioEnabled: typeof msg.audioEnabled === 'boolean' ? msg.audioEnabled : undefined,
+          videoEnabled: typeof msg.videoEnabled === 'boolean' ? msg.videoEnabled : undefined,
+          mode: msg.mode === 'audio' || msg.mode === 'video' ? msg.mode : undefined,
+        });
+        if (updated) {
+          broadcastToRoom(meta.roomId, meta.peerId, {
+            type: 'call:media-state',
+            peerId: meta.peerId,
+            audioEnabled: updated.audioEnabled,
+            videoEnabled: updated.videoEnabled,
+            mode: updated.mode,
+          });
+        }
+        return;
+      }
+
+      if (type === 'call:offer' || type === 'call:answer' || type === 'call:ice') {
+        const targetPeerId = typeof msg.targetPeerId === 'string' ? msg.targetPeerId : '';
+        const targetSocket = peerSockets.get(meta.roomId)?.get(targetPeerId);
+        if (!targetSocket) return;
+        sendJson(targetSocket, {
+          type,
+          fromPeerId: meta.peerId,
+          sdp: msg.sdp,
+          candidate: msg.candidate,
+        });
+      }
+    });
+
+    const handleSocketClose = () => {
+      detachCurrentPeer();
+      allSockets.delete(socketId);
+      const { removed, cancelledInvites } = directoryStore.unregister(socketId);
+      for (const invite of cancelledInvites) {
+        sendToSocketIds(directoryStore.getSocketIdsForPhone(invite.toPhoneDigits), {
+          type: 'ring:cancelled',
+          callId: invite.callId,
+        });
+      }
+      if (removed) {
+        broadcastOnlineDirectory();
+      }
+    };
+
+    ws.on('close', handleSocketClose);
+    ws.on('error', handleSocketClose);
+  });
+
+  if (!IS_PROD) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Postline server listening on http://0.0.0.0:${PORT} (WebSocket signaling at /ws/calls)`);
+  });
+}
+
+void startServer();

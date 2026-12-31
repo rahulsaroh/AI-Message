@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Postline</string>
+    <string name="title_activity_main">Postline</string>
+    <string name="package_name">app.postline.messenger</string>
+    <string name="custom_url_scheme">app.postline.messenger</string>
+</resources>

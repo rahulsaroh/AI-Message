@@ -1,0 +1,187 @@
+export type MessageCategory = 'otp' | 'family' | 'friends' | 'bank' | 'promo' | 'spam';
+
+export type MessageChannel = 'sms' | 'chat';
+
+export type AppView = 'inbox' | 'calls' | 'roadmap' | 'rules' | 'platforms';
+
+export type CallMode = 'audio' | 'video';
+
+export interface UserProfile {
+  phone: string;
+  displayName: string;
+}
+
+export interface OnlineUser {
+  phoneDigits: string;
+  phone: string;
+  displayName: string;
+  socketCount: number;
+  publicKeyJwk?: JsonWebKey;
+}
+
+export interface BlockedNumberEntry {
+  phoneDigits: string;
+  phone: string;
+  label?: string;
+  reason: 'spam' | 'blocked';
+  addedAt: number;
+}
+
+export interface PrivacySettings {
+  incognitoRead: boolean;
+  autoBlockSpammers: boolean;
+  lockedCategories: MessageCategory[];
+  pinHash?: string;
+  pinSalt?: string;
+}
+
+export interface IncomingCallInvite {
+  callId: string;
+  roomId: string;
+  fromPhone: string;
+  fromName: string;
+  toPhone: string;
+  mode: CallMode;
+  createdAt: number;
+}
+
+export interface CallSessionTarget {
+  roomId: string;
+  peerName: string;
+  peerPhone?: string;
+  ringCallId?: string;
+  threadId?: string;
+  avatarUrl?: string;
+  mode: CallMode;
+}
+
+export interface CallLogEntry {
+  id: string;
+  roomId: string;
+  peerName: string;
+  threadId?: string;
+  avatarUrl?: string;
+  mode: CallMode;
+  direction: 'outgoing' | 'joined';
+  status: 'connected' | 'unanswered';
+  durationSec: number;
+  timestamp: number;
+}
+
+export type RoadmapStatus = 'planned' | 'in_progress' | 'done';
+
+export type PlatformTag = 'Android' | 'iOS' | 'Windows' | 'Core';
+
+export interface ClassificationMeta {
+  otpCode?: string;
+  otpExpiresInMinutes?: number;
+  transactionType?: 'debit' | 'credit';
+  amount?: string;
+  accountLast4?: string;
+  merchant?: string;
+  spamSignals?: string[];
+  reason: string;
+  matchedRuleId?: string;
+  confidence: 'high' | 'medium';
+}
+
+export interface MessageReaction {
+  emoji: string;
+  by: string[];
+}
+
+export interface MessageReplyRef {
+  id: string;
+  senderName: string;
+  text: string;
+}
+
+export interface MessageAttachment {
+  type: 'image' | 'audio';
+  url: string;
+  name?: string;
+  durationSec?: number;
+  mimeType?: string;
+  transcript?: string;
+}
+
+export interface ScheduledMessage {
+  id: string;
+  threadId: string;
+  text: string;
+  channel: MessageChannel;
+  sendAt: number;
+  createdAt: number;
+}
+
+export interface EncryptedChatEnvelope {
+  alg: 'ECDH-P256+AES-GCM-256';
+  iv: string;
+  ct: string;
+  senderPublicKeyJwk: JsonWebKey;
+}
+
+export interface ChatMessage {
+  id: string;
+  clientId?: string;
+  text: string;
+  timestamp: number;
+  direction: 'incoming' | 'outgoing';
+  channel: MessageChannel;
+  status?: 'sent' | 'delivered' | 'read';
+  meta?: ClassificationMeta;
+  replyTo?: MessageReplyRef;
+  reactions?: MessageReaction[];
+  starred?: boolean;
+  attachment?: MessageAttachment;
+  e2ee?: boolean;
+}
+
+export interface MessageThread {
+  id: string;
+  senderName: string;
+  senderHandle: string;
+  channel: MessageChannel;
+  category: MessageCategory;
+  categoryLockedByRule?: boolean;
+  classificationReason: string;
+  avatarUrl?: string;
+  isGroup?: boolean;
+  relationship?: 'family' | 'friend';
+  unreadCount: number;
+  pinned?: boolean;
+  muted?: boolean;
+  archived?: boolean;
+  messages: ChatMessage[];
+}
+
+export interface ClassificationRule {
+  id: string;
+  label: string;
+  matchType: 'sender' | 'keyword';
+  pattern: string;
+  targetCategory: MessageCategory;
+  enabled: boolean;
+  builtIn?: boolean;
+}
+
+export interface RoadmapMilestone {
+  id: string;
+  title: string;
+  description: string;
+  platforms: PlatformTag[];
+  effort: string;
+  techStack: string;
+  defaultStatus: RoadmapStatus;
+  caveat?: string;
+}
+
+export interface RoadmapPhase {
+  id: string;
+  index: string;
+  title: string;
+  timeframe: string;
+  goal: string;
+  deliverable: string;
+  milestones: RoadmapMilestone[];
+}

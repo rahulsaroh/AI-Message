@@ -1,0 +1,1791 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  Bell,
+  BellOff,
+  Check,
+  CheckCheck,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Copy,
+  EyeOff,
+  Image as ImageIcon,
+  Inbox,
+  KeyRound,
+  Landmark,
+  Lock,
+  MessageSquarePlus,
+  Mic,
+  Package,
+  Phone,
+  Pin,
+  PinOff,
+  Plane,
+  Plus,
+  Reply,
+  Search,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  SmilePlus,
+  Sparkles,
+  Square,
+  Star,
+  Tag,
+  TrainFront,
+  Trash2,
+  UserCheck,
+  Users,
+  Video,
+  X,
+} from 'lucide-react';
+import { Avatar } from './Avatar';
+import { CATEGORY_LABELS } from '../utils/classifier';
+import { isValidPhoneNumber } from '../utils/phoneHelpers';
+import {
+  QUICK_REACTION_EMOJIS,
+  countExpiredOtpMessages,
+  detectSuspiciousLinks,
+  extractBankSummary,
+  formatCurrency,
+  formatVoiceDuration,
+  getScheduledPresetTimestamp,
+  sortThreadsPinnedFirst,
+} from '../utils/messagingHelpers';
+import type { SchedulePreset } from '../utils/messagingHelpers';
+import { extractTravelDeliveryDetails } from '../utils/travelParser';
+import { buildCatchUpSummary } from '../utils/threadSummary';
+import { countUnreadByCategory, formatMessageTime, formatRelativeTime, getLatestMessage } from '../utils/threadHelpers';
+import { useVoiceNoteRecorder } from '../hooks/useVoiceNoteRecorder';
+import type {
+  CallMode,
+  ChatMessage,
+  MessageAttachment,
+  MessageCategory,
+  MessageChannel,
+  MessageReplyRef,
+  MessageThread,
+  OnlineUser,
+  PrivacySettings,
+  ScheduledMessage,
+} from '../types';
+
+export type CategoryFilter = 'all' | MessageCategory | 'starred' | 'archived';
+
+interface InboxViewProps {
+  threads: MessageThread[];
+  scheduledMessages: ScheduledMessage[];
+  onlineUsers: OnlineUser[];
+  typingByPhone: Record<string, boolean>;
+  currentActorId: string;
+  categoryFilter: CategoryFilter;
+  onChangeCategoryFilter: (category: CategoryFilter) => void;
+  selectedThreadId: string | null;
+  onSelectThread: (id: string | null) => void;
+  onSendReply: (
+    threadId: string,
+    text: string,
+    channel: MessageChannel,
+    options?: { replyTo?: MessageReplyRef; attachment?: MessageAttachment }
+  ) => void;
+  onScheduleReply: (threadId: string, text: string, channel: MessageChannel, sendAt: number) => void;
+  onSendScheduledNow: (scheduleId: string) => void;
+  onCancelScheduled: (scheduleId: string) => void;
+  onToggleReaction: (threadId: string, messageId: string, emoji: string) => void;
+  onToggleStarMessage: (threadId: string, messageId: string) => void;
+  onTogglePinThread: (threadId: string) => void;
+  onToggleMuteThread: (threadId: string) => void;
+  onToggleArchiveThread: (threadId: string) => void;
+  onCleanupExpiredOtps: () => void;
+  onTypingChange: (toPhone: string, isTyping: boolean) => void;
+  onMoveCategory: (threadId: string, newCategory: MessageCategory) => void;
+  onDeleteThread: (threadId: string) => void;
+  onOpenSimulator: () => void;
+  onOpenNewMessage: () => void;
+  onStartCall: (thread: MessageThread, mode: CallMode) => void;
+  privacySettings: PrivacySettings;
+  unlockedCategories: MessageCategory[];
+  onOpenPrivacyModal: () => void;
+  onRequestUnlockCategory: (cat: MessageCategory) => void;
+  onOpenSafetyNumber: (peer: { name: string; phone: string; peerPublicKeyJwk: JsonWebKey | null }) => void;
+}
+
+const CATEGORY_ITEMS: Array<{ id: CategoryFilter; label: string; icon: typeof Inbox }> = [
+  { id: 'all', label: 'All Inbox', icon: Inbox },
+  { id: 'otp', label: 'OTP', icon: KeyRound },
+  { id: 'family', label: 'Family', icon: Users },
+  { id: 'friends', label: 'Friends', icon: UserCheck },
+  { id: 'bank', label: 'Banks', icon: Landmark },
+  { id: 'promo', label: 'Promo', icon: Tag },
+  { id: 'spam', label: 'Spam', icon: ShieldAlert },
+];
+
+const UTILITY_ITEMS: Array<{ id: CategoryFilter; label: string; icon: typeof Star }> = [
+  { id: 'starred', label: 'Starred', icon: Star },
+  { id: 'archived', label: 'Archived', icon: Archive },
+];
+
+const SCHEDULE_PRESETS: Array<{ id: SchedulePreset; label: string }> = [
+  { id: '1m', label: 'In 1 min' },
+  { id: '10m', label: 'In 10 min' },
+  { id: '1h', label: 'In 1 hour' },
+  { id: 'tomorrow9', label: 'Tomorrow 9 AM' },
+];
+
+function digitsOnly(input: string): string {
+  return input.replace(/\D/g, '');
+}
+
+async function compressImageFile(file: File): Promise<MessageAttachment | null> {
+  if (!file.type.startsWith('image/')) return null;
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 960;
+        let { width, height } = img;
+        if (width > maxSide || height > maxSide) {
+          const ratio = Math.min(maxSide / width, maxSide / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        resolve({
+          type: 'image',
+          url: dataUrl,
+          name: file.name,
+          mimeType: 'image/jpeg',
+        });
+      };
+      img.onerror = () => resolve(null);
+      img.src = typeof reader.result === 'string' ? reader.result : '';
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
+export function InboxView({
+  threads,
+  scheduledMessages,
+  onlineUsers,
+  typingByPhone,
+  currentActorId,
+  categoryFilter,
+  onChangeCategoryFilter,
+  selectedThreadId,
+  onSelectThread,
+  onSendReply,
+  onScheduleReply,
+  onSendScheduledNow,
+  onCancelScheduled,
+  onToggleReaction,
+  onToggleStarMessage,
+  onTogglePinThread,
+  onToggleMuteThread,
+  onToggleArchiveThread,
+  onCleanupExpiredOtps,
+  onTypingChange,
+  onMoveCategory,
+  onDeleteThread,
+  onOpenSimulator,
+  onOpenNewMessage,
+  onStartCall,
+  privacySettings,
+  unlockedCategories,
+  onOpenPrivacyModal,
+  onRequestUnlockCategory,
+  onOpenSafetyNumber,
+}: InboxViewProps) {
+  const [channelFilter, setChannelFilter] = useState<'all' | MessageChannel>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [draftsByThread, setDraftsByThread] = useState<Record<string, string>>({});
+  const [replyChannel, setReplyChannel] = useState<MessageChannel>('chat');
+  const [replyingTo, setReplyingTo] = useState<MessageReplyRef | null>(null);
+  const [pendingAttachment, setPendingAttachment] = useState<MessageAttachment | null>(null);
+  const [reactPickerMsgId, setReactPickerMsgId] = useState<string | null>(null);
+  const [showScheduleMenu, setShowScheduleMenu] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<MessageAttachment | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [mobileShowDetail, setMobileShowDetail] = useState(false);
+  const [summaryExpanded, setSummaryExpanded] = useState(false);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const typingTimerRef = useRef<number | null>(null);
+  const isTypingSentRef = useRef(false);
+
+  const voiceRecorder = useVoiceNoteRecorder();
+
+  const onlineDigitsSet = useMemo(() => new Set(onlineUsers.map((u) => u.phoneDigits)), [onlineUsers]);
+
+  const counts = useMemo(() => countUnreadByCategory(threads), [threads]);
+  const starredThreadCount = useMemo(
+    () => threads.filter((t) => t.messages.some((m) => m.starred)).length,
+    [threads]
+  );
+  const archivedCount = useMemo(() => threads.filter((t) => t.archived).length, [threads]);
+  const expiredOtpCount = useMemo(() => countExpiredOtpMessages(threads), [threads]);
+  const bankSummary = useMemo(() => extractBankSummary(threads), [threads]);
+
+  const filteredThreads = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = threads.filter((t) => {
+      const threadLocked =
+        Boolean(privacySettings.pinHash) &&
+        privacySettings.lockedCategories.includes(t.category) &&
+        !unlockedCategories.includes(t.category);
+      if (threadLocked) return false;
+      if (categoryFilter === 'archived') {
+        if (!t.archived) return false;
+      } else if (categoryFilter === 'starred') {
+        if (!t.messages.some((m) => m.starred)) return false;
+      } else {
+        if (t.archived) return false;
+        if (categoryFilter === 'all') {
+          if (t.category === 'spam') return false;
+        } else if (t.category !== categoryFilter) {
+          return false;
+        }
+      }
+      if (channelFilter !== 'all' && t.channel !== channelFilter) return false;
+      if (q) {
+        const hay = `${t.senderName} ${t.senderHandle} ${t.messages.map((m) => m.text).join(' ')}`.toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    });
+    return sortThreadsPinnedFirst(list);
+  }, [threads, categoryFilter, channelFilter, searchQuery, privacySettings, unlockedCategories]);
+
+  const activeThread = useMemo(
+    () => filteredThreads.find((t) => t.id === selectedThreadId) ?? filteredThreads[0] ?? null,
+    [selectedThreadId, filteredThreads]
+  );
+
+  const replyText = activeThread ? draftsByThread[activeThread.id] ?? '' : '';
+  const setReplyText = (val: string) => {
+    if (!activeThread) return;
+    setDraftsByThread((prev) => {
+      if (!val) {
+        if (!(activeThread.id in prev)) return prev;
+        const next = { ...prev };
+        delete next[activeThread.id];
+        return next;
+      }
+      return { ...prev, [activeThread.id]: val };
+    });
+  };
+
+  const activeScheduled = useMemo(
+    () => (activeThread ? scheduledMessages.filter((s) => s.threadId === activeThread.id) : []),
+    [scheduledMessages, activeThread]
+  );
+
+  const activeHandleDigits = activeThread ? digitsOnly(activeThread.senderHandle) : '';
+  const activePeer = useMemo(
+    () => (activeHandleDigits ? onlineUsers.find((u) => u.phoneDigits === activeHandleDigits) ?? null : null),
+    [onlineUsers, activeHandleDigits]
+  );
+  const isActivePeerOnline = Boolean(activePeer);
+  const isActivePeerTyping = Boolean(activeHandleDigits && typingByPhone[activeHandleDigits]);
+  const isActivePeerE2ee = Boolean(activePeer?.publicKeyJwk);
+
+  const isCategoryLocked = (id: CategoryFilter): boolean => {
+    if (id === 'all' || id === 'starred' || id === 'archived') return false;
+    return (
+      Boolean(privacySettings.pinHash) &&
+      privacySettings.lockedCategories.includes(id) &&
+      !unlockedCategories.includes(id)
+    );
+  };
+
+  useEffect(() => {
+    if (activeThread) {
+      setReplyChannel(isActivePeerOnline ? 'chat' : activeThread.channel);
+      setReplyingTo(null);
+      setPendingAttachment(null);
+      setReactPickerMsgId(null);
+      setShowScheduleMenu(false);
+      setSummaryExpanded(false);
+    }
+  }, [activeThread?.id]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [activeThread?.messages.length, isActivePeerTyping]);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current !== null) window.clearTimeout(typingTimerRef.current);
+    };
+  }, []);
+
+  const handleCopyOtp = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch {
+      // Clipboard fallback
+    }
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 2000);
+  };
+
+  const handleDraftChange = (val: string) => {
+    setReplyText(val);
+    if (!activeThread || replyChannel !== 'chat' || !isValidPhoneNumber(activeThread.senderHandle)) return;
+
+    if (!isTypingSentRef.current && val.trim().length > 0) {
+      isTypingSentRef.current = true;
+      onTypingChange(activeThread.senderHandle, true);
+    }
+    if (typingTimerRef.current !== null) window.clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = window.setTimeout(() => {
+      if (isTypingSentRef.current && activeThread) {
+        isTypingSentRef.current = false;
+        onTypingChange(activeThread.senderHandle, false);
+      }
+    }, 1800);
+  };
+
+  const handleSend = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeThread) return;
+    const text = replyText.trim();
+    if (!text && !pendingAttachment) return;
+
+    if (isTypingSentRef.current) {
+      isTypingSentRef.current = false;
+      onTypingChange(activeThread.senderHandle, false);
+    }
+
+    onSendReply(activeThread.id, text, replyChannel, {
+      replyTo: replyingTo ?? undefined,
+      attachment: pendingAttachment ?? undefined,
+    });
+    setReplyText('');
+    setReplyingTo(null);
+    setPendingAttachment(null);
+    setShowScheduleMenu(false);
+  };
+
+  const handlePickImage = async (ev: React.ChangeEvent<HTMLInputElement>) => {
+    const file = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!file) return;
+    const compressed = await compressImageFile(file);
+    if (compressed) {
+      setPendingAttachment(compressed);
+    }
+  };
+
+  const handleSchedulePreset = (preset: SchedulePreset) => {
+    if (!activeThread || !replyText.trim()) return;
+    onScheduleReply(activeThread.id, replyText.trim(), replyChannel, getScheduledPresetTimestamp(preset));
+    setReplyText('');
+    setReplyingTo(null);
+    setShowScheduleMenu(false);
+  };
+
+  const handleToggleVoiceNote = async () => {
+    if (!activeThread) return;
+    if (voiceRecorder.isRecording) {
+      const result = await voiceRecorder.stopAndCapture();
+      if (result) {
+        onSendReply(activeThread.id, '', replyChannel, {
+          replyTo: replyingTo ?? undefined,
+          attachment: {
+            type: 'audio',
+            url: result.dataUrl,
+            durationSec: result.durationSec,
+            mimeType: result.mimeType,
+            transcript: result.transcript,
+          },
+        });
+        setReplyingTo(null);
+      }
+    } else {
+      await voiceRecorder.startRecording();
+    }
+  };
+
+  const startReplyTo = (msg: ChatMessage) => {
+    if (!activeThread) return;
+    const snippet = msg.text.trim()
+      ? msg.text.trim().slice(0, 120)
+      : msg.attachment?.type === 'image'
+      ? 'Photo'
+      : msg.attachment?.type === 'audio'
+      ? 'Voice note'
+      : '';
+    setReplyingTo({
+      id: msg.id,
+      senderName: msg.direction === 'outgoing' ? 'You' : activeThread.senderName,
+      text: snippet,
+    });
+    setReactPickerMsgId(null);
+  };
+
+  const latestActiveIncoming = activeThread
+    ? [...activeThread.messages].reverse().find((m) => m.direction === 'incoming')
+    : undefined;
+
+  const activeTravelCard = useMemo(() => {
+    if (!activeThread) return null;
+    for (let i = activeThread.messages.length - 1; i >= 0; i--) {
+      const m = activeThread.messages[i];
+      if (m.direction !== 'incoming' || !m.text) continue;
+      const parsed = extractTravelDeliveryDetails(m.text, activeThread.senderName);
+      if (parsed) return parsed;
+    }
+    return null;
+  }, [activeThread]);
+
+  const activeCatchUpSummary = useMemo(
+    () => (activeThread ? buildCatchUpSummary(activeThread) : null),
+    [activeThread]
+  );
+
+  const privacyActive = Boolean(privacySettings.incognitoRead || privacySettings.pinHash);
+
+  const activeCategoryLabel =
+    [...CATEGORY_ITEMS, ...UTILITY_ITEMS].find((c) => c.id === categoryFilter)?.label ?? 'Inbox';
+
+  const getCountForFilter = (id: CategoryFilter): number => {
+    if (id === 'starred') return starredThreadCount;
+    if (id === 'archived') return archivedCount;
+    return counts[id];
+  };
+
+  return (
+    <div className="flex flex-1 min-h-0 bg-white overflow-hidden">
+      {/* Column 1: Smart Category Sidebar (desktop) */}
+      <aside
+        aria-label="Message categories"
+        className="hidden lg:flex w-56 xl:w-60 shrink-0 flex-col border-r border-slate-200 bg-[#fafbfc] p-3"
+      >
+        <div className="space-y-2 mb-4">
+          <button
+            type="button"
+            onClick={onOpenNewMessage}
+            className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
+            New message / call
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSimulator}
+            className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            Test auto-sort
+          </button>
+        </div>
+
+        <div className="space-y-0.5 flex-1 overflow-y-auto slim-scroll">
+          {CATEGORY_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = categoryFilter === item.id;
+            const count = getCountForFilter(item.id);
+            const locked = isCategoryLocked(item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (locked) {
+                    onRequestUnlockCategory(item.id as MessageCategory);
+                    return;
+                  }
+                  onChangeCategoryFilter(item.id);
+                  setMobileShowDetail(false);
+                }}
+                aria-pressed={active}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-teal-50 text-teal-900 font-semibold'
+                    : 'text-slate-700 hover:bg-slate-100 font-medium'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 truncate">
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active
+                        ? 'text-teal-700'
+                        : item.id === 'spam'
+                        ? 'text-rose-600'
+                        : 'text-slate-500'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{item.label}</span>
+                  {locked && (
+                    <Lock className="h-3 w-3 text-slate-400 shrink-0" aria-label="Locked tab" />
+                  )}
+                </span>
+                <span
+                  className={`text-xs font-mono tabular-nums ${
+                    active ? 'text-teal-800 font-semibold' : 'text-slate-500'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+
+          <div className="my-2.5 border-t border-slate-200" />
+
+          {UTILITY_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = categoryFilter === item.id;
+            const count = getCountForFilter(item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  onChangeCategoryFilter(item.id);
+                  setMobileShowDetail(false);
+                }}
+                aria-pressed={active}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-teal-50 text-teal-900 font-semibold'
+                    : 'text-slate-700 hover:bg-slate-100 font-medium'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 truncate">
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? 'text-teal-700' : item.id === 'starred' ? 'text-amber-500' : 'text-slate-500'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                <span
+                  className={`text-xs font-mono tabular-nums ${
+                    active ? 'text-teal-800 font-semibold' : 'text-slate-500'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="pt-3 mt-3 border-t border-slate-200 space-y-2">
+          <button
+            type="button"
+            onClick={onOpenPrivacyModal}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              privacyActive
+                ? 'bg-teal-50 text-teal-900 border border-teal-200 hover:bg-teal-100/70'
+                : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Privacy &amp; Incognito</span>
+            </span>
+            {privacyActive && (
+              <span className="text-[11px] font-medium text-teal-700 shrink-0">On</span>
+            )}
+          </button>
+          <p className="px-1 text-[11px] text-slate-500 leading-relaxed">
+            Pin, star, quote, react, schedule, or send E2EE live Chat &amp; SMS.
+          </p>
+        </div>
+      </aside>
+
+      {/* Column 2: Thread List */}
+      <section
+        aria-label="Conversations"
+        className={`${
+          mobileShowDetail ? 'hidden md:flex' : 'flex'
+        } w-full md:w-[340px] lg:w-[360px] xl:w-[390px] shrink-0 flex-col border-r border-slate-200 bg-white min-h-0`}
+      >
+        <div className="p-3.5 border-b border-slate-200 space-y-3 shrink-0">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-base font-bold text-slate-900 tracking-tight truncate">
+              {activeCategoryLabel}
+            </h1>
+            <div className="lg:hidden flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={onOpenPrivacyModal}
+                aria-label="Privacy and incognito settings"
+                className={`h-8 w-8 flex items-center justify-center rounded-lg border cursor-pointer ${
+                  privacyActive
+                    ? 'bg-teal-50 border-teal-300 text-teal-800'
+                    : 'bg-white border-slate-200 text-slate-600'
+                }`}
+              >
+                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={onOpenNewMessage}
+                aria-label="New message or call"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+              >
+                <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                New
+              </button>
+              <button
+                type="button"
+                onClick={onOpenSimulator}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Test
+              </button>
+            </div>
+          </div>
+
+          {/* Search input */}
+          <div className="relative">
+            <Search
+              className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search senders, codes, or amounts"
+              aria-label="Search conversations"
+              className="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-teal-700 focus:ring-1 focus:ring-teal-700"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="h-6 w-6 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {/* Responsive category scroll strip (tablet/mobile only) */}
+          <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto pb-0.5 slim-scroll">
+            {[...CATEGORY_ITEMS, ...UTILITY_ITEMS].map((item) => {
+              const active = categoryFilter === item.id;
+              const locked = isCategoryLocked(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    if (locked) {
+                      onRequestUnlockCategory(item.id as MessageCategory);
+                      return;
+                    }
+                    onChangeCategoryFilter(item.id);
+                  }}
+                  aria-pressed={active}
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-teal-700 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {locked && <Lock className="h-3 w-3 opacity-80" aria-label="Locked" />}
+                  <span>{item.label}</span>{' '}
+                  <span className="font-mono tabular-nums opacity-80">{getCountForFilter(item.id)}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Channel filter segmented control */}
+          <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100">
+            {(['all', 'sms', 'chat'] as const).map((ch) => (
+              <button
+                key={ch}
+                type="button"
+                onClick={() => setChannelFilter(ch)}
+                aria-pressed={channelFilter === ch}
+                className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                  channelFilter === ch
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {ch === 'all' ? 'All channels' : ch === 'sms' ? 'SMS' : 'Chat'}
+              </button>
+            ))}
+          </div>
+
+          {/* Local Bank Passbook Card (when viewing Banks tab) */}
+          {categoryFilter === 'bank' && bankSummary.byCurrency.length > 0 && (
+            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-900">Local Expense Passbook</span>
+                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                  {bankSummary.transactionCount} alerts
+                </span>
+              </div>
+              <div className="space-y-2 divide-y divide-slate-200/80">
+                {bankSummary.byCurrency.map((bucket, idx) => (
+                  <div
+                    key={bucket.currency}
+                    className={`grid grid-cols-3 gap-2 text-xs ${idx > 0 ? 'pt-2' : ''}`}
+                  >
+                    <div>
+                      <div className="text-[11px] text-slate-500">In ({bucket.currency})</div>
+                      <div className="font-mono font-semibold text-teal-800 tabular-nums">
+                        +{formatCurrency(bucket.totalCredit, bucket.currency)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-slate-500">Out ({bucket.currency})</div>
+                      <div className="font-mono font-semibold text-slate-900 tabular-nums">
+                        -{formatCurrency(bucket.totalDebit, bucket.currency)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-slate-500">Net</div>
+                      <div
+                        className={`font-mono font-semibold tabular-nums ${
+                          bucket.netFlow >= 0 ? 'text-teal-800' : 'text-rose-700'
+                        }`}
+                      >
+                        {bucket.netFlow >= 0 ? '+' : ''}
+                        {formatCurrency(bucket.netFlow, bucket.currency)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* OTP Cleanup Bar */}
+          {categoryFilter === 'otp' && expiredOtpCount > 0 && (
+            <div className="rounded-lg bg-teal-50 border border-teal-200 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+              <span className="text-teal-900">
+                {expiredOtpCount} expired OTP{expiredOtpCount === 1 ? '' : 's'} (&gt;15 min)
+              </span>
+              <button
+                type="button"
+                onClick={onCleanupExpiredOtps}
+                className="font-semibold text-teal-800 hover:text-teal-950 underline underline-offset-2 whitespace-nowrap cursor-pointer"
+              >
+                Clean up
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Thread Rows */}
+        <div className="flex-1 overflow-y-auto slim-scroll divide-y divide-slate-100 pb-14 md:pb-0">
+          {filteredThreads.length === 0 ? (
+            <div className="p-8 text-center">
+              <p className="text-sm font-medium text-slate-800">No messages match this view</p>
+              <p className="text-xs text-slate-500 mt-1">
+                {categoryFilter === 'starred'
+                  ? 'Star any message inside a chat to bookmark it here.'
+                  : categoryFilter === 'archived'
+                  ? 'Archived conversations will appear here.'
+                  : 'Try switching categories or test the auto-grouping engine with a sample message.'}
+              </p>
+              {categoryFilter !== 'starred' && categoryFilter !== 'archived' && (
+                <button
+                  type="button"
+                  onClick={onOpenSimulator}
+                  className="mt-4 px-3.5 py-2 rounded-lg text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 transition-colors cursor-pointer"
+                >
+                  Simulate a message
+                </button>
+              )}
+            </div>
+          ) : (
+            filteredThreads.map((thread) => {
+              const latest = getLatestMessage(thread);
+              const isSelected = activeThread?.id === thread.id;
+              const digits = digitsOnly(thread.senderHandle);
+              const peerOnline = Boolean(digits && onlineDigitsSet.has(digits));
+              const peerTyping = Boolean(digits && typingByPhone[digits]);
+              const threadScheduledCount = scheduledMessages.filter((s) => s.threadId === thread.id).length;
+              const previewText = latest
+                ? latest.text.trim()
+                  ? latest.text
+                  : latest.attachment?.type === 'image'
+                  ? 'Photo'
+                  : latest.attachment?.type === 'audio'
+                  ? 'Voice note'
+                  : ''
+                : 'No messages yet';
+
+              return (
+                <button
+                  key={thread.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectThread(thread.id);
+                    setMobileShowDetail(true);
+                  }}
+                  className={`w-full text-left px-4 py-3.5 flex items-start gap-3 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 ${
+                    isSelected ? 'bg-teal-50/70' : 'hover:bg-slate-50'
+                  }`}
+                >
+                  <Avatar name={thread.senderName} category={thread.category} src={thread.avatarUrl} size="md" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className={`text-sm truncate ${
+                            thread.unreadCount > 0 ? 'font-bold text-slate-950' : 'font-semibold text-slate-900'
+                          }`}
+                        >
+                          {thread.senderName}
+                        </span>
+                        {thread.muted && (
+                          <BellOff className="h-3 w-3 text-slate-400 shrink-0" aria-label="Muted" />
+                        )}
+                      </span>
+                      <span className="flex items-center gap-1 text-[11px] font-mono tabular-nums text-slate-500 shrink-0">
+                        {thread.pinned && <Pin className="h-3 w-3 text-teal-700" aria-label="Pinned" />}
+                        {latest ? formatRelativeTime(latest.timestamp) : ''}
+                      </span>
+                    </div>
+
+                    <p
+                      className={`text-[13px] truncate mt-0.5 leading-snug ${
+                        peerTyping ? 'text-teal-700 font-medium' : 'text-slate-600'
+                      }`}
+                    >
+                      {peerTyping
+                        ? 'typing...'
+                        : `${latest?.direction === 'outgoing' ? 'You: ' : ''}${previewText}`}
+                    </p>
+
+                    <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-slate-500 truncate">
+                      <span className={thread.channel === 'chat' ? 'text-teal-800 font-medium' : 'font-medium'}>
+                        {thread.channel === 'chat' ? 'Chat' : 'SMS'}
+                      </span>
+                      {peerOnline && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-teal-700 font-medium">Online</span>
+                        </>
+                      )}
+                      <span aria-hidden="true">·</span>
+                      <span className={thread.category === 'spam' ? 'text-rose-700 font-medium' : ''}>
+                        {CATEGORY_LABELS[thread.category]}
+                      </span>
+                      {latest?.meta?.otpCode && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono font-medium text-slate-800 tabular-nums">
+                            {latest.meta.otpCode}
+                          </span>
+                        </>
+                      )}
+                      {latest?.meta?.amount && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono font-medium text-slate-800 tabular-nums">
+                            {latest.meta.amount}
+                          </span>
+                        </>
+                      )}
+                      {threadScheduledCount > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-amber-700 font-medium tabular-nums">
+                            {threadScheduledCount} scheduled
+                          </span>
+                        </>
+                      )}
+                      {thread.unreadCount > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-teal-800 tabular-nums">
+                            {thread.unreadCount} new
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </section>
+
+      {/* Column 3: Active Conversation Pane */}
+      <main
+        aria-label="Conversation detail"
+        className={`${
+          mobileShowDetail ? 'flex' : 'hidden md:flex'
+        } flex-1 flex-col min-w-0 min-h-0 bg-[#f8f9fb] pb-14 md:pb-0`}
+      >
+        {!activeThread ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <h2 className="text-lg font-semibold text-slate-900">Select a conversation</h2>
+            <p className="text-sm text-slate-500 mt-1 max-w-sm">
+              Every incoming SMS and live internet chat is sorted automatically into OTP, Family, Friends, Banks, Promo, or Spam.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Thread Header */}
+            <div className="bg-white border-b border-slate-200 px-4 lg:px-5 py-3 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileShowDetail(false)}
+                  aria-label="Back to conversation list"
+                  className="md:hidden h-9 w-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 shrink-0 cursor-pointer"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <Avatar name={activeThread.senderName} category={activeThread.category} src={activeThread.avatarUrl} size="sm" />
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold text-slate-900 truncate flex items-center gap-1.5">
+                    <span className="truncate">{activeThread.senderName}</span>
+                    {activeThread.pinned && <Pin className="h-3 w-3 text-teal-700 shrink-0" aria-hidden="true" />}
+                  </h2>
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500 truncate">
+                    {isActivePeerTyping ? (
+                      <span className="text-teal-700 font-medium">typing...</span>
+                    ) : isActivePeerOnline ? (
+                      <span className="text-teal-700 font-medium">Online on Postline</span>
+                    ) : (
+                      <span className="font-mono">{activeThread.senderHandle}</span>
+                    )}
+                    <span aria-hidden="true">·</span>
+                    <span>{activeThread.channel === 'chat' ? 'Internet chat' : 'Carrier SMS'}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                {(activeThread.category === 'family' ||
+                  activeThread.category === 'friends' ||
+                  (activeThread.category !== 'spam' &&
+                    activeThread.category !== 'otp' &&
+                    isValidPhoneNumber(activeThread.senderHandle))) && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onStartCall(activeThread, 'audio')}
+                      aria-label={`Audio call ${activeThread.senderName}`}
+                      title={`Audio call ${activeThread.senderName}`}
+                      className="h-8 w-8 flex items-center justify-center rounded-lg text-slate-600 hover:bg-teal-50 hover:text-teal-800 transition-colors cursor-pointer"
+                    >
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onStartCall(activeThread, 'video')}
+                      aria-label={`Video call ${activeThread.senderName}`}
+                      title={`Video call ${activeThread.senderName}`}
+                      className="h-8 w-8 flex items-center justify-center rounded-lg text-slate-600 hover:bg-teal-50 hover:text-teal-800 transition-colors cursor-pointer"
+                    >
+                      <Video className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+
+                {isActivePeerE2ee && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenSafetyNumber({
+                        name: activeThread.senderName,
+                        phone: activeThread.senderHandle,
+                        peerPublicKeyJwk: activePeer?.publicKeyJwk ?? null,
+                      })
+                    }
+                    aria-label={`Verify encryption safety number with ${activeThread.senderName}`}
+                    title="End-to-end encryption & safety number"
+                    className="h-8 w-8 flex items-center justify-center rounded-lg text-teal-700 bg-teal-50 hover:bg-teal-100 transition-colors cursor-pointer"
+                  >
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => onTogglePinThread(activeThread.id)}
+                  aria-label={activeThread.pinned ? 'Unpin conversation' : 'Pin conversation'}
+                  title={activeThread.pinned ? 'Unpin' : 'Pin to top'}
+                  className={`h-8 w-8 flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                    activeThread.pinned
+                      ? 'text-teal-700 bg-teal-50'
+                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                  }`}
+                >
+                  {activeThread.pinned ? <PinOff className="h-4 w-4" aria-hidden="true" /> : <Pin className="h-4 w-4" aria-hidden="true" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onToggleMuteThread(activeThread.id)}
+                  aria-label={activeThread.muted ? 'Unmute notifications' : 'Mute notifications'}
+                  title={activeThread.muted ? 'Unmute' : 'Mute'}
+                  className={`hidden sm:flex h-8 w-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                    activeThread.muted
+                      ? 'text-amber-700 bg-amber-50'
+                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                  }`}
+                >
+                  {activeThread.muted ? <BellOff className="h-4 w-4" aria-hidden="true" /> : <Bell className="h-4 w-4" aria-hidden="true" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onToggleArchiveThread(activeThread.id)}
+                  aria-label={activeThread.archived ? 'Unarchive conversation' : 'Archive conversation'}
+                  title={activeThread.archived ? 'Unarchive' : 'Archive'}
+                  className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer"
+                >
+                  {activeThread.archived ? (
+                    <ArchiveRestore className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Archive className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+
+                <label htmlFor="move-category-select" className="sr-only">
+                  Move sender to category
+                </label>
+                <select
+                  id="move-category-select"
+                  value={activeThread.category}
+                  onChange={(e) => onMoveCategory(activeThread.id, e.target.value as MessageCategory)}
+                  className="hidden sm:block px-2 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer"
+                >
+                  {(Object.keys(CATEGORY_LABELS) as MessageCategory[]).map((cat) => (
+                    <option key={cat} value={cat}>
+                      Group: {CATEGORY_LABELS[cat]}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteThread(activeThread.id);
+                    setMobileShowDetail(false);
+                  }}
+                  aria-label={`Delete conversation with ${activeThread.senderName}`}
+                  className="h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Smart Contextual Banner (OTP / Bank / Spam) */}
+            {activeThread.category === 'otp' && latestActiveIncoming?.meta?.otpCode && (
+              <div className="bg-teal-50 border-b border-teal-200 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3">
+                  <KeyRound className="h-4 w-4 text-teal-800 shrink-0" aria-hidden="true" />
+                  <div className="text-sm text-teal-950">
+                    <span className="font-mono text-base font-bold tracking-wider tabular-nums mr-2">
+                      {latestActiveIncoming.meta.otpCode}
+                    </span>
+                    <span className="text-xs text-teal-800">
+                      {latestActiveIncoming.meta.otpExpiresInMinutes
+                        ? `Expires in ${latestActiveIncoming.meta.otpExpiresInMinutes} min`
+                        : 'One-time code detected'}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopyOtp(latestActiveIncoming.meta!.otpCode!)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {copiedCode === latestActiveIncoming.meta.otpCode ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      Copy code
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {activeThread.category === 'bank' && latestActiveIncoming?.meta?.amount && (
+              <div className="bg-white border-b border-slate-200 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3">
+                  <Landmark className="h-4 w-4 text-slate-600 shrink-0" aria-hidden="true" />
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
+                    <span className="font-mono font-bold text-slate-900 tabular-nums">
+                      {latestActiveIncoming.meta.transactionType === 'credit' ? '+' : '-'}
+                      {latestActiveIncoming.meta.amount}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      {latestActiveIncoming.meta.transactionType === 'credit' ? 'Credit deposit' : 'Card / account debit'}
+                      {latestActiveIncoming.meta.merchant ? ` · ${latestActiveIncoming.meta.merchant}` : ''}
+                      {latestActiveIncoming.meta.accountLast4 ? ` · •••• ${latestActiveIncoming.meta.accountLast4}` : ''}
+                    </span>
+                  </div>
+                </div>
+                <span className="text-xs text-slate-500">Parsed locally</span>
+              </div>
+            )}
+
+            {activeThread.category === 'spam' && (
+              <div className="bg-rose-50 border-b border-rose-200 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2.5 text-xs text-rose-900">
+                  <ShieldAlert className="h-4 w-4 text-rose-700 shrink-0" aria-hidden="true" />
+                  <span>
+                    Links and replies quarantined. {latestActiveIncoming?.meta?.reason ?? 'Suspected phishing message.'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onMoveCategory(activeThread.id, 'friends')}
+                  className="text-xs font-semibold text-rose-800 underline underline-offset-2 hover:text-rose-950 cursor-pointer whitespace-nowrap"
+                >
+                  Not spam
+                </button>
+              </div>
+            )}
+
+            {/* Smart Travel, Flight & Delivery Tracking Card */}
+            {activeTravelCard && (
+              <div className="bg-slate-50 border-b border-slate-200 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="h-9 w-9 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
+                    {activeTravelCard.kind === 'flight' ? (
+                      <Plane className="h-4 w-4" aria-hidden="true" />
+                    ) : activeTravelCard.kind === 'train' ? (
+                      <TrainFront className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Package className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-sm">
+                      {activeTravelCard.code && (
+                        <span className="font-mono font-bold text-slate-900 tabular-nums">
+                          {activeTravelCard.code}
+                        </span>
+                      )}
+                      {activeTravelCard.route && (
+                        <span className="font-semibold text-teal-800">{activeTravelCard.route}</span>
+                      )}
+                      {activeTravelCard.pnr && (
+                        <span className="text-xs font-mono text-slate-600 tabular-nums">
+                          PNR {activeTravelCard.pnr}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-slate-600">
+                      {activeTravelCard.carrier && <span>{activeTravelCard.carrier}</span>}
+                      {activeTravelCard.time && (
+                        <span className="font-mono tabular-nums">{activeTravelCard.time}</span>
+                      )}
+                      {activeTravelCard.gateOrPlatform && (
+                        <span className="font-medium text-slate-800">{activeTravelCard.gateOrPlatform}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {activeTravelCard.status && (
+                    <span className="px-2.5 py-1 rounded-md bg-white border border-slate-200 text-xs font-semibold text-teal-800 capitalize">
+                      {activeTravelCard.status}
+                    </span>
+                  )}
+                  {(activeTravelCard.pnr || activeTravelCard.code) && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopyOtp(activeTravelCard.pnr || activeTravelCard.code!)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      {copiedCode === (activeTravelCard.pnr || activeTravelCard.code) ? (
+                        <>
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                          {activeTravelCard.pnr ? 'Copy PNR' : 'Copy ID'}
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Local Catch-Up Summary Strip */}
+            {activeCatchUpSummary && (
+              <div className="bg-white border-b border-slate-200 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSummaryExpanded((prev) => !prev)}
+                  aria-expanded={summaryExpanded}
+                  className="w-full px-4 lg:px-6 py-2 flex items-center justify-between gap-2 text-xs text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5 font-medium truncate">
+                    <Sparkles className="h-3.5 w-3.5 text-teal-700 shrink-0" aria-hidden="true" />
+                    <span>Catch-up summary</span>
+                    <span className="text-slate-400 font-mono tabular-nums">
+                      · {activeCatchUpSummary.messageCount} messages
+                    </span>
+                  </span>
+                  {summaryExpanded ? (
+                    <ChevronUp className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+                {summaryExpanded && (
+                  <div className="px-4 lg:px-6 pb-3 pt-0.5 space-y-1.5 text-xs text-slate-600">
+                    <ul className="list-disc pl-4 space-y-1">
+                      {activeCatchUpSummary.highlights.map((item, idx) => (
+                        <li key={idx} className="leading-snug">{item}</li>
+                      ))}
+                    </ul>
+                    {activeCatchUpSummary.latestQuestion && (
+                      <div className="rounded-md bg-teal-50 border border-teal-200 px-2.5 py-1.5 text-teal-900">
+                        <span className="font-semibold">Latest question: </span>
+                        {activeCatchUpSummary.latestQuestion}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Message History */}
+            <div className="flex-1 overflow-y-auto slim-scroll px-4 lg:px-6 py-5 space-y-4">
+              {activeThread.messages.map((msg) => {
+                const isOut = msg.direction === 'outgoing';
+                const suspiciousLinks = !isOut ? detectSuspiciousLinks(msg.text) : [];
+                const pickerOpen = reactPickerMsgId === msg.id;
+
+                return (
+                  <div
+                    key={msg.id}
+                    className={`group flex flex-col ${isOut ? 'items-end' : 'items-start'}`}
+                  >
+                    <div
+                      className={`flex items-end gap-1.5 max-w-full ${
+                        isOut ? 'flex-row-reverse' : 'flex-row'
+                      }`}
+                    >
+                      <div
+                        className={`max-w-[82%] sm:max-w-[520px] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                          isOut
+                            ? msg.channel === 'chat'
+                              ? 'bg-teal-700 text-white rounded-br-sm'
+                              : 'bg-slate-800 text-white rounded-br-sm'
+                            : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm'
+                        }`}
+                      >
+                        {msg.replyTo && (
+                          <div
+                            className={`mb-2 px-2.5 py-1.5 rounded-lg border-l-2 text-xs ${
+                              isOut
+                                ? 'bg-black/15 border-white/60 text-white/90'
+                                : 'bg-slate-50 border-teal-700 text-slate-600'
+                            }`}
+                          >
+                            <div className="font-semibold text-[11px]">{msg.replyTo.senderName}</div>
+                            <div className="truncate">{msg.replyTo.text}</div>
+                          </div>
+                        )}
+
+                        {msg.attachment?.type === 'image' && (
+                          <button
+                            type="button"
+                            onClick={() => setLightboxImage(msg.attachment!)}
+                            className="block mb-2 rounded-xl overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                            aria-label="Open attached photo"
+                          >
+                            <img
+                              src={msg.attachment.url}
+                              alt={msg.attachment.name || 'Attached photo'}
+                              className="max-h-60 w-auto object-cover rounded-xl"
+                            />
+                          </button>
+                        )}
+
+                        {msg.attachment?.type === 'audio' && (
+                          <div className="mb-1.5 min-w-[210px] space-y-1">
+                            <audio
+                              controls
+                              src={msg.attachment.url}
+                              className="w-full h-9"
+                              aria-label="Voice note playback"
+                            />
+                            {msg.attachment.durationSec !== undefined && (
+                              <div
+                                className={`text-[11px] font-mono tabular-nums ${
+                                  isOut ? 'text-white/75' : 'text-slate-500'
+                                }`}
+                              >
+                                Voice note · {formatVoiceDuration(msg.attachment.durationSec)}
+                              </div>
+                            )}
+                            {msg.attachment.transcript && (
+                              <p
+                                className={`mt-1 text-xs leading-snug italic border-l-2 pl-2 ${
+                                  isOut
+                                    ? 'border-white/50 text-white/90'
+                                    : 'border-teal-600 text-slate-600'
+                                }`}
+                              >
+                                “{msg.attachment.transcript}”
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {msg.text && <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
+
+                        {suspiciousLinks.length > 0 && (
+                          <div className="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-xs text-amber-900 flex items-start gap-1.5">
+                            <ShieldAlert className="h-3.5 w-3.5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                            <span>
+                              Suspicious link detected ({suspiciousLinks[0]}). Avoid entering passwords or banking info.
+                            </span>
+                          </div>
+                        )}
+
+                        <div
+                          className={`flex items-center justify-end gap-1.5 mt-1 text-[11px] font-mono tabular-nums ${
+                            isOut ? 'text-white/75' : 'text-slate-400'
+                          }`}
+                        >
+                          {msg.starred && (
+                            <Star
+                              className={`h-3 w-3 ${isOut ? 'text-amber-300 fill-amber-300' : 'text-amber-500 fill-amber-500'}`}
+                              aria-label="Starred"
+                            />
+                          )}
+                          {msg.e2ee && (
+                            <Lock
+                              className={`h-3 w-3 ${isOut ? 'text-teal-200' : 'text-teal-700'}`}
+                              aria-label="End-to-end encrypted"
+                            />
+                          )}
+                          <span>{msg.channel === 'chat' ? 'Chat' : 'SMS'}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{formatMessageTime(msg.timestamp)}</span>
+                          {isOut &&
+                            (msg.status === 'read' ? (
+                              <CheckCheck className="h-3.5 w-3.5 text-teal-200" aria-label="Read" />
+                            ) : msg.status === 'delivered' ? (
+                              <CheckCheck className="h-3.5 w-3.5" aria-label="Delivered" />
+                            ) : (
+                              <Check className="h-3.5 w-3.5" aria-label="Sent" />
+                            ))}
+                        </div>
+                      </div>
+
+                      {/* Subtle per-message quick actions */}
+                      <div
+                        className={`flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity ${
+                          pickerOpen ? 'opacity-100' : ''
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setReactPickerMsgId(pickerOpen ? null : msg.id)}
+                          aria-label="Add reaction"
+                          title="React"
+                          className="h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
+                        >
+                          <SmilePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startReplyTo(msg)}
+                          aria-label="Reply to message"
+                          title="Reply"
+                          className="h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
+                        >
+                          <Reply className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onToggleStarMessage(activeThread.id, msg.id)}
+                          aria-label={msg.starred ? 'Unstar message' : 'Star message'}
+                          title={msg.starred ? 'Unstar' : 'Star'}
+                          className={`h-7 w-7 flex items-center justify-center rounded-md cursor-pointer ${
+                            msg.starred
+                              ? 'text-amber-500 hover:bg-amber-50'
+                              : 'text-slate-400 hover:text-slate-700 hover:bg-slate-200/70'
+                          }`}
+                        >
+                          <Star className={`h-3.5 w-3.5 ${msg.starred ? 'fill-amber-500' : ''}`} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Reaction picker bar */}
+                    {pickerOpen && (
+                      <div
+                        role="group"
+                        aria-label="Quick reactions"
+                        className="mt-1 inline-flex items-center gap-0.5 bg-white border border-slate-200 rounded-full px-1.5 py-1 shadow-sm"
+                      >
+                        {QUICK_REACTION_EMOJIS.map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            onClick={() => {
+                              onToggleReaction(activeThread.id, msg.id, emoji);
+                              setReactPickerMsgId(null);
+                            }}
+                            aria-label={`React ${emoji}`}
+                            className="h-7 w-7 rounded-full hover:bg-slate-100 text-sm flex items-center justify-center cursor-pointer"
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Reactions summary row */}
+                    {msg.reactions && msg.reactions.length > 0 && (
+                      <div className={`flex flex-wrap items-center gap-1 mt-1 ${isOut ? 'justify-end' : 'justify-start'}`}>
+                        {msg.reactions.map((r) => {
+                          const mine = r.by.includes(currentActorId);
+                          return (
+                            <button
+                              key={r.emoji}
+                              type="button"
+                              onClick={() => onToggleReaction(activeThread.id, msg.id, r.emoji)}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors cursor-pointer ${
+                                mine
+                                  ? 'bg-teal-50 border-teal-300 text-teal-900 font-semibold'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              <span>{r.emoji}</span>
+                              <span className="font-mono text-[11px] tabular-nums">{r.by.length}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {isActivePeerTyping && (
+                <div className="flex justify-start">
+                  <div className="rounded-2xl rounded-bl-sm bg-white border border-slate-200 px-3.5 py-2 text-xs text-slate-500">
+                    {activeThread.senderName} is typing...
+                  </div>
+                </div>
+              )}
+
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Scheduled Messages Strip */}
+            {activeScheduled.length > 0 && (
+              <div className="bg-amber-50 border-t border-amber-200 px-4 lg:px-6 py-2 space-y-1.5 shrink-0">
+                {activeScheduled.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between gap-2 text-xs text-amber-950">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Clock className="h-3.5 w-3.5 text-amber-700 shrink-0" aria-hidden="true" />
+                      <span className="truncate font-medium">“{item.text}”</span>
+                      <span className="text-amber-800 whitespace-nowrap font-mono tabular-nums">
+                        {formatMessageTime(item.sendAt)} · {item.channel.toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onSendScheduledNow(item.id)}
+                        className="font-semibold text-teal-800 hover:underline cursor-pointer"
+                      >
+                        Send now
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onCancelScheduled(item.id)}
+                        aria-label="Cancel scheduled message"
+                        className="text-rose-700 hover:underline cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Reply Composer */}
+            <form onSubmit={handleSend} className="bg-white border-t border-slate-200 p-3 lg:px-6 lg:py-3.5 shrink-0 relative">
+              {replyingTo && (
+                <div className="mb-2 flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-50 border-l-2 border-teal-700 text-xs">
+                  <div className="min-w-0">
+                    <span className="font-semibold text-teal-800">Replying to {replyingTo.senderName}: </span>
+                    <span className="text-slate-600 truncate">{replyingTo.text}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplyingTo(null)}
+                    aria-label="Cancel reply"
+                    className="h-5 w-5 flex items-center justify-center rounded text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              {pendingAttachment?.type === 'image' && (
+                <div className="mb-2 flex items-center gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-200 w-fit">
+                  <img
+                    src={pendingAttachment.url}
+                    alt="Attachment preview"
+                    className="h-12 w-12 rounded-md object-cover"
+                  />
+                  <span className="text-xs text-slate-700 max-w-[160px] truncate">
+                    {pendingAttachment.name || 'Photo ready to send'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPendingAttachment(null)}
+                    aria-label="Remove attachment"
+                    className="h-6 w-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              {voiceRecorder.error && (
+                <div className="mb-2 flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                  <span>{voiceRecorder.error}</span>
+                  <button
+                    type="button"
+                    onClick={voiceRecorder.clearError}
+                    aria-label="Dismiss error"
+                    className="text-rose-700 font-semibold cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-1 text-xs">
+                  <span className="text-slate-500 mr-1">Send via</span>
+                  <button
+                    type="button"
+                    onClick={() => setReplyChannel('chat')}
+                    aria-pressed={replyChannel === 'chat'}
+                    className={`px-2 py-0.5 rounded-md font-medium transition-colors cursor-pointer ${
+                      replyChannel === 'chat' ? 'bg-teal-50 text-teal-800' : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    Chat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReplyChannel('sms')}
+                    aria-pressed={replyChannel === 'sms'}
+                    className={`px-2 py-0.5 rounded-md font-medium transition-colors cursor-pointer ${
+                      replyChannel === 'sms' ? 'bg-slate-200 text-slate-900' : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    SMS
+                  </button>
+                </div>
+                <span className="text-[11px] text-slate-400 truncate">
+                  {replyChannel === 'chat'
+                    ? isActivePeerOnline
+                      ? isActivePeerE2ee
+                        ? `E2EE live delivery${privacySettings.incognitoRead ? ' · incognito read on' : ''}`
+                        : `Live internet delivery${privacySettings.incognitoRead ? ' · incognito read on' : ' · typing & read receipts on'}`
+                      : 'Internet chat (peer offline — saved locally)'
+                    : 'Carrier SMS (Android default SMS bridge)'}
+                </span>
+              </div>
+
+              {/* Schedule popover */}
+              {showScheduleMenu && (
+                <div
+                  role="dialog"
+                  aria-label="Schedule message"
+                  className="mb-2 flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-slate-50 border border-slate-200"
+                >
+                  <span className="text-xs font-medium text-slate-600 mr-1">Send later:</span>
+                  {SCHEDULE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => handleSchedulePreset(preset.id)}
+                      className="px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:bg-teal-50 hover:border-teal-300 text-xs font-medium text-slate-800 cursor-pointer"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setShowScheduleMenu(false)}
+                    aria-label="Close schedule options"
+                    className="ml-auto text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePickImage}
+                  className="hidden"
+                />
+
+                {voiceRecorder.isRecording ? (
+                  <div className="flex-1 flex flex-col gap-1 px-3.5 py-2 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-900 min-w-0">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-medium flex items-center gap-2">
+                        <Mic className="h-4 w-4 text-rose-600 shrink-0" aria-hidden="true" />
+                        <span>
+                          Recording voice note ·{' '}
+                          <span className="font-mono tabular-nums">{formatVoiceDuration(voiceRecorder.elapsedSec)}</span>
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={voiceRecorder.cancelRecording}
+                        className="text-xs font-semibold text-rose-700 hover:underline cursor-pointer shrink-0"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                    {voiceRecorder.liveTranscript && (
+                      <p className="text-xs text-rose-800/90 italic truncate">
+                        “{voiceRecorder.liveTranscript}”
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      aria-label="Attach photo"
+                      title="Attach photo"
+                      className="h-10 w-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-teal-800 transition-colors cursor-pointer shrink-0"
+                    >
+                      <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <input
+                      type="text"
+                      value={replyText}
+                      onChange={(e) => handleDraftChange(e.target.value)}
+                      placeholder={`Message ${activeThread.senderName}...`}
+                      aria-label={`Reply to ${activeThread.senderName}`}
+                      className="flex-1 min-w-0 px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700 focus:border-teal-700"
+                    />
+                    <button
+                      type="button"
+                      disabled={!replyText.trim()}
+                      onClick={() => setShowScheduleMenu((prev) => !prev)}
+                      aria-label="Schedule message"
+                      title="Send later"
+                      className="h-10 w-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-teal-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
+                    >
+                      <Clock className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+
+                {!replyText.trim() && !pendingAttachment ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleVoiceNote()}
+                    aria-label={voiceRecorder.isRecording ? 'Stop and send voice note' : 'Record voice note'}
+                    title={voiceRecorder.isRecording ? 'Stop and send voice note' : 'Record voice note'}
+                    className={`inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-lg text-white text-sm font-semibold transition-colors cursor-pointer shrink-0 ${
+                      voiceRecorder.isRecording ? 'bg-rose-600 hover:bg-rose-700' : 'bg-teal-700 hover:bg-teal-800'
+                    }`}
+                  >
+                    {voiceRecorder.isRecording ? (
+                      <>
+                        <Square className="h-3.5 w-3.5 fill-white" aria-hidden="true" />
+                        <span className="hidden sm:inline">Send</span>
+                      </>
+                    ) : (
+                      <Mic className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition-colors cursor-pointer shrink-0"
+                  >
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">Send</span>
+                  </button>
+                )}
+              </div>
+            </form>
+          </>
+        )}
+      </main>
+
+      {/* Lightbox Preview */}
+      {lightboxImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Image preview"
+          onClick={() => setLightboxImage(null)}
+          className="fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxImage(null)}
+            aria-label="Close preview"
+            className="absolute top-4 right-4 h-10 w-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <img
+            src={lightboxImage.url}
+            alt={lightboxImage.name || 'Full size preview'}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] max-w-[92vw] rounded-xl object-contain"
+          />
+        </div>
+      )}
+    </div>
+  );
+}

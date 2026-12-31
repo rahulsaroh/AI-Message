@@ -1,0 +1,217 @@
+import type { ClassificationMeta, ClassificationRule, MessageCategory } from '../types';
+
+export interface ClassifyInput {
+  senderName: string;
+  senderHandle: string;
+  text: string;
+  relationship?: 'family' | 'friend';
+  customRules?: ClassificationRule[];
+}
+
+export interface ClassifyResult {
+  category: MessageCategory;
+  meta: ClassificationMeta;
+}
+
+export const CATEGORY_LABELS: Record<MessageCategory, string> = {
+  otp: 'OTP',
+  family: 'Family',
+  friends: 'Friends',
+  bank: 'Banks',
+  promo: 'Promo',
+  spam: 'Spam',
+};
+
+export const CATEGORY_DESCRIPTIONS: Record<MessageCategory, string> = {
+  otp: 'One-time login codes and verification pins',
+  family: 'Direct messages and group chats with family',
+  friends: 'Personal SMS and encrypted chats with friends',
+  bank: 'Card charges, UPI transfers, deposits, and balances',
+  promo: 'Offers, coupons, and retail shipping updates',
+  spam: 'Suspected phishing links, scams, and cold blasts',
+};
+
+const SPAM_PATTERNS: Array<{ regex: RegExp; label: string }> = [
+  { regex: /\b(won|winner|lottery|prize|jackpot|claim your reward|cash bonus)\b/i, label: 'Prize or lottery claim' },
+  { regex: /\b(kyc\s*(expired|suspended|blocked|update immediately)|account will be (blocked|suspended)|verify now to avoid)\b/i, label: 'Urgent account threat' },
+  { regex: /\b(click here to claim|urgent action required|limited time gift|free iphone|earn \$?\d+\s*\/?\s*(day|hour))\b/i, label: 'High-pressure lure' },
+  { regex: /\b(bit\.ly|tinyurl\.com|rb\.gy|cutt\.ly|shorturl\.at)\/\S+/i, label: 'Shortened link' },
+  { regex: /\b(pre-?approved loan|instant loan|crypto doubling|guaranteed return)\b/i, label: 'Unsolicited financial offer' },
+];
+
+const OTP_KEYWORD_REGEX = /\b(otp|one[- ]time\s*(password|passcode|code|pin)|verification\s*code|security\s*code|login\s*code|auth(entication)?\s*code|use\s+code|is\s+your\s+code|don'?t\s+share\s+this\s+code|do\s+not\s+share)\b/i;
+const OTP_CODE_REGEX = /(?:\b(?:code|otp|pin|password|passcode)[:\s-]*(\d{4,8})\b|\b(\d{4,8})\b(?=\s+(?:is your|expires|to verify|for login)))/i;
+const FALLBACK_OTP_DIGITS = /\b(\d{4,8})\b/;
+const OTP_EXPIRY_REGEX = /\b(?:valid\s+for|expires?\s+in)\s+(\d{1,2})\s*(?:min|mins|minutes?)\b/i;
+
+const BANK_KEYWORD_REGEX = /\b(debited|credited|withdrawn|deposited|transaction|upi|imps|neft|rtgs|spent on card|purchase at|avl\.?\s*bal|available balance|a\/c|acct|account\s+(?:ending|xx|\*+)|stmt|statement|emi\s+due|payment\s+received|wire transfer|direct deposit)\b/i;
+const BANK_AMOUNT_REGEX = /(?:(?:USD|INR|EUR|GBP|Rs\.?|₹|\$|€|£)\s*([0-9][0-9,]*(?:\.\d{1,2})?))/i;
+const BANK_ACCOUNT_REGEX = /(?:xx|x{2,}|\*{2,}|ending\s+(?:in\s+)?|a\/c\s+)(\d{3,4})\b/i;
+const BANK_MERCHANT_REGEX = /\b(?:at|to|from)\s+([A-Z][A-Za-z0-9 &.'-]{2,32}?)(?=\s+(?:on|via|ref|using|for)\b|[.,]|$)/;
+
+const PROMO_REGEX = /\b(sale|discount|%\s*off|flat\s+\d+%|coupon|promo\s*code|limited\s+offer|deal\s+of\s+the\s+day|flash\s+sale|free\s+shipping|order\s+shipped|out\s+for\s+delivery|delivered today|unsubscribe|reply\s+stop)\b/i;
+
+const FAMILY_NAMES_REGEX = /\b(mom|mum|mother|dad|father|sister|brother|bro|sis|aunt|uncle|grandma|grandpa|home group|family)\b/i;
+
+export function extractOtpCode(text: string): string | undefined {
+  const structured = text.match(OTP_CODE_REGEX);
+  if (structured) {
+    return structured[1] || structured[2];
+  }
+  if (OTP_KEYWORD_REGEX.test(text)) {
+    const fallback = text.match(FALLBACK_OTP_DIGITS);
+    return fallback ? fallback[1] : undefined;
+  }
+  return undefined;
+}
+
+export function extractBankDetails(text: string): Pick<ClassificationMeta, 'transactionType' | 'amount' | 'accountLast4' | 'merchant'> {
+  const lower = text.toLowerCase();
+  const isCredit = /\b(credited|deposited|refund|received|cashback|salary|direct deposit)\b/.test(lower) && !/\b(debited|withdrawn|spent|charged)\b/.test(lower);
+  const transactionType: 'debit' | 'credit' = isCredit ? 'credit' : 'debit';
+
+  const amountMatch = text.match(BANK_AMOUNT_REGEX);
+  let amount: string | undefined;
+  if (amountMatch) {
+    const rawPrefix = amountMatch[0].slice(0, amountMatch[0].length - amountMatch[1].length).trim();
+    const needsSpace = /[A-Za-z.]$/.test(rawPrefix);
+    amount = needsSpace ? `${rawPrefix} ${amountMatch[1]}` : `${rawPrefix}${amountMatch[1]}`;
+  }
+
+  const accountMatch = text.match(BANK_ACCOUNT_REGEX);
+  const accountLast4 = accountMatch ? accountMatch[1] : undefined;
+
+  const merchantMatch = text.match(BANK_MERCHANT_REGEX);
+  const merchant = merchantMatch ? merchantMatch[1].trim() : undefined;
+
+  return { transactionType, amount, accountLast4, merchant };
+}
+
+export function classifyMessage(input: ClassifyInput): ClassifyResult {
+  const { senderName, senderHandle, text, relationship, customRules = [] } = input;
+  const normalizedSender = `${senderName} ${senderHandle}`.toLowerCase();
+  const normalizedText = text.toLowerCase();
+
+  // 1. Custom sender override rules always win (e.g. user moved a thread manually)
+  for (const rule of customRules) {
+    if (!rule.enabled || rule.matchType !== 'sender') continue;
+    const pattern = rule.pattern.trim().toLowerCase();
+    if (!pattern) continue;
+    if (normalizedSender.includes(pattern)) {
+      const bankMeta = rule.targetCategory === 'bank' ? extractBankDetails(text) : {};
+      const otpCode = rule.targetCategory === 'otp' ? extractOtpCode(text) : undefined;
+      return {
+        category: rule.targetCategory,
+        meta: {
+          ...bankMeta,
+          ...(otpCode ? { otpCode } : {}),
+          matchedRuleId: rule.id,
+          reason: `Matched sender rule "${rule.pattern}"`,
+          confidence: 'high',
+        },
+      };
+    }
+  }
+
+  // 2. Custom keyword rules
+  for (const rule of customRules) {
+    if (!rule.enabled || rule.matchType !== 'keyword') continue;
+    const pattern = rule.pattern.trim().toLowerCase();
+    if (!pattern) continue;
+    if (normalizedText.includes(pattern)) {
+      const bankMeta = rule.targetCategory === 'bank' ? extractBankDetails(text) : {};
+      const otpCode = rule.targetCategory === 'otp' ? extractOtpCode(text) : undefined;
+      return {
+        category: rule.targetCategory,
+        meta: {
+          ...bankMeta,
+          ...(otpCode ? { otpCode } : {}),
+          matchedRuleId: rule.id,
+          reason: `Matched keyword rule "${rule.pattern}"`,
+          confidence: 'high',
+        },
+      };
+    }
+  }
+
+  // 3. Spam / Phishing signals
+  const spamSignals: string[] = [];
+  for (const check of SPAM_PATTERNS) {
+    if (check.regex.test(text)) {
+      spamSignals.push(check.label);
+    }
+  }
+  if (spamSignals.length >= 2 || (spamSignals.length === 1 && /bit\.ly|tinyurl|lottery|jackpot|kyc\s*(expired|suspended)/i.test(text))) {
+    return {
+      category: 'spam',
+      meta: {
+        spamSignals,
+        reason: `Flagged: ${spamSignals.slice(0, 2).join(', ')}`,
+        confidence: spamSignals.length >= 2 ? 'high' : 'medium',
+      },
+    };
+  }
+
+  // 4. OTP / Verification codes
+  if (OTP_KEYWORD_REGEX.test(text)) {
+    const otpCode = extractOtpCode(text);
+    if (otpCode) {
+      const expiryMatch = text.match(OTP_EXPIRY_REGEX);
+      return {
+        category: 'otp',
+        meta: {
+          otpCode,
+          otpExpiresInMinutes: expiryMatch ? Number(expiryMatch[1]) : undefined,
+          reason: `Detected verification code ${otpCode}`,
+          confidence: 'high',
+        },
+      };
+    }
+  }
+
+  // 5. Bank transactions & statements
+  if (BANK_KEYWORD_REGEX.test(text)) {
+    const bankDetails = extractBankDetails(text);
+    return {
+      category: 'bank',
+      meta: {
+        ...bankDetails,
+        reason: bankDetails.amount
+          ? `${bankDetails.transactionType === 'credit' ? 'Credit' : 'Debit'} alert (${bankDetails.amount})`
+          : 'Matched banking transaction pattern',
+        confidence: bankDetails.amount ? 'high' : 'medium',
+      },
+    };
+  }
+
+  // 6. Family contacts
+  if (relationship === 'family' || FAMILY_NAMES_REGEX.test(senderName)) {
+    return {
+      category: 'family',
+      meta: {
+        reason: relationship === 'family' ? 'Saved family contact' : 'Matched family contact label',
+        confidence: 'high',
+      },
+    };
+  }
+
+  // 7. Promotions & delivery updates
+  if (PROMO_REGEX.test(text)) {
+    return {
+      category: 'promo',
+      meta: {
+        reason: 'Matched offer or delivery keywords',
+        confidence: 'medium',
+      },
+    };
+  }
+
+  // 8. Friends / personal conversations fallback
+  return {
+    category: 'friends',
+    meta: {
+      reason: relationship === 'friend' ? 'Saved friend contact' : 'Personal conversation',
+      confidence: relationship === 'friend' ? 'high' : 'medium',
+    },
+  };
+}

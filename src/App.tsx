@@ -1,0 +1,1323 @@
+import { useEffect, useRef, useState } from 'react';
+import { TopBar } from './components/TopBar';
+import { InboxView } from './components/InboxView';
+import type { CategoryFilter } from './components/InboxView';
+import { CallsView } from './components/CallsView';
+import { CallModal } from './components/CallModal';
+import { RoadmapView } from './components/RoadmapView';
+import { RulesView } from './components/RulesView';
+import { PlatformsView } from './components/PlatformsView';
+import { InstallModal } from './components/InstallModal';
+import { SimulateMessageModal } from './components/SimulateMessageModal';
+import { NewMessageModal } from './components/NewMessageModal';
+import { AccountModal } from './components/AccountModal';
+import { IncomingCallModal } from './components/IncomingCallModal';
+import { PrivacyLockModal } from './components/PrivacyLockModal';
+import { SafetyNumberModal } from './components/SafetyNumberModal';
+import { usePWAInstall } from './hooks/usePWAInstall';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { useCallPresence } from './hooks/useCallPresence';
+import type { IncomingLiveChatMessage } from './hooks/useCallPresence';
+import { INITIAL_CUSTOM_RULES, buildSeedThreads } from './data/seedData';
+import { ROADMAP_PHASES } from './data/roadmapData';
+import { CATEGORY_LABELS, classifyMessage } from './utils/classifier';
+import { evaluateCallerRisk } from './utils/callerId';
+import { showBackgroundNotification } from './utils/notifications';
+import { reclassifyThreads } from './utils/threadHelpers';
+import {
+  getDueScheduledMessages,
+  pruneExpiredOtps,
+  toggleReaction,
+} from './utils/messagingHelpers';
+import { buildCallRoomId, formatCallDuration, parseCallDeepLink } from './utils/callHelpers';
+import {
+  buildCallRoomFromPhone,
+  formatPhoneDisplay,
+  isValidPhoneNumber,
+  normalizePhoneNumber,
+} from './utils/phoneHelpers';
+import {
+  getSmsPermissionStatus,
+  isNativeAndroid,
+  listenForIncomingSms,
+  readNativeSmsInbox,
+  requestDefaultSmsRole,
+  requestSmsPermissions,
+  sendNativeSms,
+} from './native/smsBridge';
+import { isDuplicateIncomingSms, mapNativeSmsToThreads, normalizeHandleKey } from './native/smsMapper';
+import type { NativeSmsRecord } from './native/smsMapper';
+import type {
+  AppView,
+  BlockedNumberEntry,
+  CallLogEntry,
+  CallMode,
+  CallSessionTarget,
+  ClassificationRule,
+  MessageAttachment,
+  MessageCategory,
+  MessageChannel,
+  MessageReplyRef,
+  MessageThread,
+  PrivacySettings,
+  RoadmapStatus,
+  ScheduledMessage,
+  UserProfile,
+} from './types';
+
+const STORAGE_KEYS = {
+  threads: 'postline_threads_v1',
+  rules: 'postline_rules_v1',
+  roadmap: 'postline_roadmap_v1',
+  calls: 'postline_calls_v1',
+  profile: 'postline_profile_v1',
+  scheduled: 'postline_scheduled_v1',
+  blocked: 'postline_blocked_v1',
+  privacy: 'postline_privacy_v1',
+};
+
+const DEFAULT_PRIVACY: PrivacySettings = {
+  incognitoRead: false,
+  autoBlockSpammers: true,
+  lockedCategories: [],
+};
+
+function loadFromStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function buildDefaultRoadmapStatuses(): Record<string, RoadmapStatus> {
+  const map: Record<string, RoadmapStatus> = {};
+  for (const phase of ROADMAP_PHASES) {
+    for (const m of phase.milestones) {
+      map[m.id] = m.defaultStatus;
+    }
+  }
+  return map;
+}
+
+export default function App() {
+  const [activeView, setActiveView] = useState<AppView>('inbox');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [rules, setRules] = useState<ClassificationRule[]>(() =>
+    loadFromStorage<ClassificationRule[]>(STORAGE_KEYS.rules, INITIAL_CUSTOM_RULES)
+  );
+  const [threads, setThreads] = useState<MessageThread[]>(() => {
+    const stored = loadFromStorage<MessageThread[] | null>(STORAGE_KEYS.threads, null);
+    if (stored && stored.length > 0) return stored;
+    return buildSeedThreads(INITIAL_CUSTOM_RULES);
+  });
+  const [selectedThreadId, setSelectedThreadId] = useState<string | null>(() => {
+    const stored = loadFromStorage<MessageThread[] | null>(STORAGE_KEYS.threads, null);
+    return stored && stored.length > 0 ? stored[0].id : 't-mom';
+  });
+  const [milestoneStatuses, setMilestoneStatuses] = useState<Record<string, RoadmapStatus>>(() =>
+    loadFromStorage<Record<string, RoadmapStatus>>(STORAGE_KEYS.roadmap, buildDefaultRoadmapStatuses())
+  );
+  const [callHistory, setCallHistory] = useState<CallLogEntry[]>(() =>
+    loadFromStorage<CallLogEntry[]>(STORAGE_KEYS.calls, [])
+  );
+  const [scheduledMessages, setScheduledMessages] = useState<ScheduledMessage[]>(() =>
+    loadFromStorage<ScheduledMessage[]>(STORAGE_KEYS.scheduled, [])
+  );
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(() =>
+    loadFromStorage<UserProfile | null>(STORAGE_KEYS.profile, null)
+  );
+  const [activeCall, setActiveCall] = useState<CallSessionTarget | null>(() => {
+    const link = parseCallDeepLink(window.location.search);
+    if (!link) return null;
+    return {
+      roomId: link.roomId,
+      peerName: `Room ${link.roomId}`,
+      mode: link.mode,
+    };
+  });
+  const callDirectionRef = useRef<'outgoing' | 'joined'>(
+    parseCallDeepLink(window.location.search) ? 'joined' : 'outgoing'
+  );
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const [showSimulator, setShowSimulator] = useState(false);
+  const [showNewMessage, setShowNewMessage] = useState(false);
+  const [showAccountModal, setShowAccountModal] = useState(false);
+  const [blockedNumbers, setBlockedNumbers] = useState<BlockedNumberEntry[]>(() =>
+    loadFromStorage<BlockedNumberEntry[]>(STORAGE_KEYS.blocked, [])
+  );
+  const [privacySettings, setPrivacySettings] = useState<PrivacySettings>(() => ({
+    ...DEFAULT_PRIVACY,
+    ...loadFromStorage<Partial<PrivacySettings>>(STORAGE_KEYS.privacy, DEFAULT_PRIVACY),
+  }));
+  const [unlockedCategories, setUnlockedCategories] = useState<MessageCategory[]>([]);
+  const [privacyModalMode, setPrivacyModalMode] = useState<'manage' | 'unlock' | null>(null);
+  const [pendingUnlockCategory, setPendingUnlockCategory] = useState<MessageCategory | null>(null);
+  const [safetyNumberTarget, setSafetyNumberTarget] = useState<{
+    name: string;
+    phone: string;
+    peerPublicKeyJwk: JsonWebKey | null;
+  } | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [nativeAndroid] = useState<boolean>(() => isNativeAndroid());
+  const [smsSyncing, setSmsSyncing] = useState(false);
+  const [smsPermissionGranted, setSmsPermissionGranted] = useState(false);
+  const [isDefaultSms, setIsDefaultSms] = useState(false);
+  const rulesRef = useRef(rules);
+  const privacyRef = useRef(privacySettings);
+  const blockedRef = useRef(blockedNumbers);
+
+  useEffect(() => {
+    privacyRef.current = privacySettings;
+  }, [privacySettings]);
+
+  useEffect(() => {
+    blockedRef.current = blockedNumbers;
+  }, [blockedNumbers]);
+
+  useEffect(() => {
+    rulesRef.current = rules;
+  }, [rules]);
+
+  useEffect(() => {
+    try {
+      if (userProfile) {
+        window.localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(userProfile));
+      } else {
+        window.localStorage.removeItem(STORAGE_KEYS.profile);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [userProfile]);
+
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const isOnline = useOnlineStatus();
+
+  const selectedThreadIdRef = useRef<string | null>(selectedThreadId);
+  const activeViewRef = useRef<AppView>(activeView);
+  const threadsRef = useRef<MessageThread[]>(threads);
+
+  useEffect(() => {
+    selectedThreadIdRef.current = selectedThreadId;
+    activeViewRef.current = activeView;
+    threadsRef.current = threads;
+  }, [selectedThreadId, activeView, threads]);
+
+  const currentActorId = userProfile ? `me-${userProfile.phone.replace(/\D/g, '')}` : 'me';
+
+  const presence = useCallPresence({
+    profile: userProfile,
+    onCallDeclined: ({ byName }) => {
+      setToastMessage(`${byName} declined the call`);
+      window.setTimeout(() => {
+        setToastMessage((prev) => (prev === `${byName} declined the call` ? null : prev));
+      }, 3200);
+    },
+    onIncomingChat: (incoming: IncomingLiveChatMessage) => {
+      const senderKey = normalizeHandleKey(incoming.fromPhone);
+      const cls = classifyMessage({
+        senderName: incoming.fromName,
+        senderHandle: incoming.fromPhone,
+        text: incoming.text,
+        customRules: rulesRef.current,
+      });
+      const newMsg = {
+        id: incoming.id,
+        text: incoming.text,
+        timestamp: incoming.timestamp,
+        direction: 'incoming' as const,
+        channel: 'chat' as const,
+        e2ee: incoming.e2ee,
+        meta: incoming.text ? cls.meta : undefined,
+        replyTo: incoming.replyTo,
+        attachment: incoming.attachment,
+      };
+
+      const existing = threadsRef.current.find((t) => normalizeHandleKey(t.senderHandle) === senderKey);
+      const isCurrentlyOpen =
+        activeViewRef.current === 'inbox' && existing && selectedThreadIdRef.current === existing.id;
+
+      setThreads((prev) => {
+        const idx = prev.findIndex((t) => normalizeHandleKey(t.senderHandle) === senderKey);
+        if (idx >= 0) {
+          return prev.map((t, i) => {
+            if (i !== idx) return t;
+            if (t.messages.some((m) => m.id === incoming.id)) return t;
+            return {
+              ...t,
+              senderName: t.senderName || incoming.fromName,
+              channel: 'chat',
+              archived: false,
+              unreadCount: isCurrentlyOpen ? 0 : t.unreadCount + 1,
+              messages: [...t.messages, newMsg],
+            };
+          });
+        }
+        const created: MessageThread = {
+          id: `t-live-${Date.now()}`,
+          senderName: incoming.fromName,
+          senderHandle: incoming.fromPhone,
+          channel: 'chat',
+          category: incoming.text ? cls.category : 'friends',
+          classificationReason: 'Live Postline internet chat',
+          unreadCount: 1,
+          messages: [newMsg],
+        };
+        return [created, ...prev];
+      });
+
+      if (isCurrentlyOpen) {
+        if (!privacyRef.current.incognitoRead) {
+          presence.sendChatRead(incoming.fromPhone, incoming.timestamp);
+        }
+      } else {
+        setToastMessage(`New chat from ${incoming.fromName}`);
+        window.setTimeout(() => {
+          setToastMessage((prev) => (prev === `New chat from ${incoming.fromName}` ? null : prev));
+        }, 2800);
+      }
+      if (typeof document !== 'undefined' && document.hidden) {
+        showBackgroundNotification(
+          incoming.fromName,
+          incoming.text || (incoming.attachment?.type === 'audio' ? 'Voice note' : 'Photo'),
+          `chat-${senderKey}`
+        );
+      }
+    },
+    onChatSent: ({ messageId, status }) => {
+      setThreads((prev) =>
+        prev.map((t) => ({
+          ...t,
+          messages: t.messages.map((m) => (m.id === messageId ? { ...m, status } : m)),
+        }))
+      );
+    },
+    onChatReact: ({ fromPhoneDigits, messageId, emoji }) => {
+      setThreads((prev) =>
+        prev.map((t) => {
+          if (normalizeHandleKey(t.senderHandle) !== normalizeHandleKey(fromPhoneDigits)) return t;
+          return {
+            ...t,
+            messages: t.messages.map((m) =>
+              m.id === messageId
+                ? { ...m, reactions: toggleReaction(m.reactions, emoji, fromPhoneDigits) }
+                : m
+            ),
+          };
+        })
+      );
+    },
+    onChatRead: ({ fromPhoneDigits, upToTimestamp }) => {
+      setThreads((prev) =>
+        prev.map((t) => {
+          if (normalizeHandleKey(t.senderHandle) !== normalizeHandleKey(fromPhoneDigits)) return t;
+          return {
+            ...t,
+            messages: t.messages.map((m) =>
+              m.direction === 'outgoing' && m.channel === 'chat' && m.timestamp <= upToTimestamp
+                ? { ...m, status: 'read' }
+                : m
+            ),
+          };
+        })
+      );
+    },
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.threads, JSON.stringify(threads));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [threads]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.rules, JSON.stringify(rules));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [rules]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.roadmap, JSON.stringify(milestoneStatuses));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [milestoneStatuses]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.calls, JSON.stringify(callHistory));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [callHistory]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.scheduled, JSON.stringify(scheduledMessages));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [scheduledMessages]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.blocked, JSON.stringify(blockedNumbers));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [blockedNumbers]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.privacy, JSON.stringify(privacySettings));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [privacySettings]);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    window.setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 2800);
+  };
+
+  const syncAndroidSms = async (promptIfNeeded: boolean) => {
+    if (!nativeAndroid) return;
+    setSmsSyncing(true);
+    try {
+      const status = promptIfNeeded
+        ? await requestSmsPermissions()
+        : await getSmsPermissionStatus();
+      const granted = status?.sms === 'granted';
+      setSmsPermissionGranted(granted);
+      setIsDefaultSms(Boolean(status?.isDefaultSmsApp));
+      if (!granted) {
+        if (promptIfNeeded) {
+          showToast('Grant SMS permission to load real messages');
+        }
+        return;
+      }
+      const rawMessages = await readNativeSmsInbox(250);
+      if (rawMessages.length > 0) {
+        const mapped = mapNativeSmsToThreads(rawMessages, rules);
+        setThreads(mapped);
+        setSelectedThreadId((prev) => (mapped.some((t) => t.id === prev) ? prev : mapped[0]?.id ?? null));
+        showToast(`Synced ${rawMessages.length} real SMS messages`);
+      } else {
+        showToast('No SMS messages found on device');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to sync Android SMS');
+    } finally {
+      setSmsSyncing(false);
+    }
+  };
+
+  const handleRequestDefaultSms = async () => {
+    if (!nativeAndroid) return;
+    try {
+      const granted = await requestDefaultSmsRole();
+      setIsDefaultSms(granted);
+      showToast(granted ? 'Postline is now your Default SMS app' : 'Default SMS role not changed');
+    } catch {
+      showToast('Could not open Default SMS prompt');
+    }
+  };
+
+  useEffect(() => {
+    if (!nativeAndroid) return;
+    let cleanup = () => {};
+    void syncAndroidSms(false);
+    void listenForIncomingSms((sms: NativeSmsRecord) => {
+      setThreads((prev) => {
+        if (isDuplicateIncomingSms(prev, sms)) return prev;
+        const senderKey = normalizeHandleKey(sms.address);
+        const senderName = sms.contactName?.trim() || sms.address;
+        const cls = classifyMessage({
+          senderName,
+          senderHandle: sms.address,
+          text: sms.body,
+          customRules: rulesRef.current,
+        });
+        const newMsg = {
+          id: `sms-${sms.id}`,
+          text: sms.body,
+          timestamp: sms.timestamp,
+          direction: 'incoming' as const,
+          channel: 'sms' as const,
+          meta: cls.meta,
+        };
+        const existingIdx = prev.findIndex((t) => normalizeHandleKey(t.senderHandle) === senderKey);
+        if (existingIdx >= 0) {
+          return prev.map((t, idx) =>
+            idx === existingIdx
+              ? {
+                  ...t,
+                  senderName: sms.contactName?.trim() || t.senderName,
+                  category: cls.category,
+                  classificationReason: cls.meta.reason,
+                  unreadCount: t.unreadCount + 1,
+                  messages: [...t.messages, newMsg],
+                }
+              : t
+          );
+        }
+        const created: MessageThread = {
+          id: `native-live-${Date.now()}`,
+          senderName,
+          senderHandle: sms.address,
+          channel: 'sms',
+          category: cls.category,
+          categoryLockedByRule: Boolean(cls.meta.matchedRuleId),
+          classificationReason: cls.meta.reason,
+          unreadCount: 1,
+          messages: [newMsg],
+        };
+        return [created, ...prev];
+      });
+      showToast(`New SMS from ${sms.contactName?.trim() || sms.address}`);
+    }).then((unsub) => {
+      cleanup = unsub;
+    });
+    return () => cleanup();
+  }, [nativeAndroid]);
+
+  const handleSelectThread = (id: string | null) => {
+    setSelectedThreadId(id);
+    if (!id) return;
+    const target = threads.find((t) => t.id === id);
+    if (
+      target &&
+      target.unreadCount > 0 &&
+      userProfile &&
+      !privacyRef.current.incognitoRead &&
+      isValidPhoneNumber(target.senderHandle)
+    ) {
+      const latestIncoming = [...target.messages].reverse().find((m) => m.direction === 'incoming');
+      if (latestIncoming) {
+        presence.sendChatRead(target.senderHandle, latestIncoming.timestamp);
+      }
+    }
+    setThreads((prev) =>
+      prev.map((t) => (t.id === id && t.unreadCount > 0 ? { ...t, unreadCount: 0 } : t))
+    );
+  };
+
+  const handleSendReply = (
+    threadId: string,
+    text: string,
+    channel: MessageChannel,
+    options?: { replyTo?: MessageReplyRef; attachment?: MessageAttachment }
+  ) => {
+    const target = threadsRef.current.find((t) => t.id === threadId);
+    const messageId = `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const timestamp = Date.now();
+    const shouldRelayChat =
+      channel === 'chat' && Boolean(target && userProfile && isValidPhoneNumber(target.senderHandle));
+    const initialStatus: 'sent' | 'delivered' = shouldRelayChat ? 'sent' : 'delivered';
+
+    if (nativeAndroid && channel === 'sms' && target && text) {
+      void sendNativeSms(target.senderHandle, text)
+        .then((sent) => {
+          if (!sent) showToast('SMS could not be sent');
+        })
+        .catch(() => {
+          showToast('SMS send failed — check SMS permission');
+        });
+    } else if (shouldRelayChat && target) {
+      void presence
+        .sendChatMessage({
+          messageId,
+          toPhone: target.senderHandle,
+          text,
+          timestamp,
+          replyTo: options?.replyTo,
+          attachment: options?.attachment,
+        })
+        .then(({ relayed, e2ee }) => {
+          setThreads((prev) =>
+            prev.map((t) =>
+              t.id !== threadId
+                ? t
+                : {
+                    ...t,
+                    messages: t.messages.map((m) =>
+                      m.id !== messageId
+                        ? m
+                        : { ...m, status: relayed ? m.status : 'delivered', e2ee: e2ee || m.e2ee }
+                    ),
+                  }
+            )
+          );
+        });
+    }
+
+    const newMsg = {
+      id: messageId,
+      text,
+      timestamp,
+      direction: 'outgoing' as const,
+      channel,
+      status: initialStatus,
+      replyTo: options?.replyTo,
+      attachment: options?.attachment,
+    };
+    setThreads((prev) =>
+      prev.map((t) =>
+        t.id === threadId
+          ? {
+              ...t,
+              unreadCount: 0,
+              messages: [...t.messages, newMsg],
+            }
+          : t
+      )
+    );
+  };
+
+  const handleScheduleReply = (threadId: string, text: string, channel: MessageChannel, sendAt: number) => {
+    const item: ScheduledMessage = {
+      id: `sched-${Date.now()}`,
+      threadId,
+      text,
+      channel,
+      sendAt,
+      createdAt: Date.now(),
+    };
+    setScheduledMessages((prev) => [...prev, item]);
+    showToast('Message scheduled');
+  };
+
+  const handleSendScheduledNow = (scheduleId: string) => {
+    const item = scheduledMessages.find((s) => s.id === scheduleId);
+    if (!item) return;
+    setScheduledMessages((prev) => prev.filter((s) => s.id !== scheduleId));
+    handleSendReply(item.threadId, item.text, item.channel);
+    showToast('Scheduled message sent');
+  };
+
+  const handleCancelScheduled = (scheduleId: string) => {
+    setScheduledMessages((prev) => prev.filter((s) => s.id !== scheduleId));
+    showToast('Scheduled message cancelled');
+  };
+
+  useEffect(() => {
+    if (scheduledMessages.length === 0) return;
+    const interval = window.setInterval(() => {
+      const { due, remaining } = getDueScheduledMessages(scheduledMessages, Date.now());
+      if (due.length === 0) return;
+      setScheduledMessages(remaining);
+      for (const item of due) {
+        handleSendReply(item.threadId, item.text, item.channel);
+      }
+      showToast(`Sent ${due.length} scheduled message${due.length === 1 ? '' : 's'}`);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [scheduledMessages]);
+
+  const handleToggleReaction = (threadId: string, messageId: string, emoji: string) => {
+    const target = threadsRef.current.find((t) => t.id === threadId);
+    setThreads((prev) =>
+      prev.map((t) => {
+        if (t.id !== threadId) return t;
+        return {
+          ...t,
+          messages: t.messages.map((m) =>
+            m.id === messageId
+              ? { ...m, reactions: toggleReaction(m.reactions, emoji, currentActorId) }
+              : m
+          ),
+        };
+      })
+    );
+    if (target && userProfile && isValidPhoneNumber(target.senderHandle)) {
+      presence.sendChatReaction(target.senderHandle, messageId, emoji);
+    }
+  };
+
+  const handleToggleStarMessage = (threadId: string, messageId: string) => {
+    setThreads((prev) =>
+      prev.map((t) => {
+        if (t.id !== threadId) return t;
+        return {
+          ...t,
+          messages: t.messages.map((m) => (m.id === messageId ? { ...m, starred: !m.starred } : m)),
+        };
+      })
+    );
+  };
+
+  const handleTogglePinThread = (threadId: string) => {
+    setThreads((prev) =>
+      prev.map((t) => (t.id === threadId ? { ...t, pinned: !t.pinned } : t))
+    );
+  };
+
+  const handleToggleMuteThread = (threadId: string) => {
+    setThreads((prev) =>
+      prev.map((t) => (t.id === threadId ? { ...t, muted: !t.muted } : t))
+    );
+  };
+
+  const handleToggleArchiveThread = (threadId: string) => {
+    const target = threads.find((t) => t.id === threadId);
+    setThreads((prev) =>
+      prev.map((t) => (t.id === threadId ? { ...t, archived: !t.archived } : t))
+    );
+    if (target) {
+      showToast(target.archived ? `Unarchived ${target.senderName}` : `Archived ${target.senderName}`);
+    }
+  };
+
+  const handleCleanupExpiredOtps = () => {
+    const { threads: nextThreads, removedCount } = pruneExpiredOtps(threads);
+    if (removedCount === 0) {
+      showToast('No expired OTP messages to remove');
+      return;
+    }
+    setThreads(nextThreads);
+    showToast(`Cleaned up ${removedCount} expired OTP${removedCount === 1 ? '' : 's'}`);
+  };
+
+  const handleMoveCategory = (threadId: string, newCategory: MessageCategory) => {
+    const target = threads.find((t) => t.id === threadId);
+    if (!target) return;
+
+    const patternKey = target.senderHandle.toLowerCase();
+    const existingRuleIdx = rules.findIndex(
+      (r) => !r.builtIn && r.matchType === 'sender' && r.pattern.toLowerCase() === patternKey
+    );
+
+    let nextRules: ClassificationRule[];
+    if (existingRuleIdx >= 0) {
+      nextRules = rules.map((r, idx) =>
+        idx === existingRuleIdx
+          ? {
+              ...r,
+              targetCategory: newCategory,
+              enabled: true,
+              label: `Always group ${target.senderName} in ${CATEGORY_LABELS[newCategory]}`,
+            }
+          : r
+      );
+    } else {
+      const newRule: ClassificationRule = {
+        id: `rule-${Date.now()}`,
+        label: `Always group ${target.senderName} in ${CATEGORY_LABELS[newCategory]}`,
+        matchType: 'sender',
+        pattern: target.senderHandle,
+        targetCategory: newCategory,
+        enabled: true,
+      };
+      nextRules = [newRule, ...rules];
+    }
+
+    setRules(nextRules);
+    setThreads((prev) => reclassifyThreads(prev, nextRules));
+    showToast(`Moved ${target.senderName} to ${CATEGORY_LABELS[newCategory]} and saved sender rule`);
+  };
+
+  const handleDeleteThread = (threadId: string) => {
+    setThreads((prev) => {
+      const remaining = prev.filter((t) => t.id !== threadId);
+      if (selectedThreadId === threadId) {
+        setSelectedThreadId(remaining[0]?.id ?? null);
+      }
+      return remaining;
+    });
+    showToast('Conversation deleted');
+  };
+
+  const handleDeliverSimulated = (payload: {
+    senderName: string;
+    senderHandle: string;
+    channel: MessageChannel;
+    text: string;
+    category: MessageCategory;
+  }) => {
+    const result = classifyMessage({
+      senderName: payload.senderName,
+      senderHandle: payload.senderHandle,
+      text: payload.text,
+      customRules: rules,
+    });
+
+    const newMsg = {
+      id: `m-sim-${Date.now()}`,
+      text: payload.text,
+      timestamp: Date.now(),
+      direction: 'incoming' as const,
+      channel: payload.channel,
+      meta: result.meta,
+    };
+
+    const existing = threads.find(
+      (t) => t.senderHandle.toLowerCase() === payload.senderHandle.toLowerCase()
+    );
+
+    if (existing) {
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === existing.id
+            ? {
+                ...t,
+                category: result.category,
+                classificationReason: result.meta.reason,
+                unreadCount: t.unreadCount + 1,
+                messages: [...t.messages, newMsg],
+              }
+            : t
+        )
+      );
+      setSelectedThreadId(existing.id);
+    } else {
+      const newThread: MessageThread = {
+        id: `t-sim-${Date.now()}`,
+        senderName: payload.senderName,
+        senderHandle: payload.senderHandle,
+        channel: payload.channel,
+        category: result.category,
+        categoryLockedByRule: Boolean(result.meta.matchedRuleId),
+        classificationReason: result.meta.reason,
+        unreadCount: 1,
+        messages: [newMsg],
+      };
+      setThreads((prev) => [newThread, ...prev]);
+      setSelectedThreadId(newThread.id);
+    }
+
+    setCategoryFilter(result.category);
+    setActiveView('inbox');
+    showToast(`Delivered to ${CATEGORY_LABELS[result.category]} inbox`);
+  };
+
+  const handleAddRule = (ruleData: Omit<ClassificationRule, 'id'>) => {
+    const nextRules: ClassificationRule[] = [
+      { ...ruleData, id: `rule-${Date.now()}` },
+      ...rules,
+    ];
+    setRules(nextRules);
+    setThreads((prev) => reclassifyThreads(prev, nextRules));
+    showToast(`Rule added — inbox updated`);
+  };
+
+  const handleToggleRule = (id: string) => {
+    const nextRules = rules.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r));
+    setRules(nextRules);
+    setThreads((prev) => reclassifyThreads(prev, nextRules));
+  };
+
+  const handleDeleteRule = (id: string) => {
+    const nextRules = rules.filter((r) => r.id !== id);
+    setRules(nextRules);
+    setThreads((prev) => reclassifyThreads(prev, nextRules));
+    showToast('Rule removed');
+  };
+
+  const handleCycleMilestoneStatus = (milestoneId: string) => {
+    const order: RoadmapStatus[] = ['planned', 'in_progress', 'done'];
+    setMilestoneStatuses((prev) => {
+      const current = prev[milestoneId] ?? 'planned';
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      return { ...prev, [milestoneId]: next };
+    });
+  };
+
+  const handleResetRoadmap = () => {
+    setMilestoneStatuses(buildDefaultRoadmapStatuses());
+    showToast('Roadmap progress reset');
+  };
+
+  const handleStartCall = (target: CallSessionTarget, direction: 'outgoing' | 'joined' = 'outgoing') => {
+    callDirectionRef.current = direction;
+    let ringCallId: string | undefined;
+    if (direction === 'outgoing' && userProfile && target.peerPhone) {
+      const sentId = presence.sendRingInvite(target.peerPhone, target.roomId, target.mode);
+      if (sentId) ringCallId = sentId;
+    } else {
+      presence.clearOutgoingRing();
+    }
+    setActiveCall({ ...target, ringCallId });
+  };
+
+  const handleStartCallFromThread = (thread: MessageThread, mode: CallMode) => {
+    const hasPhone = isValidPhoneNumber(thread.senderHandle);
+    const roomId = hasPhone
+      ? buildCallRoomFromPhone(thread.senderHandle)
+      : buildCallRoomId(thread.senderName);
+    handleStartCall(
+      {
+        roomId,
+        peerName: thread.senderName,
+        peerPhone: hasPhone ? normalizePhoneNumber(thread.senderHandle) : undefined,
+        threadId: thread.id,
+        avatarUrl: thread.avatarUrl,
+        mode,
+      },
+      'outgoing'
+    );
+  };
+
+  const handleStartCallByPhone = (payload: { phone: string; name?: string; mode: CallMode }) => {
+    const normalized = normalizePhoneNumber(payload.phone);
+    if (!isValidPhoneNumber(normalized)) return;
+    const key = normalizeHandleKey(normalized);
+    const existing = threads.find((t) => normalizeHandleKey(t.senderHandle) === key);
+    handleStartCall(
+      {
+        roomId: buildCallRoomFromPhone(normalized),
+        peerName: payload.name || existing?.senderName || formatPhoneDisplay(normalized),
+        peerPhone: normalized,
+        threadId: existing?.id,
+        avatarUrl: existing?.avatarUrl,
+        mode: payload.mode,
+      },
+      'outgoing'
+    );
+  };
+
+  const handleAcceptIncomingCall = () => {
+    const invite = presence.acceptIncomingCall();
+    if (!invite) return;
+    callDirectionRef.current = 'joined';
+    presence.clearOutgoingRing();
+    setActiveCall({
+      roomId: invite.roomId,
+      peerName: invite.fromName,
+      peerPhone: invite.fromPhone,
+      mode: invite.mode,
+    });
+  };
+
+  const handleDeclineIncomingCall = () => {
+    presence.declineIncomingCall();
+    showToast('Call declined');
+  };
+
+  const handleBlockNumber = (phone: string, label?: string, reason: 'spam' | 'blocked' = 'spam') => {
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (!phoneDigits) return;
+    setBlockedNumbers((prev) => {
+      if (prev.some((b) => b.phoneDigits === phoneDigits)) return prev;
+      return [
+        {
+          phoneDigits,
+          phone: formatPhoneDisplay(phone),
+          label: label?.trim() || undefined,
+          reason,
+          addedAt: Date.now(),
+        },
+        ...prev,
+      ];
+    });
+    showToast(`Blocked ${formatPhoneDisplay(phone)}`);
+  };
+
+  const handleUnblockNumber = (phoneDigits: string) => {
+    setBlockedNumbers((prev) => prev.filter((b) => b.phoneDigits !== phoneDigits));
+    showToast('Number unblocked');
+  };
+
+  const handleBlockAndDecline = () => {
+    const invite = presence.incomingInvite;
+    if (invite) {
+      handleBlockNumber(invite.fromPhone, invite.fromName, 'spam');
+    }
+    presence.declineIncomingCall();
+  };
+
+  const handleToggleAutoBlock = () => {
+    setPrivacySettings((prev) => {
+      const next = !prev.autoBlockSpammers;
+      showToast(next ? 'Auto-block spam callers enabled' : 'Auto-block spam callers paused');
+      return { ...prev, autoBlockSpammers: next };
+    });
+  };
+
+  const handleRequestUnlockCategory = (cat: MessageCategory) => {
+    setPendingUnlockCategory(cat);
+    setPrivacyModalMode('unlock');
+  };
+
+  useEffect(() => {
+    const invite = presence.incomingInvite;
+    if (!invite) return;
+    const risk = evaluateCallerRisk(invite.fromPhone, blockedRef.current, threadsRef.current, presence.onlineUsers);
+    if (privacyRef.current.autoBlockSpammers && risk.level === 'spam') {
+      presence.declineIncomingCall();
+      showToast(`Auto-blocked spam call from ${invite.fromName}`);
+      return;
+    }
+    if (typeof document !== 'undefined' && document.hidden) {
+      showBackgroundNotification(
+        `Incoming ${invite.mode} call`,
+        `${invite.fromName} (${invite.fromPhone}) · ${risk.label}`,
+        `call-${invite.callId}`
+      );
+    }
+  }, [presence.incomingInvite?.callId]);
+
+  const handleStartMessageByPhone = (payload: {
+    phone: string;
+    name?: string;
+    channel?: MessageChannel;
+    initialText?: string;
+  }) => {
+    const normalized = normalizePhoneNumber(payload.phone);
+    if (!isValidPhoneNumber(normalized)) return;
+    const channel: MessageChannel = payload.channel ?? 'sms';
+    const key = normalizeHandleKey(normalized);
+    const existing = threads.find((t) => normalizeHandleKey(t.senderHandle) === key);
+    const initialMsg = payload.initialText?.trim();
+
+    if (existing) {
+      if (initialMsg) {
+        handleSendReply(existing.id, initialMsg, channel);
+      }
+      setSelectedThreadId(existing.id);
+      setCategoryFilter('all');
+      setActiveView('inbox');
+      return;
+    }
+
+    const displayName = payload.name?.trim() || formatPhoneDisplay(normalized);
+    const newThread: MessageThread = {
+      id: `t-phone-${Date.now()}`,
+      senderName: displayName,
+      senderHandle: normalized,
+      channel,
+      category: 'friends',
+      classificationReason: 'Direct phone conversation',
+      unreadCount: 0,
+      messages: initialMsg
+        ? [
+            {
+              id: `m-${Date.now()}`,
+              text: initialMsg,
+              timestamp: Date.now(),
+              direction: 'outgoing',
+              channel,
+              status: 'delivered',
+            },
+          ]
+        : [],
+    };
+
+    if (nativeAndroid && channel === 'sms' && initialMsg) {
+      void sendNativeSms(normalized, initialMsg).catch(() => {
+        showToast('SMS send failed — check SMS permission');
+      });
+    }
+
+    setThreads((prev) => [newThread, ...prev]);
+    setSelectedThreadId(newThread.id);
+    setCategoryFilter('all');
+    setActiveView('inbox');
+    showToast(`Started conversation with ${displayName}`);
+  };
+
+  const handleEndCall = (summary: { durationSec: number; connected: boolean }) => {
+    if (activeCall?.ringCallId && !summary.connected) {
+      presence.cancelOutgoingRing(activeCall.ringCallId);
+    } else {
+      presence.clearOutgoingRing();
+    }
+    if (activeCall) {
+      const entry: CallLogEntry = {
+        id: `call-${Date.now()}`,
+        roomId: activeCall.roomId,
+        peerName: activeCall.peerName,
+        threadId: activeCall.threadId,
+        avatarUrl: activeCall.avatarUrl,
+        mode: activeCall.mode,
+        direction: callDirectionRef.current,
+        status: summary.connected ? 'connected' : 'unanswered',
+        durationSec: summary.durationSec,
+        timestamp: Date.now(),
+      };
+      setCallHistory((prev) => [entry, ...prev].slice(0, 100));
+      showToast(
+        summary.connected
+          ? `Call ended · ${formatCallDuration(summary.durationSec)}`
+          : 'Call ended'
+      );
+    }
+    setActiveCall(null);
+    if (window.location.search.includes('call=')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('call');
+      url.searchParams.delete('mode');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  };
+
+  return (
+    <div className="h-screen flex flex-col bg-[#f6f7f9] text-slate-900 overflow-hidden">
+      <TopBar
+        activeView={activeView}
+        onChangeView={setActiveView}
+        onOpenInstall={() => setShowInstallModal(true)}
+        onOpenAccount={() => setShowAccountModal(true)}
+        profile={userProfile}
+        isInstalled={isInstalled}
+        isInstallable={isInstallable}
+        onQuickInstall={install}
+      />
+
+      {nativeAndroid && (
+        <div className="bg-teal-50 border-b border-teal-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-teal-950 shrink-0">
+          <span>
+            {smsPermissionGranted
+              ? isDefaultSms
+                ? 'Connected to real Android SMS (Default SMS app)'
+                : 'Connected to real Android SMS'
+              : 'Android SMS bridge ready — grant permission to load real messages'}
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void syncAndroidSms(true)}
+              disabled={smsSyncing}
+              className="px-3 py-1 rounded-md bg-teal-700 hover:bg-teal-800 text-white font-semibold disabled:opacity-60 cursor-pointer"
+            >
+              {smsSyncing ? 'Syncing...' : smsPermissionGranted ? 'Refresh SMS' : 'Sync SMS'}
+            </button>
+            {!isDefaultSms && (
+              <button
+                type="button"
+                onClick={() => void handleRequestDefaultSms()}
+                className="px-3 py-1 rounded-md bg-white border border-teal-300 text-teal-900 font-medium hover:bg-teal-100/60 cursor-pointer"
+              >
+                Set Default SMS
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeView === 'inbox' && (
+        <InboxView
+          threads={threads}
+          scheduledMessages={scheduledMessages}
+          onlineUsers={presence.onlineUsers}
+          typingByPhone={presence.typingByPhone}
+          currentActorId={currentActorId}
+          categoryFilter={categoryFilter}
+          onChangeCategoryFilter={setCategoryFilter}
+          selectedThreadId={selectedThreadId}
+          onSelectThread={handleSelectThread}
+          onSendReply={handleSendReply}
+          onScheduleReply={handleScheduleReply}
+          onSendScheduledNow={handleSendScheduledNow}
+          onCancelScheduled={handleCancelScheduled}
+          onToggleReaction={handleToggleReaction}
+          onToggleStarMessage={handleToggleStarMessage}
+          onTogglePinThread={handleTogglePinThread}
+          onToggleMuteThread={handleToggleMuteThread}
+          onToggleArchiveThread={handleToggleArchiveThread}
+          onCleanupExpiredOtps={handleCleanupExpiredOtps}
+          onTypingChange={presence.sendChatTyping}
+          onMoveCategory={handleMoveCategory}
+          onDeleteThread={handleDeleteThread}
+          onOpenSimulator={() => setShowSimulator(true)}
+          onOpenNewMessage={() => setShowNewMessage(true)}
+          onStartCall={handleStartCallFromThread}
+          privacySettings={privacySettings}
+          unlockedCategories={unlockedCategories}
+          onOpenPrivacyModal={() => {
+            setPendingUnlockCategory(null);
+            setPrivacyModalMode('manage');
+          }}
+          onRequestUnlockCategory={handleRequestUnlockCategory}
+          onOpenSafetyNumber={(peer) => setSafetyNumberTarget(peer)}
+        />
+      )}
+
+      {activeView === 'calls' && (
+        <CallsView
+          history={callHistory}
+          profile={userProfile}
+          onlineUsers={presence.onlineUsers}
+          threads={threads}
+          blockedNumbers={blockedNumbers}
+          autoBlockSpammers={privacySettings.autoBlockSpammers}
+          onToggleAutoBlock={handleToggleAutoBlock}
+          onBlockNumber={handleBlockNumber}
+          onUnblockNumber={handleUnblockNumber}
+          onOpenAccount={() => setShowAccountModal(true)}
+          onStartCall={(target) => handleStartCall(target, 'outgoing')}
+          onStartMessageByPhone={(phone, name) =>
+            handleStartMessageByPhone({ phone, name, channel: 'sms' })
+          }
+        />
+      )}
+
+      {activeView === 'roadmap' && (
+        <RoadmapView
+          milestoneStatuses={milestoneStatuses}
+          onCycleMilestoneStatus={handleCycleMilestoneStatus}
+          onResetStatuses={handleResetRoadmap}
+        />
+      )}
+
+      {activeView === 'rules' && (
+        <RulesView
+          rules={rules}
+          onAddRule={handleAddRule}
+          onToggleRule={handleToggleRule}
+          onDeleteRule={handleDeleteRule}
+        />
+      )}
+
+      {activeView === 'platforms' && (
+        <PlatformsView
+          isInstallable={isInstallable}
+          isInstalled={isInstalled}
+          onQuickInstall={install}
+          onOpenInstallModal={() => setShowInstallModal(true)}
+        />
+      )}
+
+      <InstallModal
+        open={showInstallModal}
+        onClose={() => setShowInstallModal(false)}
+        isInstallable={isInstallable}
+        isInstalled={isInstalled}
+        isIOS={isIOS}
+        onTriggerInstall={install}
+      />
+
+      <SimulateMessageModal
+        open={showSimulator}
+        onClose={() => setShowSimulator(false)}
+        rules={rules}
+        onDeliver={handleDeliverSimulated}
+      />
+
+      <NewMessageModal
+        open={showNewMessage}
+        onClose={() => setShowNewMessage(false)}
+        onStartMessage={handleStartMessageByPhone}
+        onStartCall={handleStartCallByPhone}
+      />
+
+      <AccountModal
+        open={showAccountModal}
+        profile={userProfile}
+        connected={presence.connected}
+        onClose={() => setShowAccountModal(false)}
+        onSaveProfile={(next) => {
+          setUserProfile(next);
+          showToast(`Signed in as ${next.displayName}`);
+        }}
+        onSignOut={() => {
+          setUserProfile(null);
+          showToast('Signed out of calling directory');
+        }}
+      />
+
+      {presence.incomingInvite && (
+        <IncomingCallModal
+          invite={presence.incomingInvite}
+          callerRisk={evaluateCallerRisk(
+            presence.incomingInvite.fromPhone,
+            blockedNumbers,
+            threads,
+            presence.onlineUsers
+          )}
+          onAccept={handleAcceptIncomingCall}
+          onDecline={handleDeclineIncomingCall}
+          onBlockAndDecline={handleBlockAndDecline}
+        />
+      )}
+
+      <PrivacyLockModal
+        open={privacyModalMode !== null}
+        mode={privacyModalMode ?? 'manage'}
+        unlockTargetLabel={pendingUnlockCategory ? CATEGORY_LABELS[pendingUnlockCategory] : undefined}
+        settings={privacySettings}
+        onClose={() => {
+          setPrivacyModalMode(null);
+          setPendingUnlockCategory(null);
+        }}
+        onUpdateSettings={(next) => {
+          setPrivacySettings(next);
+          if (!next.pinHash) {
+            setUnlockedCategories([]);
+          } else {
+            const nextUnlocked = unlockedCategories.filter((c) => next.lockedCategories.includes(c));
+            setUnlockedCategories(nextUnlocked);
+            if (
+              categoryFilter !== 'all' &&
+              categoryFilter !== 'starred' &&
+              categoryFilter !== 'archived' &&
+              next.lockedCategories.includes(categoryFilter) &&
+              !nextUnlocked.includes(categoryFilter)
+            ) {
+              setCategoryFilter('all');
+            }
+          }
+        }}
+        onUnlocked={() => {
+          if (pendingUnlockCategory) {
+            setUnlockedCategories((prev) =>
+              prev.includes(pendingUnlockCategory) ? prev : [...prev, pendingUnlockCategory]
+            );
+            setCategoryFilter(pendingUnlockCategory);
+          }
+          setPendingUnlockCategory(null);
+        }}
+      />
+
+      <SafetyNumberModal
+        open={safetyNumberTarget !== null}
+        peerName={safetyNumberTarget?.name ?? ''}
+        peerPhone={safetyNumberTarget?.phone ?? ''}
+        ownPublicKeyJwk={presence.devicePublicKeyJwk}
+        peerPublicKeyJwk={safetyNumberTarget?.peerPublicKeyJwk ?? null}
+        onClose={() => setSafetyNumberTarget(null)}
+      />
+
+      {activeCall && (
+        <CallModal
+          session={activeCall}
+          displayName={userProfile?.displayName || 'You'}
+          ringStatusText={
+            activeCall.ringCallId && presence.outgoingRing?.callId === activeCall.ringCallId
+              ? presence.outgoingRing.message
+              : null
+          }
+          onEnd={handleEndCall}
+        />
+      )}
+
+      {!isOnline && (
+        <div
+          role="status"
+          className="fixed bottom-16 md:bottom-4 left-4 z-40 px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-medium shadow-md"
+        >
+          Offline mode — showing cached messages
+        </div>
+      )}
+
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-16 md:bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-medium shadow-lg"
+        >
+          {toastMessage}
+        </div>
+      )}
+    </div>
+  );
+}

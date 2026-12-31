@@ -1,0 +1,6 @@
+{
+  "name": "Postline",
+  "description": "A cross-platform hybrid SMS and chat messaging app that auto-groups OTPs, family, friends, bank transactions, and spam — paired with an interactive product roadmap.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

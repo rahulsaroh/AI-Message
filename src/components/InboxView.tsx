@@ -222,6 +222,8 @@ export function InboxView({
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
+  const [visibleThreadCount, setVisibleThreadCount] = useState(100);
+  const [visibleMessageCount, setVisibleMessageCount] = useState(120);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -276,6 +278,17 @@ export function InboxView({
     [selectedThreadId, filteredThreads]
   );
 
+  const visibleThreads = useMemo(
+    () => filteredThreads.slice(0, visibleThreadCount),
+    [filteredThreads, visibleThreadCount]
+  );
+  const visibleMessages = useMemo(() => {
+    if (!activeThread) return [];
+    const total = activeThread.messages.length;
+    return total > visibleMessageCount ? activeThread.messages.slice(total - visibleMessageCount) : activeThread.messages;
+  }, [activeThread, visibleMessageCount]);
+  const hiddenOlderMessageCount = activeThread ? Math.max(0, activeThread.messages.length - visibleMessages.length) : 0;
+
   const replyText = activeThread ? draftsByThread[activeThread.id] ?? '' : '';
   const setReplyText = (val: string) => {
     if (!activeThread) return;
@@ -321,12 +334,18 @@ export function InboxView({
       setReactPickerMsgId(null);
       setShowScheduleMenu(false);
       setSummaryExpanded(false);
+      setVisibleMessageCount(120);
     }
   }, [activeThread?.id]);
 
   useEffect(() => {
+    setVisibleThreadCount(100);
+  }, [categoryFilter, channelFilter, searchQuery]);
+
+  const lastMessageId = activeThread?.messages[activeThread.messages.length - 1]?.id ?? null;
+  useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [activeThread?.messages.length, isActivePeerTyping]);
+  }, [activeThread?.id, lastMessageId, isActivePeerTyping]);
 
   useEffect(() => {
     return () => {
@@ -819,8 +838,9 @@ export function InboxView({
               )}
             </div>
           ) : (
-            filteredThreads.map((thread) => {
-              const latest = getLatestMessage(thread);
+            <>
+              {visibleThreads.map((thread) => {
+                const latest = getLatestMessage(thread);
               const isSelected = activeThread?.id === thread.id;
               const digits = digitsOnly(thread.senderHandle);
               const peerOnline = Boolean(digits && onlineDigitsSet.has(digits));
@@ -929,7 +949,19 @@ export function InboxView({
                   </div>
                 </button>
               );
-            })
+            })}
+            {filteredThreads.length > visibleThreads.length && (
+              <div className="p-3 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleThreadCount((prev) => prev + 100)}
+                  className="px-3.5 py-2 rounded-lg text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 transition-colors cursor-pointer"
+                >
+                  Show more conversations ({filteredThreads.length - visibleThreads.length} remaining)
+                </button>
+              </div>
+            )}
+            </>
           )}
         </div>
       </section>
@@ -1283,7 +1315,18 @@ export function InboxView({
 
             {/* Message History */}
             <div className="flex-1 overflow-y-auto slim-scroll px-4 lg:px-6 py-5 space-y-4">
-              {activeThread.messages.map((msg) => {
+              {hiddenOlderMessageCount > 0 && (
+                <div className="flex justify-center pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleMessageCount((prev) => prev + 120)}
+                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold text-teal-800 bg-white border border-slate-200 hover:bg-teal-50 transition-colors cursor-pointer"
+                  >
+                    Load older messages ({hiddenOlderMessageCount.toLocaleString()} earlier)
+                  </button>
+                </div>
+              )}
+              {visibleMessages.map((msg) => {
                 const isOut = msg.direction === 'outgoing';
                 const suspiciousLinks = !isOut ? detectSuspiciousLinks(msg.text) : [];
                 const pickerOpen = reactPickerMsgId === msg.id;

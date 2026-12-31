@@ -479,50 +479,56 @@ export function CallsView({
                 </p>
               ) : (
                 <div className="divide-y divide-slate-100">
-                  {safeHistory.slice(0, 30).map((entry) => (
-                    <div key={entry.id} className="px-4 py-3 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
+                  {safeHistory.slice(0, 30).map((entry) => {
+                    const safePeerName =
+                      (typeof entry.peerName === 'string' ? entry.peerName.trim() : '') ||
+                      (typeof entry.roomId === 'string' ? entry.roomId.trim() : '') ||
+                      'Unknown Caller';
+                    return (
+                      <div key={entry.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
+                            {entry.mode === 'video' ? (
+                              <Video className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                            ) : (
+                              <Phone className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-slate-900 truncate">
+                              {safePeerName}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {entry.status === 'connected'
+                                ? formatCallDuration(entry.durationSec)
+                                : 'Unanswered'}{' '}
+                              · {formatTimestamp(entry.timestamp)}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onStartCall({
+                              roomId: entry.roomId,
+                              peerName: safePeerName,
+                              threadId: entry.threadId,
+                              avatarUrl: entry.avatarUrl,
+                              mode: entry.mode,
+                            })
+                          }
+                          aria-label={`Call back ${safePeerName}`}
+                          className="p-2 rounded-lg text-teal-700 hover:bg-teal-50 transition-colors cursor-pointer shrink-0"
+                        >
                           {entry.mode === 'video' ? (
-                            <Video className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                            <Video className="h-4 w-4" aria-hidden="true" />
                           ) : (
-                            <Phone className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                            <Phone className="h-4 w-4" aria-hidden="true" />
                           )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-900 truncate">
-                            {entry.peerName}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {entry.status === 'connected'
-                              ? formatCallDuration(entry.durationSec)
-                              : 'Unanswered'}{' '}
-                            · {formatTimestamp(entry.timestamp)}
-                          </p>
-                        </div>
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onStartCall({
-                            roomId: entry.roomId,
-                            peerName: entry.peerName,
-                            threadId: entry.threadId,
-                            avatarUrl: entry.avatarUrl,
-                            mode: entry.mode,
-                          })
-                        }
-                        aria-label={`Call back ${entry.peerName}`}
-                        className="p-2 rounded-lg text-teal-700 hover:bg-teal-50 transition-colors cursor-pointer shrink-0"
-                      >
-                        {entry.mode === 'video' ? (
-                          <Video className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <Phone className="h-4 w-4" aria-hidden="true" />
-                        )}
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>

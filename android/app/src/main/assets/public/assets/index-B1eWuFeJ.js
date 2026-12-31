@@ -11529,6 +11529,32 @@ var Download = createLucideIcon("download", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var EllipsisVertical = createLucideIcon("ellipsis-vertical", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "1",
+		key: "41hilf"
+	}],
+	["circle", {
+		cx: "12",
+		cy: "5",
+		r: "1",
+		key: "gxeob9"
+	}],
+	["circle", {
+		cx: "12",
+		cy: "19",
+		r: "1",
+		key: "lyex9k"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var EyeOff = createLucideIcon("eye-off", [
 	["path", {
 		d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49",
@@ -11590,6 +11616,26 @@ var Focus = createLucideIcon("focus", [
 	["path", {
 		d: "M7 21H5a2 2 0 0 1-2-2v-2",
 		key: "ioqczr"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var FolderInput = createLucideIcon("folder-input", [
+	["path", {
+		d: "M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1",
+		key: "fm4g5t"
+	}],
+	["path", {
+		d: "M2 13h10",
+		key: "pgb2dq"
+	}],
+	["path", {
+		d: "m9 16 3-3-3-3",
+		key: "6m91ic"
 	}]
 ]);
 /**
@@ -13018,18 +13064,20 @@ var SIZE_CLASSES = {
 	lg: "h-12 w-12 text-sm"
 };
 function getInitials(name) {
-	const cleaned = name.replace(/[^a-zA-Z0-9 ]/g, "").trim();
-	if (!cleaned) return "#";
-	const parts = cleaned.split(/\s+/);
+	const cleaned = (typeof name === "string" ? name : String(name ?? "")).replace(/[^a-zA-Z0-9 ]/g, "").trim();
+	if (!cleaned) return "";
+	const parts = cleaned.split(/\s+/).filter(Boolean);
+	if (parts.length === 0) return "";
 	if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
 	return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 function Avatar({ name, category, src, size = "md" }) {
 	const [imgFailed, setImgFailed] = import_react.useState(false);
 	const dim = SIZE_CLASSES[size];
+	const safeName = typeof name === "string" ? name.trim() : "";
 	if (src && !imgFailed) return /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 		src,
-		alt: `${name} avatar`,
+		alt: safeName ? `${safeName} avatar` : "User avatar",
 		referrerPolicy: "no-referrer",
 		onError: () => setImgFailed(true),
 		className: `${dim} shrink-0 rounded-full object-cover bg-slate-200`
@@ -13062,10 +13110,10 @@ function Avatar({ name, category, src, size = "md" }) {
 			"aria-hidden": "true"
 		})
 	});
-	const initials = getInitials(name);
+	const initials = getInitials(safeName);
 	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: `${dim} shrink-0 rounded-full bg-slate-200/80 text-slate-700 font-semibold flex items-center justify-center`,
-		children: initials !== "#" ? initials : /* @__PURE__ */ import_jsx_runtime.jsx(User, {
+		children: initials ? initials : /* @__PURE__ */ import_jsx_runtime.jsx(User, {
 			className: "h-4 w-4",
 			"aria-hidden": "true"
 		})
@@ -13239,6 +13287,307 @@ function classifyMessage(input) {
 			confidence: relationship === "friend" ? "high" : "medium"
 		}
 	};
+}
+var KEYWORD_STOP_WORDS = /* @__PURE__ */ new Set([
+	"the",
+	"and",
+	"for",
+	"with",
+	"from",
+	"that",
+	"this",
+	"your",
+	"you",
+	"are",
+	"was",
+	"were",
+	"has",
+	"have",
+	"had",
+	"not",
+	"but",
+	"all",
+	"can",
+	"will",
+	"just",
+	"into",
+	"out",
+	"about",
+	"our",
+	"been",
+	"please",
+	"thanks",
+	"thank",
+	"dear",
+	"hello",
+	"hey",
+	"hi",
+	"today",
+	"tomorrow",
+	"yesterday",
+	"now",
+	"here",
+	"there",
+	"when",
+	"where",
+	"what",
+	"which",
+	"how",
+	"who",
+	"more",
+	"very",
+	"only",
+	"also",
+	"may",
+	"its",
+	"use",
+	"using",
+	"via",
+	"per",
+	"get",
+	"got",
+	"see",
+	"sent",
+	"sms",
+	"msg",
+	"message"
+]);
+function extractSuggestedKeyword(text) {
+	const safe = (typeof text === "string" ? text : "").replace(/https?:\/\/\S+/gi, " ").replace(/\b\d+\b/g, " ").replace(/[^a-zA-Z0-9\s-]/g, " ").trim();
+	if (!safe) return "";
+	const tokens = safe.split(/\s+/).map((t) => t.trim()).filter((t) => t.length >= 3 && !KEYWORD_STOP_WORDS.has(t.toLowerCase()));
+	if (tokens.length === 0) {
+		const fallback = safe.split(/\s+/).find((t) => t.length >= 2);
+		return fallback ? fallback.toLowerCase() : "";
+	}
+	return tokens.slice(0, 2).join(" ").toLowerCase();
+}
+// src/components/MoveToGroupModal.tsx
+var GROUP_OPTIONS = [
+	{
+		id: "otp",
+		label: CATEGORY_LABELS.otp,
+		icon: KeyRound
+	},
+	{
+		id: "family",
+		label: CATEGORY_LABELS.family,
+		icon: Users
+	},
+	{
+		id: "friends",
+		label: CATEGORY_LABELS.friends,
+		icon: UserCheck
+	},
+	{
+		id: "bank",
+		label: CATEGORY_LABELS.bank,
+		icon: Landmark
+	},
+	{
+		id: "promo",
+		label: CATEGORY_LABELS.promo,
+		icon: Tag
+	},
+	{
+		id: "spam",
+		label: CATEGORY_LABELS.spam,
+		icon: ShieldAlert
+	}
+];
+function MoveToGroupModal({ open, thread, threads, messageText = "", initialScope = "similar", onClose, onMoveSender, onCreateKeywordRule }) {
+	const [scope, setScope] = import_react.useState(initialScope);
+	const [keyword, setKeyword] = import_react.useState("");
+	const [selectedGroup, setSelectedGroup] = import_react.useState("promo");
+	import_react.useEffect(() => {
+		if (!open || !thread) return;
+		setScope(initialScope);
+		const suggested = extractSuggestedKeyword(messageText);
+		setKeyword(suggested || (thread.senderName || "").trim().toLowerCase());
+		setSelectedGroup(thread.category);
+	}, [
+		open,
+		thread?.id,
+		messageText,
+		initialScope
+	]);
+	import_react.useEffect(() => {
+		if (!open) return;
+		const onKey = (e) => {
+			if (e.key === "Escape") onClose();
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [open, onClose]);
+	const matchingCount = import_react.useMemo(() => {
+		if (scope !== "similar") return 1;
+		const q = keyword.trim().toLowerCase();
+		if (!q) return 0;
+		return threads.filter((t) => t.senderName.toLowerCase().includes(q) || t.senderHandle.toLowerCase().includes(q) || t.messages.some((m) => m.text.toLowerCase().includes(q))).length;
+	}, [
+		scope,
+		keyword,
+		threads
+	]);
+	if (!open || !thread) return null;
+	const trimmedKeyword = keyword.trim();
+	const canSubmit = scope === "sender" || trimmedKeyword.length >= 2;
+	const handleSubmit = (e) => {
+		e.preventDefault();
+		if (!canSubmit) return;
+		if (scope === "sender") onMoveSender(thread.id, selectedGroup);
+		else onCreateKeywordRule(trimmedKeyword, selectedGroup);
+		onClose();
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": "Move messages to group",
+		onClick: onClose,
+		className: "fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4",
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+			onSubmit: handleSubmit,
+			onClick: (e) => e.stopPropagation(),
+			className: "w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden",
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-2.5 min-w-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "h-8 w-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(FolderInput, {
+								className: "h-4 w-4",
+								"aria-hidden": "true"
+							})
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "min-w-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+								className: "text-sm font-semibold text-slate-900 truncate",
+								children: "Move to group"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-xs text-slate-500 truncate",
+								children: thread.senderName
+							})]
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: onClose,
+						"aria-label": "Close move to group dialog",
+						className: "h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "p-5 space-y-4",
+					children: [
+						messageText.trim() && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600 line-clamp-2",
+							children: [
+								"“",
+								messageText.trim(),
+								"”"
+							]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "grid grid-cols-2 gap-2",
+							role: "radiogroup",
+							"aria-label": "Move scope",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								role: "radio",
+								"aria-checked": scope === "similar",
+								onClick: () => setScope("similar"),
+								className: `px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer ${scope === "similar" ? "border-teal-700 bg-teal-50/70 text-teal-950" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`,
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-xs font-semibold",
+									children: "Messages like this"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-[11px] text-slate-500 mt-0.5",
+									children: "Auto-sort by keyword"
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								role: "radio",
+								"aria-checked": scope === "sender",
+								onClick: () => setScope("sender"),
+								className: `px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer ${scope === "sender" ? "border-teal-700 bg-teal-50/70 text-teal-950" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`,
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-xs font-semibold",
+									children: "This sender only"
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "text-[11px] text-slate-500 mt-0.5 truncate",
+									children: ["Always group ", thread.senderName]
+								})]
+							})]
+						}),
+						scope === "similar" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "space-y-1.5",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+									htmlFor: "move-group-keyword",
+									className: "block text-xs font-medium text-slate-700",
+									children: "Match messages containing"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									id: "move-group-keyword",
+									type: "text",
+									value: keyword,
+									onChange: (e) => setKeyword(e.target.value),
+									placeholder: "e.g. order shipped, invoice, alert",
+									className: "w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700 focus:border-teal-700"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-[11px] text-slate-500",
+									children: trimmedKeyword.length < 2 ? "Enter at least 2 characters to create an auto-sort rule." : `${matchingCount} existing conversation${matchingCount === 1 ? " matches" : "s match"} “${trimmedKeyword}”. Future matches will move automatically.`
+								})
+							]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "space-y-1.5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "text-xs font-medium text-slate-700",
+								children: "Choose destination group"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "grid grid-cols-3 gap-2",
+								children: GROUP_OPTIONS.map((opt) => {
+									const Icon = opt.icon;
+									const active = selectedGroup === opt.id;
+									return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => setSelectedGroup(opt.id),
+										"aria-pressed": active,
+										className: `flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${active ? "border-teal-700 bg-teal-700 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`,
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
+											className: "h-4 w-4",
+											"aria-hidden": "true"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: opt.label })]
+									}, opt.id);
+								})
+							})]
+						})
+					]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: onClose,
+						className: "px-3.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-200/70 cursor-pointer",
+						children: "Cancel"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "submit",
+						disabled: !canSubmit,
+						className: "px-4 py-2 rounded-lg text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer",
+						children: scope === "sender" ? `Move to ${CATEGORY_LABELS[selectedGroup]}` : `Move & save rule`
+					})]
+				})
+			]
+		})
+	});
 }
 // src/utils/phoneHelpers.ts
 function normalizePhoneNumber(raw) {
@@ -13984,7 +14333,7 @@ async function compressImageFile(file) {
 		reader.readAsDataURL(file);
 	});
 }
-function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, currentActorId, categoryFilter, onChangeCategoryFilter, selectedThreadId, onSelectThread, onSendReply, onScheduleReply, onSendScheduledNow, onCancelScheduled, onToggleReaction, onToggleStarMessage, onTogglePinThread, onToggleMuteThread, onToggleArchiveThread, onCleanupExpiredOtps, onTypingChange, onMoveCategory, onDeleteThread, onOpenSimulator, onOpenNewMessage, onStartCall, privacySettings, otpRetention, unlockedCategories, onOpenPrivacyModal, onRequestUnlockCategory, onOpenSafetyNumber }) {
+function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, currentActorId, categoryFilter, onChangeCategoryFilter, selectedThreadId, onSelectThread, onSendReply, onScheduleReply, onSendScheduledNow, onCancelScheduled, onToggleReaction, onToggleStarMessage, onTogglePinThread, onToggleMuteThread, onToggleArchiveThread, onCleanupExpiredOtps, onTypingChange, onMoveCategory, onAddRule, onDeleteThread, onOpenSimulator, onOpenNewMessage, onStartCall, privacySettings, otpRetention, unlockedCategories, onOpenPrivacyModal, onRequestUnlockCategory, onOpenSafetyNumber, mobileShowDetail, onChangeMobileShowDetail, onRegisterOverlayCloser }) {
 	const [channelFilter, setChannelFilter] = import_react.useState("all");
 	const [searchQuery, setSearchQuery] = import_react.useState("");
 	const [draftsByThread, setDraftsByThread] = import_react.useState({});
@@ -13992,10 +14341,12 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 	const [replyingTo, setReplyingTo] = import_react.useState(null);
 	const [pendingAttachment, setPendingAttachment] = import_react.useState(null);
 	const [reactPickerMsgId, setReactPickerMsgId] = import_react.useState(null);
+	const [selectedMsgId, setSelectedMsgId] = import_react.useState(null);
 	const [showScheduleMenu, setShowScheduleMenu] = import_react.useState(false);
+	const [showThreadMenu, setShowThreadMenu] = import_react.useState(false);
+	const [moveGroupTarget, setMoveGroupTarget] = import_react.useState(null);
 	const [lightboxImage, setLightboxImage] = import_react.useState(null);
 	const [copiedCode, setCopiedCode] = import_react.useState(null);
-	const [mobileShowDetail, setMobileShowDetail] = import_react.useState(false);
 	const [summaryExpanded, setSummaryExpanded] = import_react.useState(false);
 	const [visibleThreadCount, setVisibleThreadCount] = import_react.useState(100);
 	const [visibleMessageCount, setVisibleMessageCount] = import_react.useState(120);
@@ -14076,11 +14427,52 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 			setReplyingTo(null);
 			setPendingAttachment(null);
 			setReactPickerMsgId(null);
+			setSelectedMsgId(null);
 			setShowScheduleMenu(false);
+			setShowThreadMenu(false);
 			setSummaryExpanded(false);
 			setVisibleMessageCount(120);
 		}
 	}, [activeThread?.id]);
+	import_react.useEffect(() => {
+		if (!onRegisterOverlayCloser) return;
+		onRegisterOverlayCloser(() => {
+			if (lightboxImage) {
+				setLightboxImage(null);
+				return true;
+			}
+			if (moveGroupTarget) {
+				setMoveGroupTarget(null);
+				return true;
+			}
+			if (showThreadMenu) {
+				setShowThreadMenu(false);
+				return true;
+			}
+			if (showScheduleMenu) {
+				setShowScheduleMenu(false);
+				return true;
+			}
+			if (reactPickerMsgId) {
+				setReactPickerMsgId(null);
+				return true;
+			}
+			if (selectedMsgId) {
+				setSelectedMsgId(null);
+				return true;
+			}
+			return false;
+		});
+		return () => onRegisterOverlayCloser(null);
+	}, [
+		onRegisterOverlayCloser,
+		lightboxImage,
+		moveGroupTarget,
+		showThreadMenu,
+		showScheduleMenu,
+		reactPickerMsgId,
+		selectedMsgId
+	]);
 	import_react.useEffect(() => {
 		setVisibleThreadCount(100);
 	}, [
@@ -14249,7 +14641,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 											return;
 										}
 										onChangeCategoryFilter(item.id);
-										setMobileShowDetail(false);
+										onChangeMobileShowDetail(false);
 									},
 									"aria-pressed": active,
 									className: `w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${active ? "bg-teal-50 text-teal-900 font-semibold" : "text-slate-700 hover:bg-slate-100 font-medium"}`,
@@ -14284,7 +14676,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 									type: "button",
 									onClick: () => {
 										onChangeCategoryFilter(item.id);
-										setMobileShowDetail(false);
+										onChangeMobileShowDetail(false);
 									},
 									"aria-pressed": active,
 									className: `w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${active ? "bg-teal-50 text-teal-900 font-semibold" : "text-slate-700 hover:bg-slate-100 font-medium"}`,
@@ -14550,7 +14942,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 							type: "button",
 							onClick: () => {
 								onSelectThread(thread.id);
-								setMobileShowDetail(true);
+								onChangeMobileShowDetail(true);
 							},
 							className: `w-full text-left px-4 py-3.5 flex items-start gap-3 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 ${isSelected ? "bg-teal-50/70" : "hover:bg-slate-50"}`,
 							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
@@ -14674,7 +15066,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 							children: [
 								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
-									onClick: () => setMobileShowDetail(false),
+									onClick: () => onChangeMobileShowDetail(false),
 									"aria-label": "Back to conversation list",
 									className: "md:hidden h-9 w-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 shrink-0 cursor-pointer",
 									children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowLeft, {
@@ -14790,7 +15182,10 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
-									onClick: () => onToggleArchiveThread(activeThread.id),
+									onClick: () => {
+										onToggleArchiveThread(activeThread.id);
+										if (!activeThread.archived) onChangeMobileShowDetail(false);
+									},
 									"aria-label": activeThread.archived ? "Unarchive conversation" : "Archive conversation",
 									title: activeThread.archived ? "Unarchive" : "Archive",
 									className: "hidden sm:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer",
@@ -14819,16 +15214,119 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
+									onClick: () => setMoveGroupTarget({
+										thread: activeThread,
+										messageText: latestActiveIncoming?.text ?? "",
+										initialScope: "similar"
+									}),
+									"aria-label": "Move similar messages to a group",
+									title: "Move similar messages to a group",
+									className: "hidden sm:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-teal-50 hover:text-teal-800 transition-colors cursor-pointer",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(FolderInput, {
+										className: "h-4 w-4",
+										"aria-hidden": "true"
+									})
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
 									onClick: () => {
 										onDeleteThread(activeThread.id);
-										setMobileShowDetail(false);
+										onChangeMobileShowDetail(false);
 									},
 									"aria-label": `Delete conversation with ${activeThread.senderName}`,
-									className: "h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer",
+									className: "hidden sm:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer",
 									children: /* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
 										className: "h-4 w-4",
 										"aria-hidden": "true"
 									})
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "relative sm:hidden",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => setShowThreadMenu((prev) => !prev),
+										"aria-label": "More conversation options",
+										"aria-expanded": showThreadMenu,
+										className: "h-8 w-8 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(EllipsisVertical, {
+											className: "h-4 w-4",
+											"aria-hidden": "true"
+										})
+									}), showThreadMenu && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "fixed inset-0 z-30",
+										onClick: () => setShowThreadMenu(false),
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										role: "menu",
+										className: "absolute right-0 top-10 z-40 w-56 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 text-sm",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												role: "menuitem",
+												onClick: () => {
+													setShowThreadMenu(false);
+													setMoveGroupTarget({
+														thread: activeThread,
+														messageText: latestActiveIncoming?.text ?? "",
+														initialScope: "similar"
+													});
+												},
+												className: "w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left text-slate-800 hover:bg-slate-50 cursor-pointer",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderInput, {
+													className: "h-4 w-4 text-teal-700 shrink-0",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Move to group…" })]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												role: "menuitem",
+												onClick: () => {
+													setShowThreadMenu(false);
+													onToggleMuteThread(activeThread.id);
+												},
+												className: "w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left text-slate-800 hover:bg-slate-50 cursor-pointer",
+												children: [activeThread.muted ? /* @__PURE__ */ import_jsx_runtime.jsx(Bell, {
+													className: "h-4 w-4 text-slate-500 shrink-0",
+													"aria-hidden": "true"
+												}) : /* @__PURE__ */ import_jsx_runtime.jsx(BellOff, {
+													className: "h-4 w-4 text-slate-500 shrink-0",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: activeThread.muted ? "Unmute notifications" : "Mute notifications" })]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												role: "menuitem",
+												onClick: () => {
+													setShowThreadMenu(false);
+													onToggleArchiveThread(activeThread.id);
+													if (!activeThread.archived) onChangeMobileShowDetail(false);
+												},
+												className: "w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left text-slate-800 hover:bg-slate-50 cursor-pointer",
+												children: [activeThread.archived ? /* @__PURE__ */ import_jsx_runtime.jsx(ArchiveRestore, {
+													className: "h-4 w-4 text-slate-500 shrink-0",
+													"aria-hidden": "true"
+												}) : /* @__PURE__ */ import_jsx_runtime.jsx(Archive, {
+													className: "h-4 w-4 text-slate-500 shrink-0",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: activeThread.archived ? "Unarchive conversation" : "Archive conversation" })]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "my-1 border-t border-slate-100" }),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												role: "menuitem",
+												onClick: () => {
+													setShowThreadMenu(false);
+													onDeleteThread(activeThread.id);
+													onChangeMobileShowDetail(false);
+												},
+												className: "w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left text-rose-700 hover:bg-rose-50 cursor-pointer",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
+													className: "h-4 w-4 shrink-0",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Delete conversation" })]
+											})
+										]
+									})] })]
 								})
 							]
 						})]
@@ -15040,13 +15538,15 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 								const isOut = msg.direction === "outgoing";
 								const suspiciousLinks = !isOut ? detectSuspiciousLinks(msg.text) : [];
 								const pickerOpen = reactPickerMsgId === msg.id;
+								const actionsOpen = pickerOpen || selectedMsgId === msg.id;
 								return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: `group flex flex-col ${isOut ? "items-end" : "items-start"}`,
 									children: [
 										/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 											className: `flex items-end gap-1.5 max-w-full ${isOut ? "flex-row-reverse" : "flex-row"}`,
 											children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-												className: `max-w-[82%] sm:max-w-[520px] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${isOut ? msg.channel === "chat" ? "bg-teal-700 text-white rounded-br-sm" : "bg-slate-800 text-white rounded-br-sm" : "bg-white text-slate-900 border border-slate-200 rounded-bl-sm"}`,
+												onClick: () => setSelectedMsgId((prev) => prev === msg.id ? null : msg.id),
+												className: `max-w-[82%] sm:max-w-[520px] rounded-2xl px-4 py-2.5 text-sm leading-relaxed cursor-pointer sm:cursor-default ${isOut ? msg.channel === "chat" ? "bg-teal-700 text-white rounded-br-sm" : "bg-slate-800 text-white rounded-br-sm" : "bg-white text-slate-900 border border-slate-200 rounded-bl-sm"}`,
 												children: [
 													msg.replyTo && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 														className: `mb-2 px-2.5 py-1.5 rounded-lg border-l-2 text-xs ${isOut ? "bg-black/15 border-white/60 text-white/90" : "bg-slate-50 border-teal-700 text-slate-600"}`,
@@ -15138,7 +15638,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 													})
 												]
 											}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-												className: `flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity ${pickerOpen ? "opacity-100" : ""}`,
+												className: `flex items-center gap-0.5 transition-opacity ${actionsOpen ? "opacity-100" : "opacity-0 pointer-events-none sm:pointer-events-auto group-hover:opacity-100 focus-within:opacity-100"}`,
 												children: [
 													/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 														type: "button",
@@ -15170,6 +15670,24 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 														className: `h-7 w-7 flex items-center justify-center rounded-md cursor-pointer ${msg.starred ? "text-amber-500 hover:bg-amber-50" : "text-slate-400 hover:text-slate-700 hover:bg-slate-200/70"}`,
 														children: /* @__PURE__ */ import_jsx_runtime.jsx(Star, {
 															className: `h-3.5 w-3.5 ${msg.starred ? "fill-amber-500" : ""}`,
+															"aria-hidden": "true"
+														})
+													}),
+													/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+														type: "button",
+														onClick: () => {
+															setSelectedMsgId(null);
+															setMoveGroupTarget({
+																thread: activeThread,
+																messageText: msg.text,
+																initialScope: msg.text.trim() ? "similar" : "sender"
+															});
+														},
+														"aria-label": "Move messages like this to a group",
+														title: "Move to group",
+														className: "h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-teal-700 hover:bg-teal-50 cursor-pointer",
+														children: /* @__PURE__ */ import_jsx_runtime.jsx(FolderInput, {
+															className: "h-3.5 w-3.5",
 															"aria-hidden": "true"
 														})
 													})
@@ -15509,6 +16027,24 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 					onClick: (e) => e.stopPropagation(),
 					className: "max-h-[85vh] max-w-[92vw] rounded-xl object-contain"
 				})]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(MoveToGroupModal, {
+				open: moveGroupTarget !== null,
+				thread: moveGroupTarget?.thread ?? null,
+				threads,
+				messageText: moveGroupTarget?.messageText ?? "",
+				initialScope: moveGroupTarget?.initialScope ?? "similar",
+				onClose: () => setMoveGroupTarget(null),
+				onMoveSender: onMoveCategory,
+				onCreateKeywordRule: (pattern, category) => {
+					onAddRule({
+						label: `Group “${pattern}” in ${CATEGORY_LABELS[category]}`,
+						matchType: "keyword",
+						pattern,
+						targetCategory: category,
+						enabled: true
+					});
+				}
 			})
 		]
 	});
@@ -15579,6 +16115,31 @@ function parseCallDeepLink(search) {
 }
 function buildCallInviteUrl(roomId, mode, currentOrigin) {
 	return `${resolveInstallQrUrl(currentOrigin)}/?call=${encodeURIComponent(roomId)}&mode=${mode}`;
+}
+function resolveCallApiBaseUrl(options = {}) {
+	const configured = options.configuredUrl?.trim();
+	if (configured) try {
+		const parsed = new URL(configured);
+		if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.origin;
+		if (parsed.protocol === "ws:" || parsed.protocol === "wss:") return `${parsed.protocol === "wss:" ? "https:" : "http:"}//${parsed.host}`;
+	} catch {}
+	const origin = options.origin?.trim();
+	if (origin) try {
+		const parsed = new URL(origin);
+		const host = parsed.hostname.toLowerCase();
+		if (Boolean(options.isNative) || parsed.protocol === "capacitor:" || parsed.protocol === "ionic:" || parsed.protocol === "file:" || Boolean(options.isNative) && (host === "localhost" || host === "127.0.0.1")) return resolveInstallQrUrl(void 0);
+		if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.origin;
+	} catch {}
+	return resolveInstallQrUrl(void 0);
+}
+function resolveCallWebSocketUrl(options = {}) {
+	const base = resolveCallApiBaseUrl(options);
+	try {
+		const parsed = new URL(base);
+		return `${parsed.protocol === "http:" ? "ws:" : "wss:"}//${parsed.host}/ws/calls`;
+	} catch {
+		return `${resolveInstallQrUrl(void 0).replace(/^http/, "ws")}/ws/calls`;
+	}
 }
 function formatCameraLabel(label, index) {
 	const cleaned = label.trim().replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, "");
@@ -16611,54 +17172,57 @@ function CallsView({ history, profile, onlineUsers, threads, blockedNumbers, aut
 						children: "No internet calls yet."
 					}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 						className: "divide-y divide-slate-100",
-						children: safeHistory.slice(0, 30).map((entry) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "px-4 py-3 flex items-center justify-between gap-3",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center gap-3 min-w-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center shrink-0",
+						children: safeHistory.slice(0, 30).map((entry) => {
+							const safePeerName = (typeof entry.peerName === "string" ? entry.peerName.trim() : "") || (typeof entry.roomId === "string" ? entry.roomId.trim() : "") || "Unknown Caller";
+							return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3 flex items-center justify-between gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-3 min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center shrink-0",
+										children: entry.mode === "video" ? /* @__PURE__ */ import_jsx_runtime.jsx(Video, {
+											className: "h-4 w-4 text-teal-700",
+											"aria-hidden": "true"
+										}) : /* @__PURE__ */ import_jsx_runtime.jsx(Phone, {
+											className: "h-4 w-4 text-teal-700",
+											"aria-hidden": "true"
+										})
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "min-w-0",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "text-sm font-medium text-slate-900 truncate",
+											children: safePeerName
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+											className: "text-xs text-slate-500",
+											children: [
+												entry.status === "connected" ? formatCallDuration(entry.durationSec) : "Unanswered",
+												" ",
+												"· ",
+												formatTimestamp(entry.timestamp)
+											]
+										})]
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => onStartCall({
+										roomId: entry.roomId,
+										peerName: safePeerName,
+										threadId: entry.threadId,
+										avatarUrl: entry.avatarUrl,
+										mode: entry.mode
+									}),
+									"aria-label": `Call back ${safePeerName}`,
+									className: "p-2 rounded-lg text-teal-700 hover:bg-teal-50 transition-colors cursor-pointer shrink-0",
 									children: entry.mode === "video" ? /* @__PURE__ */ import_jsx_runtime.jsx(Video, {
-										className: "h-4 w-4 text-teal-700",
+										className: "h-4 w-4",
 										"aria-hidden": "true"
 									}) : /* @__PURE__ */ import_jsx_runtime.jsx(Phone, {
-										className: "h-4 w-4 text-teal-700",
+										className: "h-4 w-4",
 										"aria-hidden": "true"
 									})
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "min-w-0",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-										className: "text-sm font-medium text-slate-900 truncate",
-										children: entry.peerName
-									}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-										className: "text-xs text-slate-500",
-										children: [
-											entry.status === "connected" ? formatCallDuration(entry.durationSec) : "Unanswered",
-											" ",
-											"· ",
-											formatTimestamp(entry.timestamp)
-										]
-									})]
 								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: () => onStartCall({
-									roomId: entry.roomId,
-									peerName: entry.peerName,
-									threadId: entry.threadId,
-									avatarUrl: entry.avatarUrl,
-									mode: entry.mode
-								}),
-								"aria-label": `Call back ${entry.peerName}`,
-								className: "p-2 rounded-lg text-teal-700 hover:bg-teal-50 transition-colors cursor-pointer shrink-0",
-								children: entry.mode === "video" ? /* @__PURE__ */ import_jsx_runtime.jsx(Video, {
-									className: "h-4 w-4",
-									"aria-hidden": "true"
-								}) : /* @__PURE__ */ import_jsx_runtime.jsx(Phone, {
-									className: "h-4 w-4",
-									"aria-hidden": "true"
-								})
-							})]
-						}, entry.id))
+							}, entry.id);
+						})
 					})]
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
@@ -19314,6 +19878,7 @@ function useWebRTCCall({ roomId, mode, displayName, onRemoteConnectedChange }) {
 	const localStreamRef = import_react.useRef(null);
 	const peerConnectionsRef = import_react.useRef(/* @__PURE__ */ new Map());
 	const pendingIceRef = import_react.useRef(/* @__PURE__ */ new Map());
+	const knownPeersRef = import_react.useRef(/* @__PURE__ */ new Map());
 	const screenTrackRef = import_react.useRef(null);
 	const closedRef = import_react.useRef(false);
 	const reconnectTimerRef = import_react.useRef(null);
@@ -19531,10 +20096,23 @@ function useWebRTCCall({ roomId, mode, displayName, onRemoteConnectedChange }) {
 	}, []);
 	import_react.useEffect(() => {
 		closedRef.current = false;
+		const iceAbortController = new AbortController();
+		const serverUrlOptions = {
+			configuredUrl: void 0,
+			origin: typeof window !== "undefined" ? window.location.origin : void 0,
+			isNative: Capacitor.isNativePlatform()
+		};
 		const connectSignaling = () => {
 			if (closedRef.current) return;
-			const wsUrl = `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws/calls`;
-			const ws = new WebSocket(wsUrl);
+			const wsUrl = resolveCallWebSocketUrl(serverUrlOptions);
+			let ws;
+			try {
+				ws = new WebSocket(wsUrl);
+			} catch {
+				setSignalingStatus("error");
+				setErrorMessage("Could not connect to call signaling server.");
+				return;
+			}
 			wsRef.current = ws;
 			ws.onopen = () => {
 				if (closedRef.current) {
@@ -19570,26 +20148,63 @@ function useWebRTCCall({ roomId, mode, displayName, onRemoteConnectedChange }) {
 					return;
 				}
 				if (type === "call:room-state") {
-					const peers = msg.peers || [];
+					const peers = Array.isArray(msg.peers) ? msg.peers : [];
 					for (const p of peers) {
-						const pc = ensurePeerConnection(p);
-						await createAndSendOffer(pc, p.peerId);
+						if (!p?.peerId) continue;
+						const safePeer = {
+							peerId: p.peerId,
+							displayName: (typeof p.displayName === "string" ? p.displayName.trim() : "") || "Caller",
+							mode: p.mode === "audio" ? "audio" : "video",
+							audioEnabled: typeof p.audioEnabled === "boolean" ? p.audioEnabled : true,
+							videoEnabled: typeof p.videoEnabled === "boolean" ? p.videoEnabled : p.mode !== "audio"
+						};
+						knownPeersRef.current.set(safePeer.peerId, {
+							displayName: safePeer.displayName,
+							mode: safePeer.mode,
+							audioEnabled: safePeer.audioEnabled,
+							videoEnabled: safePeer.videoEnabled
+						});
+						const pc = ensurePeerConnection(safePeer);
+						await createAndSendOffer(pc, safePeer.peerId);
 					}
 					return;
 				}
 				if (type === "call:peer-joined") {
-					const peer = msg.peer;
-					if (!peer || peer.peerId === peerIdRef.current) return;
-					ensurePeerConnection(peer);
+					const rawPeer = msg.peer;
+					if (!rawPeer?.peerId || rawPeer.peerId === peerIdRef.current) return;
+					const safePeer = {
+						peerId: rawPeer.peerId,
+						displayName: (typeof rawPeer.displayName === "string" ? rawPeer.displayName.trim() : "") || "Caller",
+						mode: rawPeer.mode === "audio" ? "audio" : "video",
+						audioEnabled: typeof rawPeer.audioEnabled === "boolean" ? rawPeer.audioEnabled : true,
+						videoEnabled: typeof rawPeer.videoEnabled === "boolean" ? rawPeer.videoEnabled : rawPeer.mode !== "audio"
+					};
+					knownPeersRef.current.set(safePeer.peerId, {
+						displayName: safePeer.displayName,
+						mode: safePeer.mode,
+						audioEnabled: safePeer.audioEnabled,
+						videoEnabled: safePeer.videoEnabled
+					});
+					ensurePeerConnection(safePeer);
 					return;
 				}
 				if (type === "call:peer-left") {
 					const peerId = typeof msg.peerId === "string" ? msg.peerId : "";
-					if (peerId) closePeerConnection(peerId);
+					if (peerId) {
+						knownPeersRef.current.delete(peerId);
+						closePeerConnection(peerId);
+					}
 					return;
 				}
 				if (type === "call:media-state") {
 					const peerId = typeof msg.peerId === "string" ? msg.peerId : "";
+					const prevKnown = knownPeersRef.current.get(peerId);
+					if (prevKnown) knownPeersRef.current.set(peerId, {
+						...prevKnown,
+						audioEnabled: typeof msg.audioEnabled === "boolean" ? msg.audioEnabled : prevKnown.audioEnabled,
+						videoEnabled: typeof msg.videoEnabled === "boolean" ? msg.videoEnabled : prevKnown.videoEnabled,
+						mode: msg.mode === "audio" || msg.mode === "video" ? msg.mode : prevKnown.mode
+					});
 					setRemotePeers((prev) => prev.map((p) => p.peerId === peerId ? {
 						...p,
 						audioEnabled: typeof msg.audioEnabled === "boolean" ? msg.audioEnabled : p.audioEnabled,
@@ -19602,12 +20217,24 @@ function useWebRTCCall({ roomId, mode, displayName, onRemoteConnectedChange }) {
 					const fromPeerId = typeof msg.fromPeerId === "string" ? msg.fromPeerId : "";
 					const sdp = msg.sdp;
 					if (!fromPeerId || !sdp) return;
+					const serverPeer = msg.fromPeer && typeof msg.fromPeer === "object" ? msg.fromPeer : null;
+					const known = knownPeersRef.current.get(fromPeerId);
+					const resolvedDisplayName = (typeof serverPeer?.displayName === "string" ? serverPeer.displayName.trim() : "") || known?.displayName || "Caller";
+					const resolvedMode = serverPeer?.mode === "audio" || serverPeer?.mode === "video" ? serverPeer.mode : known?.mode ?? mode;
+					const resolvedAudioEnabled = typeof serverPeer?.audioEnabled === "boolean" ? serverPeer.audioEnabled : known?.audioEnabled ?? true;
+					const resolvedVideoEnabled = typeof serverPeer?.videoEnabled === "boolean" ? serverPeer.videoEnabled : known?.videoEnabled ?? resolvedMode === "video";
+					knownPeersRef.current.set(fromPeerId, {
+						displayName: resolvedDisplayName,
+						mode: resolvedMode,
+						audioEnabled: resolvedAudioEnabled,
+						videoEnabled: resolvedVideoEnabled
+					});
 					const pc = ensurePeerConnection({
 						peerId: fromPeerId,
-						displayName: "Caller",
-						mode: "video",
-						audioEnabled: true,
-						videoEnabled: true
+						displayName: resolvedDisplayName,
+						mode: resolvedMode,
+						audioEnabled: resolvedAudioEnabled,
+						videoEnabled: resolvedVideoEnabled
 					});
 					try {
 						await pc.setRemoteDescription(new RTCSessionDescription(sdp));
@@ -19661,13 +20288,28 @@ function useWebRTCCall({ roomId, mode, displayName, onRemoteConnectedChange }) {
 			};
 		};
 		const boot = async () => {
+			const iceTimeout = window.setTimeout(() => iceAbortController.abort(), 5e3);
 			try {
-				const res = await fetch("/api/calls/ice-config");
-				if (res.ok) {
+				const apiBase = resolveCallApiBaseUrl(serverUrlOptions);
+				const res = await fetch(`${apiBase}/api/calls/ice-config`, { signal: iceAbortController.signal });
+				if (!res.ok) console.warn(`ICE config request returned HTTP ${res.status}; using default STUN servers.`);
+				else {
 					const data = await res.json();
-					if (data.iceServers && data.iceServers.length > 0) iceServersRef.current = data.iceServers;
+					const validServers = Array.isArray(data?.iceServers) ? data.iceServers.filter((entry) => {
+						if (!entry || typeof entry !== "object") return false;
+						const urls = entry.urls;
+						if (typeof urls === "string") return urls.trim().length > 0;
+						if (Array.isArray(urls)) return urls.some((u) => typeof u === "string" && u.trim().length > 0);
+						return false;
+					}) : [];
+					if (validServers.length > 0) iceServersRef.current = validServers;
+					else console.warn("ICE config response contained no valid servers; using default STUN servers.");
 				}
-			} catch {}
+			} catch (err) {
+				if (!(err instanceof DOMException && err.name === "AbortError")) console.warn("Failed to fetch ICE config; using default STUN servers.", err);
+			} finally {
+				window.clearTimeout(iceTimeout);
+			}
 			const stream = await acquireLocalMedia(mode === "video", "user");
 			if (closedRef.current) {
 				stream?.getTracks().forEach((t) => t.stop());
@@ -19684,6 +20326,7 @@ function useWebRTCCall({ roomId, mode, displayName, onRemoteConnectedChange }) {
 		boot();
 		return () => {
 			closedRef.current = true;
+			iceAbortController.abort();
 			if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
 			const ws = wsRef.current;
 			if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({
@@ -19697,6 +20340,7 @@ function useWebRTCCall({ roomId, mode, displayName, onRemoteConnectedChange }) {
 			for (const pc of peerConnectionsRef.current.values()) pc.close();
 			peerConnectionsRef.current.clear();
 			pendingIceRef.current.clear();
+			knownPeersRef.current.clear();
 			localStreamRef.current?.getTracks().forEach((t) => t.stop());
 			localStreamRef.current = null;
 		};
@@ -20397,6 +21041,7 @@ function RemoteVideoTile({ peer, fullscreen }) {
 		el.srcObject = peer.stream;
 	}, [peer.stream]);
 	const showVideo = Boolean(peer.stream && peer.videoEnabled && peer.stream.getVideoTracks().length > 0);
+	const safeName = (typeof peer.displayName === "string" ? peer.displayName.trim() : "") || "Caller";
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: `relative overflow-hidden bg-slate-800 flex items-center justify-center h-full w-full ${fullscreen ? "rounded-none border-0" : "rounded-2xl border border-slate-700/80 min-h-[240px]"}`,
 		children: [
@@ -20410,10 +21055,10 @@ function RemoteVideoTile({ peer, fullscreen }) {
 				className: "flex flex-col items-center gap-3 p-6 text-center",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "h-20 w-20 rounded-full bg-slate-700 text-slate-100 flex items-center justify-center text-2xl font-bold",
-					children: peer.displayName.slice(0, 2).toUpperCase()
+					children: safeName.slice(0, 2).toUpperCase()
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "text-base font-semibold text-white",
-					children: peer.displayName
+					children: safeName
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "text-xs text-slate-300 mt-0.5",
 					children: peer.stream ? "Audio connected" : "Connecting..."
@@ -20421,7 +21066,7 @@ function RemoteVideoTile({ peer, fullscreen }) {
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-slate-950/75 text-white text-xs font-medium flex items-center gap-1.5",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: peer.displayName }), !peer.audioEnabled && /* @__PURE__ */ import_jsx_runtime.jsx(MicOff, {
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: safeName }), !peer.audioEnabled && /* @__PURE__ */ import_jsx_runtime.jsx(MicOff, {
 					className: "h-3 w-3 text-rose-300",
 					"aria-label": "Muted"
 				})]
@@ -20462,8 +21107,9 @@ function CallModal({ session, displayName, ringStatusText, onEnd }) {
 	const primaryRemotePeer = call.remotePeers[0] ?? null;
 	const isMirrored = !call.isScreenSharing && call.cameraControls.facingMode === "user";
 	const previewScale = !call.cameraControls.isHardwareZoom && !call.isScreenSharing ? call.cameraControls.zoomValue : 1;
+	const safePeerName = (typeof session.peerName === "string" ? session.peerName.trim() : "") || (typeof session.peerPhone === "string" ? session.peerPhone.trim() : "") || "Caller";
 	const recorder = useCallRecorder({
-		peerName: session.peerName,
+		peerName: safePeerName,
 		localStream: call.localStream,
 		remoteStream: primaryRemotePeer?.stream ?? null,
 		localZoom: previewScale,
@@ -20584,7 +21230,7 @@ function CallModal({ session, displayName, ringStatusText, onEnd }) {
 		className: "fixed inset-0 z-50 bg-slate-950 text-white flex flex-col select-none",
 		role: "dialog",
 		"aria-modal": "true",
-		"aria-label": `${session.mode === "video" ? "Video" : "Audio"} call with ${session.peerName}`,
+		"aria-label": `${session.mode === "video" ? "Video" : "Audio"} call with ${safePeerName}`,
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: `h-16 px-4 sm:px-6 border-b border-slate-800/90 flex items-center justify-between gap-3 shrink-0 transition-opacity ${isFullscreen ? `absolute top-0 inset-x-0 z-30 bg-slate-950/75 backdrop-blur-sm border-b-0 ${chromeVisible ? "opacity-100" : "opacity-0 pointer-events-none"}` : ""}`,
@@ -20595,7 +21241,7 @@ function CallModal({ session, displayName, ringStatusText, onEnd }) {
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 								className: "truncate",
-								children: session.peerName
+								children: safePeerName
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 								className: "text-slate-500",
@@ -20705,7 +21351,7 @@ function CallModal({ session, displayName, ringStatusText, onEnd }) {
 						className: "flex flex-col items-center justify-center text-center max-w-md space-y-5 px-4",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
-								name: session.peerName,
+								name: safePeerName,
 								category: "friends",
 								src: session.avatarUrl,
 								size: "lg"
@@ -20714,7 +21360,7 @@ function CallModal({ session, displayName, ringStatusText, onEnd }) {
 								className: "space-y-1.5",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
 									className: "text-xl font-bold text-white",
-									children: session.peerName
+									children: safePeerName
 								}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
 									className: "text-sm text-slate-300 leading-relaxed",
 									children: [
@@ -21047,7 +21693,7 @@ function CallModal({ session, displayName, ringStatusText, onEnd }) {
 												children: "Record their video"
 											}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 												className: "text-[11px] text-slate-400",
-												children: hasRemoteMedia ? `${session.peerName} camera + call audio` : "Available once they join"
+												children: hasRemoteMedia ? `${safePeerName} camera + call audio` : "Available once they join"
 											})]
 										}), /* @__PURE__ */ import_jsx_runtime.jsx(Video, {
 											className: "h-4 w-4 text-teal-400 shrink-0",
@@ -23578,11 +24224,13 @@ function IncomingCallModal({ invite, callerRisk, onAccept, onDecline, onBlockAnd
 		stopRingtone();
 		onBlockAndDecline();
 	};
+	const safeFromPhone = typeof invite.fromPhone === "string" ? invite.fromPhone.trim() : "";
+	const safeFromName = (typeof invite.fromName === "string" ? invite.fromName.trim() : "") || safeFromPhone || "Unknown Caller";
 	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: "fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4",
 		role: "alertdialog",
 		"aria-modal": "true",
-		"aria-label": `Incoming ${invite.mode} call from ${invite.fromName}`,
+		"aria-label": `Incoming ${invite.mode === "video" ? "video" : "audio"} call from ${safeFromName}`,
 		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 text-white shadow-2xl p-8 flex flex-col items-center text-center space-y-5",
 			children: [
@@ -23595,7 +24243,7 @@ function IncomingCallModal({ invite, callerRisk, onAccept, onDecline, onBlockAnd
 					]
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
-					name: invite.fromName,
+					name: safeFromName,
 					category: callerRisk.level === "spam" ? "spam" : "friends",
 					size: "lg"
 				}),
@@ -23604,11 +24252,11 @@ function IncomingCallModal({ invite, callerRisk, onAccept, onDecline, onBlockAnd
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
 							className: "text-2xl font-bold text-white",
-							children: invite.fromName
+							children: safeFromName
 						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						safeFromPhone && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 							className: "text-sm font-mono text-slate-300",
-							children: invite.fromPhone
+							children: safeFromPhone
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${callerRisk.level === "spam" ? "bg-rose-500/20 text-rose-200 border border-rose-500/40" : callerRisk.level === "safe" ? "bg-teal-500/20 text-teal-200 border border-teal-500/40" : "bg-slate-800 text-slate-300 border border-slate-600"}`,
@@ -24329,8 +24977,18 @@ function useCallPresence({ profile, onCallAccepted, onCallDeclined, onIncomingCh
 				}
 			}
 			if (closedRef.current) return;
-			const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-			const ws = new WebSocket(`${protocol}//${window.location.host}/ws/calls`);
+			const wsUrl = resolveCallWebSocketUrl({
+				configuredUrl: void 0,
+				origin: typeof window !== "undefined" ? window.location.origin : void 0,
+				isNative: Capacitor.isNativePlatform()
+			});
+			let ws;
+			try {
+				ws = new WebSocket(wsUrl);
+			} catch {
+				setConnected(false);
+				return;
+			}
 			wsRef.current = ws;
 			ws.onopen = () => {
 				if (closedRef.current) {
@@ -24359,8 +25017,23 @@ function useCallPresence({ profile, onCallAccepted, onCallDeclined, onIncomingCh
 					return;
 				}
 				if (type === "ring:incoming") {
-					const invite = msg.invite;
-					if (invite?.callId && invite?.roomId) setIncomingInvite(invite);
+					const raw = msg.invite;
+					if (!raw || typeof raw !== "object") return;
+					const record = raw;
+					const callId = typeof record.callId === "string" ? record.callId.trim() : "";
+					const roomId = typeof record.roomId === "string" ? record.roomId.trim() : "";
+					if (!callId || !roomId) return;
+					const fromPhone = typeof record.fromPhone === "string" ? record.fromPhone.trim() : "";
+					const invite = {
+						callId,
+						roomId,
+						fromPhone,
+						fromName: (typeof record.fromName === "string" ? record.fromName.trim() : "") || fromPhone || "Unknown Caller",
+						toPhone: typeof record.toPhone === "string" ? record.toPhone.trim() : "",
+						mode: record.mode === "audio" ? "audio" : "video",
+						createdAt: typeof record.createdAt === "number" && Number.isFinite(record.createdAt) ? record.createdAt : Date.now()
+					};
+					setIncomingInvite(invite);
 					return;
 				}
 				if (type === "ring:cancelled") {
@@ -24415,28 +25088,36 @@ function useCallPresence({ profile, onCallAccepted, onCallDeclined, onIncomingCh
 					return;
 				}
 				if (type === "chat:incoming") {
-					const payload = msg.message;
+					const raw = msg.message;
+					if (!raw || typeof raw !== "object") return;
+					const payload = raw;
 					if (!payload?.id || !payload?.fromPhoneDigits) return;
+					const safeFromPhone = typeof payload.fromPhone === "string" ? payload.fromPhone.trim() : "";
+					const normalizedPayload = {
+						...payload,
+						fromPhone: safeFromPhone,
+						fromName: (typeof payload.fromName === "string" ? payload.fromName.trim() : "") || safeFromPhone || "Unknown"
+					};
 					setTypingByPhone((prev) => {
-						if (!prev[payload.fromPhoneDigits]) return prev;
+						if (!prev[normalizedPayload.fromPhoneDigits]) return prev;
 						const next = { ...prev };
-						delete next[payload.fromPhoneDigits];
+						delete next[normalizedPayload.fromPhoneDigits];
 						return next;
 					});
-					if (payload.encrypted && keypairRef.current) decryptChatText(payload.encrypted, keypairRef.current).then((plaintext) => {
+					if (normalizedPayload.encrypted && keypairRef.current) decryptChatText(normalizedPayload.encrypted, keypairRef.current).then((plaintext) => {
 						incomingChatRef.current?.({
-							...payload,
+							...normalizedPayload,
 							text: plaintext,
 							e2ee: true
 						});
 					}).catch(() => {
 						incomingChatRef.current?.({
-							...payload,
+							...normalizedPayload,
 							text: "[Unable to decrypt message — sender key changed]",
 							e2ee: true
 						});
 					});
-					else incomingChatRef.current?.(payload);
+					else incomingChatRef.current?.(normalizedPayload);
 					return;
 				}
 				if (type === "chat:sent") {
@@ -24732,6 +25413,8 @@ function App() {
 	const [showSimulator, setShowSimulator] = import_react.useState(false);
 	const [showNewMessage, setShowNewMessage] = import_react.useState(false);
 	const [showAccountModal, setShowAccountModal] = import_react.useState(false);
+	const [mobileShowDetail, setMobileShowDetail] = import_react.useState(false);
+	const [navReArmTick, setNavReArmTick] = import_react.useState(0);
 	const [blockedNumbers, setBlockedNumbers] = import_react.useState(() => {
 		const loaded = loadFromStorage(STORAGE_KEYS.blocked, []);
 		return Array.isArray(loaded) ? loaded : [];
@@ -24759,6 +25442,13 @@ function App() {
 	const rulesRef = import_react.useRef(rules);
 	const privacyRef = import_react.useRef(privacySettings);
 	const blockedRef = import_react.useRef(blockedNumbers);
+	const inboxOverlayCloserRef = import_react.useRef(null);
+	const backHandlerRef = import_react.useRef(() => false);
+	const historyGuardPushedRef = import_react.useRef(false);
+	const ignoreNextPopStateRef = import_react.useRef(false);
+	const registerInboxOverlayCloser = import_react.useCallback((closer) => {
+		inboxOverlayCloserRef.current = closer;
+	}, []);
 	import_react.useEffect(() => {
 		smsSyncedRef.current = smsSynced;
 		try {
@@ -25329,6 +26019,7 @@ function App() {
 		}
 		setCategoryFilter(result.category);
 		setActiveView("inbox");
+		setMobileShowDetail(true);
 		showToast(`Delivered to ${CATEGORY_LABELS[result.category]} inbox`);
 	};
 	const handleAddRule = (ruleData) => {
@@ -25397,11 +26088,13 @@ function App() {
 		if (!invite) return;
 		callDirectionRef.current = "joined";
 		presence.clearOutgoingRing();
+		const safePhone = typeof invite.fromPhone === "string" ? invite.fromPhone.trim() : "";
+		const safeName = (typeof invite.fromName === "string" ? invite.fromName.trim() : "") || safePhone || "Unknown Caller";
 		setActiveCall({
 			roomId: invite.roomId,
-			peerName: invite.fromName,
-			peerPhone: invite.fromPhone,
-			mode: invite.mode
+			peerName: safeName,
+			peerPhone: safePhone || void 0,
+			mode: invite.mode === "audio" ? "audio" : "video"
 		});
 	};
 	const handleDeclineIncomingCall = () => {
@@ -25429,7 +26122,10 @@ function App() {
 	};
 	const handleBlockAndDecline = () => {
 		const invite = presence.incomingInvite;
-		if (invite) handleBlockNumber(invite.fromPhone, invite.fromName, "spam");
+		if (invite && typeof invite.fromPhone === "string" && invite.fromPhone.trim()) {
+			const safeName = (typeof invite.fromName === "string" ? invite.fromName.trim() : "") || "Unknown Caller";
+			handleBlockNumber(invite.fromPhone.trim(), safeName, "spam");
+		}
 		presence.declineIncomingCall();
 	};
 	const handleToggleAutoBlock = () => {
@@ -25469,6 +26165,7 @@ function App() {
 			setSelectedThreadId(existing.id);
 			setCategoryFilter("all");
 			setActiveView("inbox");
+			setMobileShowDetail(true);
 			return;
 		}
 		const displayName = payload.name?.trim() || formatPhoneDisplay(normalized);
@@ -25496,6 +26193,7 @@ function App() {
 		setSelectedThreadId(newThread.id);
 		setCategoryFilter("all");
 		setActiveView("inbox");
+		setMobileShowDetail(true);
 		showToast(`Started conversation with ${displayName}`);
 	};
 	const handleEndCall = (summary) => {
@@ -25525,12 +26223,110 @@ function App() {
 			window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
 		}
 	};
+	const handleChangeView = (nextView) => {
+		if (nextView === "inbox") {
+			if (activeView === "inbox" && mobileShowDetail) {
+				setMobileShowDetail(false);
+				return;
+			}
+			setActiveView("inbox");
+			return;
+		}
+		setMobileShowDetail(false);
+		setActiveView(nextView);
+	};
+	const hasDeeperNavState = Boolean(activeCall || presence.incomingInvite || safetyNumberTarget || privacyModalMode !== null || showAccountModal || showInstallModal || showNewMessage || showSimulator || activeView === "inbox" && mobileShowDetail || activeView !== "inbox" || categoryFilter !== "all");
+	backHandlerRef.current = () => {
+		if (inboxOverlayCloserRef.current?.()) return true;
+		if (activeCall) {
+			handleEndCall({
+				durationSec: 0,
+				connected: false
+			});
+			return true;
+		}
+		if (presence.incomingInvite) {
+			presence.declineIncomingCall();
+			return true;
+		}
+		if (safetyNumberTarget) {
+			setSafetyNumberTarget(null);
+			return true;
+		}
+		if (privacyModalMode !== null) {
+			setPrivacyModalMode(null);
+			setPendingUnlockCategory(null);
+			return true;
+		}
+		if (showAccountModal) {
+			setShowAccountModal(false);
+			return true;
+		}
+		if (showInstallModal) {
+			setShowInstallModal(false);
+			return true;
+		}
+		if (showNewMessage) {
+			setShowNewMessage(false);
+			return true;
+		}
+		if (showSimulator) {
+			setShowSimulator(false);
+			return true;
+		}
+		if (activeView === "inbox" && mobileShowDetail) {
+			setMobileShowDetail(false);
+			return true;
+		}
+		if (activeView !== "inbox") {
+			setMobileShowDetail(false);
+			setActiveView("inbox");
+			return true;
+		}
+		if (categoryFilter !== "all") {
+			setCategoryFilter("all");
+			return true;
+		}
+		return false;
+	};
+	import_react.useEffect(() => {
+		if (typeof window === "undefined") return;
+		const win = window;
+		win.__postlineHandleBack = () => backHandlerRef.current();
+		const onPopState = () => {
+			if (ignoreNextPopStateRef.current) {
+				ignoreNextPopStateRef.current = false;
+				return;
+			}
+			const handled = backHandlerRef.current();
+			historyGuardPushedRef.current = false;
+			if (handled) setNavReArmTick((n) => n + 1);
+		};
+		window.addEventListener("popstate", onPopState);
+		return () => {
+			delete win.__postlineHandleBack;
+			window.removeEventListener("popstate", onPopState);
+		};
+	}, []);
+	import_react.useEffect(() => {
+		if (typeof window === "undefined") return;
+		if (hasDeeperNavState && !historyGuardPushedRef.current) {
+			window.history.pushState({ postlineNavGuard: true }, "");
+			historyGuardPushedRef.current = true;
+		} else if (!hasDeeperNavState && historyGuardPushedRef.current) {
+			historyGuardPushedRef.current = false;
+			if (window.history.state?.postlineNavGuard) {
+				ignoreNextPopStateRef.current = true;
+				window.history.back();
+			}
+		}
+	}, [hasDeeperNavState, navReArmTick]);
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "h-screen flex flex-col bg-[#f6f7f9] text-slate-900 overflow-hidden",
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsx(TopBar, {
 				activeView,
-				onChangeView: setActiveView,
+				onChangeView: handleChangeView,
 				onOpenInstall: () => setShowInstallModal(true),
 				onOpenAccount: () => setShowAccountModal(true),
 				profile: userProfile,
@@ -25593,6 +26389,7 @@ function App() {
 					onCleanupExpiredOtps: handleCleanupExpiredOtps,
 					onTypingChange: presence.sendChatTyping,
 					onMoveCategory: handleMoveCategory,
+					onAddRule: handleAddRule,
 					onDeleteThread: handleDeleteThread,
 					onOpenSimulator: () => setShowSimulator(true),
 					onOpenNewMessage: () => setShowNewMessage(true),
@@ -25605,7 +26402,10 @@ function App() {
 						setPrivacyModalMode("manage");
 					},
 					onRequestUnlockCategory: handleRequestUnlockCategory,
-					onOpenSafetyNumber: (peer) => setSafetyNumberTarget(peer)
+					onOpenSafetyNumber: (peer) => setSafetyNumberTarget(peer),
+					mobileShowDetail,
+					onChangeMobileShowDetail: setMobileShowDetail,
+					onRegisterOverlayCloser: registerInboxOverlayCloser
 				})
 			}),
 			activeView === "calls" && /* @__PURE__ */ import_jsx_runtime.jsx(ErrorBoundary, {

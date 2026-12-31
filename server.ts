@@ -516,9 +516,24 @@ async function startServer() {
         const targetPeerId = typeof msg.targetPeerId === 'string' ? msg.targetPeerId : '';
         const targetSocket = peerSockets.get(meta.roomId)?.get(targetPeerId);
         if (!targetSocket) return;
+        const senderPeer =
+          type === 'call:offer'
+            ? roomStore.getPeers(meta.roomId).find((p) => p.peerId === meta.peerId)
+            : undefined;
         sendJson(targetSocket, {
           type,
           fromPeerId: meta.peerId,
+          ...(senderPeer
+            ? {
+                fromPeer: {
+                  peerId: senderPeer.peerId,
+                  displayName: senderPeer.displayName,
+                  mode: senderPeer.mode,
+                  audioEnabled: senderPeer.audioEnabled,
+                  videoEnabled: senderPeer.videoEnabled,
+                },
+              }
+            : {}),
           sdp: msg.sdp,
           candidate: msg.candidate,
         });

@@ -63,6 +63,8 @@ function RemoteVideoTile({
     peer.stream && peer.videoEnabled && peer.stream.getVideoTracks().length > 0
   );
 
+  const safeName = (typeof peer.displayName === 'string' ? peer.displayName.trim() : '') || 'Caller';
+
   return (
     <div
       className={`relative overflow-hidden bg-slate-800 flex items-center justify-center h-full w-full ${
@@ -81,10 +83,10 @@ function RemoteVideoTile({
       {!showVideo && (
         <div className="flex flex-col items-center gap-3 p-6 text-center">
           <div className="h-20 w-20 rounded-full bg-slate-700 text-slate-100 flex items-center justify-center text-2xl font-bold">
-            {peer.displayName.slice(0, 2).toUpperCase()}
+            {safeName.slice(0, 2).toUpperCase()}
           </div>
           <div>
-            <div className="text-base font-semibold text-white">{peer.displayName}</div>
+            <div className="text-base font-semibold text-white">{safeName}</div>
             <div className="text-xs text-slate-300 mt-0.5">
               {peer.stream ? 'Audio connected' : 'Connecting...'}
             </div>
@@ -93,7 +95,7 @@ function RemoteVideoTile({
       )}
 
       <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-slate-950/75 text-white text-xs font-medium flex items-center gap-1.5">
-        <span>{peer.displayName}</span>
+        <span>{safeName}</span>
         {!peer.audioEnabled && <MicOff className="h-3 w-3 text-rose-300" aria-label="Muted" />}
       </div>
     </div>
@@ -142,8 +144,13 @@ export function CallModal({ session, displayName, ringStatusText, onEnd }: CallM
       ? call.cameraControls.zoomValue
       : 1;
 
+  const safePeerName =
+    (typeof session.peerName === 'string' ? session.peerName.trim() : '') ||
+    (typeof session.peerPhone === 'string' ? session.peerPhone.trim() : '') ||
+    'Caller';
+
   const recorder = useCallRecorder({
-    peerName: session.peerName,
+    peerName: safePeerName,
     localStream: call.localStream,
     remoteStream: primaryRemotePeer?.stream ?? null,
     localZoom: previewScale,
@@ -292,7 +299,7 @@ export function CallModal({ session, displayName, ringStatusText, onEnd }: CallM
       className="fixed inset-0 z-50 bg-slate-950 text-white flex flex-col select-none"
       role="dialog"
       aria-modal="true"
-      aria-label={`${session.mode === 'video' ? 'Video' : 'Audio'} call with ${session.peerName}`}
+      aria-label={`${session.mode === 'video' ? 'Video' : 'Audio'} call with ${safePeerName}`}
     >
       {/* Top Call Bar */}
       <div
@@ -306,7 +313,7 @@ export function CallModal({ session, displayName, ringStatusText, onEnd }: CallM
       >
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm font-semibold text-white truncate">
-            <span className="truncate">{session.peerName}</span>
+            <span className="truncate">{safePeerName}</span>
             <span className="text-slate-500" aria-hidden="true">·</span>
             <span className="text-xs font-medium text-slate-300 whitespace-nowrap">
               {session.mode === 'video' ? 'Video call' : 'Audio call'}
@@ -406,9 +413,9 @@ export function CallModal({ session, displayName, ringStatusText, onEnd }: CallM
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center text-center max-w-md space-y-5 px-4">
-            <Avatar name={session.peerName} category="friends" src={session.avatarUrl} size="lg" />
+            <Avatar name={safePeerName} category="friends" src={session.avatarUrl} size="lg" />
             <div className="space-y-1.5">
-              <h2 className="text-xl font-bold text-white">{session.peerName}</h2>
+              <h2 className="text-xl font-bold text-white">{safePeerName}</h2>
               <p className="text-sm text-slate-300 leading-relaxed">
                 Share the call link or QR code with another device or browser tab to start a live peer-to-peer {session.mode} call.
               </p>
@@ -725,7 +732,7 @@ export function CallModal({ session, displayName, ringStatusText, onEnd }: CallM
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-white">Record their video</div>
                     <div className="text-[11px] text-slate-400">
-                      {hasRemoteMedia ? `${session.peerName} camera + call audio` : 'Available once they join'}
+                      {hasRemoteMedia ? `${safePeerName} camera + call audio` : 'Available once they join'}
                     </div>
                   </div>
                   <Video className="h-4 w-4 text-teal-400 shrink-0" aria-hidden="true" />

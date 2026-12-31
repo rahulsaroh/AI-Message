@@ -66,6 +66,66 @@ export function buildCallInviteUrl(roomId: string, mode: CallMode, currentOrigin
   return `${base}/?call=${encodeURIComponent(roomId)}&mode=${mode}`;
 }
 
+export interface CallServerUrlOptions {
+  configuredUrl?: string;
+  origin?: string;
+  isNative?: boolean;
+}
+
+export function resolveCallApiBaseUrl(options: CallServerUrlOptions = {}): string {
+  const configured = options.configuredUrl?.trim();
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.origin;
+      }
+      if (parsed.protocol === 'ws:' || parsed.protocol === 'wss:') {
+        const httpProto = parsed.protocol === 'wss:' ? 'https:' : 'http:';
+        return `${httpProto}//${parsed.host}`;
+      }
+    } catch {
+      // Ignore invalid override and fall back safely
+    }
+  }
+
+  const origin = options.origin?.trim();
+  if (origin) {
+    try {
+      const parsed = new URL(origin);
+      const host = parsed.hostname.toLowerCase();
+      const isNativeOrigin =
+        Boolean(options.isNative) ||
+        parsed.protocol === 'capacitor:' ||
+        parsed.protocol === 'ionic:' ||
+        parsed.protocol === 'file:' ||
+        (Boolean(options.isNative) && (host === 'localhost' || host === '127.0.0.1'));
+      if (isNativeOrigin) {
+        return resolveInstallQrUrl(undefined);
+      }
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.origin;
+      }
+    } catch {
+      // Fall through to default shared server URL
+    }
+  }
+
+  return resolveInstallQrUrl(undefined);
+}
+
+export function resolveCallWebSocketUrl(options: CallServerUrlOptions = {}): string {
+  const base = resolveCallApiBaseUrl(options);
+  try {
+    const parsed = new URL(base);
+    const wsProtocol = parsed.protocol === 'http:' ? 'ws:' : 'wss:';
+    return `${wsProtocol}//${parsed.host}/ws/calls`;
+  } catch {
+    const fallback = resolveInstallQrUrl(undefined);
+    return `${fallback.replace(/^http/, 'ws')}/ws/calls`;
+  }
+}
+
 export interface CameraDeviceOption {
   deviceId: string;
   label: string;

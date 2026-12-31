@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { normalizePhoneNumber } from '../utils/phoneHelpers';
+import { resolveCallWebSocketUrl } from '../utils/callHelpers';
 import {
   decryptChatText,
   encryptChatText,
@@ -149,8 +151,18 @@ export function useCallPresence({
       }
       if (closedRef.current) return;
 
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${protocol}//${window.location.host}/ws/calls`);
+      const wsUrl = resolveCallWebSocketUrl({
+        configuredUrl: import.meta.env.VITE_CALL_SERVER_URL,
+        origin: typeof window !== 'undefined' ? window.location.origin : undefined,
+        isNative: Capacitor.isNativePlatform(),
+      });
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch {
+        setConnected(false);
+        return;
+      }
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -185,10 +197,27 @@ export function useCallPresence({
         }
 
         if (type === 'ring:incoming') {
-          const invite = msg.invite as IncomingCallInvite | undefined;
-          if (invite?.callId && invite?.roomId) {
-            setIncomingInvite(invite);
-          }
+          const raw = msg.invite;
+          if (!raw || typeof raw !== 'object') return;
+          const record = raw as Record<string, unknown>;
+          const callId = typeof record.callId === 'string' ? record.callId.trim() : '';
+          const roomId = typeof record.roomId === 'string' ? record.roomId.trim() : '';
+          if (!callId || !roomId) return;
+          const fromPhone = typeof record.fromPhone === 'string' ? record.fromPhone.trim() : '';
+          const rawFromName = typeof record.fromName === 'string' ? record.fromName.trim() : '';
+          const invite: IncomingCallInvite = {
+            callId,
+            roomId,
+            fromPhone,
+            fromName: rawFromName || fromPhone || 'Unknown Caller',
+            toPhone: typeof record.toPhone === 'string' ? record.toPhone.trim() : '',
+            mode: record.mode === 'audio' ? 'audio' : 'video',
+            createdAt:
+              typeof record.createdAt === 'number' && Number.isFinite(record.createdAt)
+                ? record.createdAt
+                : Date.now(),
+          };
+          setIncomingInvite(invite);
           return;
         }
 
@@ -238,30 +267,41 @@ export function useCallPresence({
         }
 
         if (type === 'chat:incoming') {
-          const payload = msg.message as IncomingLiveChatMessage | undefined;
+          const raw = msg.message;
+          if (!raw || typeof raw !== 'object') return;
+          const payload = raw as IncomingLiveChatMessage;
           if (!payload?.id || !payload?.fromPhoneDigits) return;
+          const safeFromPhone = typeof payload.fromPhone === 'string' ? payload.fromPhone.trim() : '';
+          const normalizedPayload: IncomingLiveChatMessage = {
+            ...payload,
+            fromPhone: safeFromPhone,
+            fromName:
+              (typeof payload.fromName === 'string' ? payload.fromName.trim() : '') ||
+              safeFromPhone ||
+              'Unknown',
+          };
 
           setTypingByPhone((prev) => {
-            if (!prev[payload.fromPhoneDigits]) return prev;
+            if (!prev[normalizedPayload.fromPhoneDigits]) return prev;
             const next = { ...prev };
-            delete next[payload.fromPhoneDigits];
+            delete next[normalizedPayload.fromPhoneDigits];
             return next;
           });
 
-          if (payload.encrypted && keypairRef.current) {
-            void decryptChatText(payload.encrypted, keypairRef.current)
+          if (normalizedPayload.encrypted && keypairRef.current) {
+            void decryptChatText(normalizedPayload.encrypted, keypairRef.current)
               .then((plaintext) => {
-                incomingChatRef.current?.({ ...payload, text: plaintext, e2ee: true });
+                incomingChatRef.current?.({ ...normalizedPayload, text: plaintext, e2ee: true });
               })
               .catch(() => {
                 incomingChatRef.current?.({
-                  ...payload,
+                  ...normalizedPayload,
                   text: '[Unable to decrypt message — sender key changed]',
                   e2ee: true,
                 });
               });
           } else {
-            incomingChatRef.current?.(payload);
+            incomingChatRef.current?.(normalizedPayload);
           }
           return;
         }

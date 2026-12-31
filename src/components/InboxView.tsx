@@ -12,6 +12,7 @@ import {
   Clock,
   Copy,
   EyeOff,
+  FolderInput,
   Image as ImageIcon,
   Inbox,
   KeyRound,
@@ -19,6 +20,7 @@ import {
   Lock,
   MessageSquarePlus,
   Mic,
+  MoreVertical,
   Package,
   Phone,
   Pin,
@@ -43,6 +45,7 @@ import {
   X,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
+import { MoveToGroupModal } from './MoveToGroupModal';
 import { CATEGORY_LABELS } from '../utils/classifier';
 import { isValidPhoneNumber } from '../utils/phoneHelpers';
 import {
@@ -64,6 +67,7 @@ import { useVoiceNoteRecorder } from '../hooks/useVoiceNoteRecorder';
 import type {
   CallMode,
   ChatMessage,
+  ClassificationRule,
   MessageAttachment,
   MessageCategory,
   MessageChannel,
@@ -104,6 +108,7 @@ interface InboxViewProps {
   onCleanupExpiredOtps: () => void;
   onTypingChange: (toPhone: string, isTyping: boolean) => void;
   onMoveCategory: (threadId: string, newCategory: MessageCategory) => void;
+  onAddRule: (ruleData: Omit<ClassificationRule, 'id'>) => void;
   onDeleteThread: (threadId: string) => void;
   onOpenSimulator: () => void;
   onOpenNewMessage: () => void;
@@ -114,6 +119,9 @@ interface InboxViewProps {
   onOpenPrivacyModal: () => void;
   onRequestUnlockCategory: (cat: MessageCategory) => void;
   onOpenSafetyNumber: (peer: { name: string; phone: string; peerPublicKeyJwk: JsonWebKey | null }) => void;
+  mobileShowDetail: boolean;
+  onChangeMobileShowDetail: (show: boolean) => void;
+  onRegisterOverlayCloser?: (closer: (() => boolean) | null) => void;
 }
 
 const CATEGORY_ITEMS: Array<{ id: CategoryFilter; label: string; icon: typeof Inbox }> = [
@@ -203,6 +211,7 @@ export function InboxView({
   onCleanupExpiredOtps,
   onTypingChange,
   onMoveCategory,
+  onAddRule,
   onDeleteThread,
   onOpenSimulator,
   onOpenNewMessage,
@@ -213,6 +222,9 @@ export function InboxView({
   onOpenPrivacyModal,
   onRequestUnlockCategory,
   onOpenSafetyNumber,
+  mobileShowDetail,
+  onChangeMobileShowDetail,
+  onRegisterOverlayCloser,
 }: InboxViewProps) {
   const [channelFilter, setChannelFilter] = useState<'all' | MessageChannel>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -221,10 +233,16 @@ export function InboxView({
   const [replyingTo, setReplyingTo] = useState<MessageReplyRef | null>(null);
   const [pendingAttachment, setPendingAttachment] = useState<MessageAttachment | null>(null);
   const [reactPickerMsgId, setReactPickerMsgId] = useState<string | null>(null);
+  const [selectedMsgId, setSelectedMsgId] = useState<string | null>(null);
   const [showScheduleMenu, setShowScheduleMenu] = useState(false);
+  const [showThreadMenu, setShowThreadMenu] = useState(false);
+  const [moveGroupTarget, setMoveGroupTarget] = useState<{
+    thread: MessageThread;
+    messageText?: string;
+    initialScope: 'similar' | 'sender';
+  } | null>(null);
   const [lightboxImage, setLightboxImage] = useState<MessageAttachment | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
-  const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [visibleThreadCount, setVisibleThreadCount] = useState(100);
   const [visibleMessageCount, setVisibleMessageCount] = useState(120);
@@ -339,11 +357,45 @@ export function InboxView({
       setReplyingTo(null);
       setPendingAttachment(null);
       setReactPickerMsgId(null);
+      setSelectedMsgId(null);
       setShowScheduleMenu(false);
+      setShowThreadMenu(false);
       setSummaryExpanded(false);
       setVisibleMessageCount(120);
     }
   }, [activeThread?.id]);
+
+  useEffect(() => {
+    if (!onRegisterOverlayCloser) return;
+    onRegisterOverlayCloser(() => {
+      if (lightboxImage) {
+        setLightboxImage(null);
+        return true;
+      }
+      if (moveGroupTarget) {
+        setMoveGroupTarget(null);
+        return true;
+      }
+      if (showThreadMenu) {
+        setShowThreadMenu(false);
+        return true;
+      }
+      if (showScheduleMenu) {
+        setShowScheduleMenu(false);
+        return true;
+      }
+      if (reactPickerMsgId) {
+        setReactPickerMsgId(null);
+        return true;
+      }
+      if (selectedMsgId) {
+        setSelectedMsgId(null);
+        return true;
+      }
+      return false;
+    });
+    return () => onRegisterOverlayCloser(null);
+  }, [onRegisterOverlayCloser, lightboxImage, moveGroupTarget, showThreadMenu, showScheduleMenu, reactPickerMsgId, selectedMsgId]);
 
   useEffect(() => {
     setVisibleThreadCount(100);
@@ -538,7 +590,7 @@ export function InboxView({
                     return;
                   }
                   onChangeCategoryFilter(item.id);
-                  setMobileShowDetail(false);
+                  onChangeMobileShowDetail(false);
                 }}
                 aria-pressed={active}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
@@ -586,7 +638,7 @@ export function InboxView({
                 type="button"
                 onClick={() => {
                   onChangeCategoryFilter(item.id);
-                  setMobileShowDetail(false);
+                  onChangeMobileShowDetail(false);
                 }}
                 aria-pressed={active}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
@@ -870,7 +922,7 @@ export function InboxView({
                   type="button"
                   onClick={() => {
                     onSelectThread(thread.id);
-                    setMobileShowDetail(true);
+                    onChangeMobileShowDetail(true);
                   }}
                   className={`w-full text-left px-4 py-3.5 flex items-start gap-3 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 ${
                     isSelected ? 'bg-teal-50/70' : 'hover:bg-slate-50'
@@ -995,7 +1047,7 @@ export function InboxView({
               <div className="flex items-center gap-3 min-w-0">
                 <button
                   type="button"
-                  onClick={() => setMobileShowDetail(false)}
+                  onClick={() => onChangeMobileShowDetail(false)}
                   aria-label="Back to conversation list"
                   className="md:hidden h-9 w-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 shrink-0 cursor-pointer"
                 >
@@ -1097,7 +1149,10 @@ export function InboxView({
 
                 <button
                   type="button"
-                  onClick={() => onToggleArchiveThread(activeThread.id)}
+                  onClick={() => {
+                    onToggleArchiveThread(activeThread.id);
+                    if (!activeThread.archived) onChangeMobileShowDetail(false);
+                  }}
                   aria-label={activeThread.archived ? 'Unarchive conversation' : 'Archive conversation'}
                   title={activeThread.archived ? 'Unarchive' : 'Archive'}
                   className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer"
@@ -1126,15 +1181,120 @@ export function InboxView({
                 </select>
                 <button
                   type="button"
+                  onClick={() =>
+                    setMoveGroupTarget({
+                      thread: activeThread,
+                      messageText: latestActiveIncoming?.text ?? '',
+                      initialScope: 'similar',
+                    })
+                  }
+                  aria-label="Move similar messages to a group"
+                  title="Move similar messages to a group"
+                  className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-teal-50 hover:text-teal-800 transition-colors cursor-pointer"
+                >
+                  <FolderInput className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     onDeleteThread(activeThread.id);
-                    setMobileShowDetail(false);
+                    onChangeMobileShowDetail(false);
                   }}
                   aria-label={`Delete conversation with ${activeThread.senderName}`}
-                  className="h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
+                  className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
+
+                {/* Mobile More Actions menu (Move to group, Mute, Archive, Delete) */}
+                <div className="relative sm:hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowThreadMenu((prev) => !prev)}
+                    aria-label="More conversation options"
+                    aria-expanded={showThreadMenu}
+                    className="h-8 w-8 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  >
+                    <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  {showThreadMenu && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-30"
+                        onClick={() => setShowThreadMenu(false)}
+                        aria-hidden="true"
+                      />
+                      <div
+                        role="menu"
+                        className="absolute right-0 top-10 z-40 w-56 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 text-sm"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setShowThreadMenu(false);
+                            setMoveGroupTarget({
+                              thread: activeThread,
+                              messageText: latestActiveIncoming?.text ?? '',
+                              initialScope: 'similar',
+                            });
+                          }}
+                          className="w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left text-slate-800 hover:bg-slate-50 cursor-pointer"
+                        >
+                          <FolderInput className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
+                          <span>Move to group…</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setShowThreadMenu(false);
+                            onToggleMuteThread(activeThread.id);
+                          }}
+                          className="w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left text-slate-800 hover:bg-slate-50 cursor-pointer"
+                        >
+                          {activeThread.muted ? (
+                            <Bell className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <BellOff className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>{activeThread.muted ? 'Unmute notifications' : 'Mute notifications'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setShowThreadMenu(false);
+                            onToggleArchiveThread(activeThread.id);
+                            if (!activeThread.archived) onChangeMobileShowDetail(false);
+                          }}
+                          className="w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left text-slate-800 hover:bg-slate-50 cursor-pointer"
+                        >
+                          {activeThread.archived ? (
+                            <ArchiveRestore className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <Archive className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>{activeThread.archived ? 'Unarchive conversation' : 'Archive conversation'}</span>
+                        </button>
+                        <div className="my-1 border-t border-slate-100" />
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setShowThreadMenu(false);
+                            onDeleteThread(activeThread.id);
+                            onChangeMobileShowDetail(false);
+                          }}
+                          className="w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left text-rose-700 hover:bg-rose-50 cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Delete conversation</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -1338,6 +1498,7 @@ export function InboxView({
                 const isOut = msg.direction === 'outgoing';
                 const suspiciousLinks = !isOut ? detectSuspiciousLinks(msg.text) : [];
                 const pickerOpen = reactPickerMsgId === msg.id;
+                const actionsOpen = pickerOpen || selectedMsgId === msg.id;
 
                 return (
                   <div
@@ -1350,7 +1511,10 @@ export function InboxView({
                       }`}
                     >
                       <div
-                        className={`max-w-[82%] sm:max-w-[520px] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                        onClick={() =>
+                          setSelectedMsgId((prev) => (prev === msg.id ? null : msg.id))
+                        }
+                        className={`max-w-[82%] sm:max-w-[520px] rounded-2xl px-4 py-2.5 text-sm leading-relaxed cursor-pointer sm:cursor-default ${
                           isOut
                             ? msg.channel === 'chat'
                               ? 'bg-teal-700 text-white rounded-br-sm'
@@ -1459,10 +1623,12 @@ export function InboxView({
                         </div>
                       </div>
 
-                      {/* Subtle per-message quick actions */}
+                      {/* Subtle per-message quick actions (hover on desktop, tap bubble on mobile) */}
                       <div
-                        className={`flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity ${
-                          pickerOpen ? 'opacity-100' : ''
+                        className={`flex items-center gap-0.5 transition-opacity ${
+                          actionsOpen
+                            ? 'opacity-100'
+                            : 'opacity-0 pointer-events-none sm:pointer-events-auto group-hover:opacity-100 focus-within:opacity-100'
                         }`}
                       >
                         <button
@@ -1495,6 +1661,22 @@ export function InboxView({
                           }`}
                         >
                           <Star className={`h-3.5 w-3.5 ${msg.starred ? 'fill-amber-500' : ''}`} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedMsgId(null);
+                            setMoveGroupTarget({
+                              thread: activeThread,
+                              messageText: msg.text,
+                              initialScope: msg.text.trim() ? 'similar' : 'sender',
+                            });
+                          }}
+                          aria-label="Move messages like this to a group"
+                          title="Move to group"
+                          className="h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
+                        >
+                          <FolderInput className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -1837,6 +2019,25 @@ export function InboxView({
           />
         </div>
       )}
+
+      <MoveToGroupModal
+        open={moveGroupTarget !== null}
+        thread={moveGroupTarget?.thread ?? null}
+        threads={threads}
+        messageText={moveGroupTarget?.messageText ?? ''}
+        initialScope={moveGroupTarget?.initialScope ?? 'similar'}
+        onClose={() => setMoveGroupTarget(null)}
+        onMoveSender={onMoveCategory}
+        onCreateKeywordRule={(pattern, category) => {
+          onAddRule({
+            label: `Group “${pattern}” in ${CATEGORY_LABELS[category]}`,
+            matchType: 'keyword',
+            pattern,
+            targetCategory: category,
+            enabled: true,
+          });
+        }}
+      />
     </div>
   );
 }

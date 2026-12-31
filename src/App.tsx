@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TopBar } from './components/TopBar';
 import { InboxView } from './components/InboxView';
 import type { CategoryFilter } from './components/InboxView';
@@ -158,6 +158,8 @@ export default function App() {
   const [showSimulator, setShowSimulator] = useState(false);
   const [showNewMessage, setShowNewMessage] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
+  const [mobileShowDetail, setMobileShowDetail] = useState(false);
+  const [navReArmTick, setNavReArmTick] = useState(0);
   const [blockedNumbers, setBlockedNumbers] = useState<BlockedNumberEntry[]>(() => {
     const loaded = loadFromStorage<BlockedNumberEntry[]>(STORAGE_KEYS.blocked, []);
     return Array.isArray(loaded) ? loaded : [];
@@ -193,6 +195,13 @@ export default function App() {
   const rulesRef = useRef(rules);
   const privacyRef = useRef(privacySettings);
   const blockedRef = useRef(blockedNumbers);
+  const inboxOverlayCloserRef = useRef<(() => boolean) | null>(null);
+  const backHandlerRef = useRef<() => boolean>(() => false);
+  const historyGuardPushedRef = useRef(false);
+  const ignoreNextPopStateRef = useRef(false);
+  const registerInboxOverlayCloser = useCallback((closer: (() => boolean) | null) => {
+    inboxOverlayCloserRef.current = closer;
+  }, []);
 
   useEffect(() => {
     smsSyncedRef.current = smsSynced;
@@ -950,6 +959,7 @@ export default function App() {
 
     setCategoryFilter(result.category);
     setActiveView('inbox');
+    setMobileShowDetail(true);
     showToast(`Delivered to ${CATEGORY_LABELS[result.category]} inbox`);
   };
 
@@ -1029,11 +1039,16 @@ export default function App() {
     if (!invite) return;
     callDirectionRef.current = 'joined';
     presence.clearOutgoingRing();
+    const safePhone = typeof invite.fromPhone === 'string' ? invite.fromPhone.trim() : '';
+    const safeName =
+      (typeof invite.fromName === 'string' ? invite.fromName.trim() : '') ||
+      safePhone ||
+      'Unknown Caller';
     setActiveCall({
       roomId: invite.roomId,
-      peerName: invite.fromName,
-      peerPhone: invite.fromPhone,
-      mode: invite.mode,
+      peerName: safeName,
+      peerPhone: safePhone || undefined,
+      mode: invite.mode === 'audio' ? 'audio' : 'video',
     });
   };
 
@@ -1068,8 +1083,10 @@ export default function App() {
 
   const handleBlockAndDecline = () => {
     const invite = presence.incomingInvite;
-    if (invite) {
-      handleBlockNumber(invite.fromPhone, invite.fromName, 'spam');
+    if (invite && typeof invite.fromPhone === 'string' && invite.fromPhone.trim()) {
+      const safeName =
+        (typeof invite.fromName === 'string' ? invite.fromName.trim() : '') || 'Unknown Caller';
+      handleBlockNumber(invite.fromPhone.trim(), safeName, 'spam');
     }
     presence.declineIncomingCall();
   };
@@ -1125,6 +1142,7 @@ export default function App() {
       setSelectedThreadId(existing.id);
       setCategoryFilter('all');
       setActiveView('inbox');
+      setMobileShowDetail(true);
       return;
     }
 
@@ -1161,6 +1179,7 @@ export default function App() {
     setSelectedThreadId(newThread.id);
     setCategoryFilter('all');
     setActiveView('inbox');
+    setMobileShowDetail(true);
     showToast(`Started conversation with ${displayName}`);
   };
 
@@ -1199,11 +1218,129 @@ export default function App() {
     }
   };
 
+  const handleChangeView = (nextView: AppView) => {
+    if (nextView === 'inbox') {
+      if (activeView === 'inbox' && mobileShowDetail) {
+        setMobileShowDetail(false);
+        return;
+      }
+      setActiveView('inbox');
+      return;
+    }
+    setMobileShowDetail(false);
+    setActiveView(nextView);
+  };
+
+  const hasDeeperNavState = Boolean(
+    activeCall ||
+      presence.incomingInvite ||
+      safetyNumberTarget ||
+      privacyModalMode !== null ||
+      showAccountModal ||
+      showInstallModal ||
+      showNewMessage ||
+      showSimulator ||
+      (activeView === 'inbox' && mobileShowDetail) ||
+      activeView !== 'inbox' ||
+      categoryFilter !== 'all'
+  );
+
+  backHandlerRef.current = () => {
+    if (inboxOverlayCloserRef.current?.()) {
+      return true;
+    }
+    if (activeCall) {
+      handleEndCall({ durationSec: 0, connected: false });
+      return true;
+    }
+    if (presence.incomingInvite) {
+      presence.declineIncomingCall();
+      return true;
+    }
+    if (safetyNumberTarget) {
+      setSafetyNumberTarget(null);
+      return true;
+    }
+    if (privacyModalMode !== null) {
+      setPrivacyModalMode(null);
+      setPendingUnlockCategory(null);
+      return true;
+    }
+    if (showAccountModal) {
+      setShowAccountModal(false);
+      return true;
+    }
+    if (showInstallModal) {
+      setShowInstallModal(false);
+      return true;
+    }
+    if (showNewMessage) {
+      setShowNewMessage(false);
+      return true;
+    }
+    if (showSimulator) {
+      setShowSimulator(false);
+      return true;
+    }
+    if (activeView === 'inbox' && mobileShowDetail) {
+      setMobileShowDetail(false);
+      return true;
+    }
+    if (activeView !== 'inbox') {
+      setMobileShowDetail(false);
+      setActiveView('inbox');
+      return true;
+    }
+    if (categoryFilter !== 'all') {
+      setCategoryFilter('all');
+      return true;
+    }
+    return false;
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const win = window as Window & { __postlineHandleBack?: () => boolean };
+    win.__postlineHandleBack = () => backHandlerRef.current();
+
+    const onPopState = () => {
+      if (ignoreNextPopStateRef.current) {
+        ignoreNextPopStateRef.current = false;
+        return;
+      }
+      const handled = backHandlerRef.current();
+      historyGuardPushedRef.current = false;
+      if (handled) {
+        setNavReArmTick((n) => n + 1);
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      delete win.__postlineHandleBack;
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (hasDeeperNavState && !historyGuardPushedRef.current) {
+      window.history.pushState({ postlineNavGuard: true }, '');
+      historyGuardPushedRef.current = true;
+    } else if (!hasDeeperNavState && historyGuardPushedRef.current) {
+      historyGuardPushedRef.current = false;
+      if (window.history.state?.postlineNavGuard) {
+        ignoreNextPopStateRef.current = true;
+        window.history.back();
+      }
+    }
+  }, [hasDeeperNavState, navReArmTick]);
+
   return (
     <div className="h-screen flex flex-col bg-[#f6f7f9] text-slate-900 overflow-hidden">
       <TopBar
         activeView={activeView}
-        onChangeView={setActiveView}
+        onChangeView={handleChangeView}
         onOpenInstall={() => setShowInstallModal(true)}
         onOpenAccount={() => setShowAccountModal(true)}
         profile={userProfile}
@@ -1282,6 +1419,7 @@ export default function App() {
             onCleanupExpiredOtps={handleCleanupExpiredOtps}
             onTypingChange={presence.sendChatTyping}
             onMoveCategory={handleMoveCategory}
+            onAddRule={handleAddRule}
             onDeleteThread={handleDeleteThread}
             onOpenSimulator={() => setShowSimulator(true)}
             onOpenNewMessage={() => setShowNewMessage(true)}
@@ -1295,6 +1433,9 @@ export default function App() {
             }}
             onRequestUnlockCategory={handleRequestUnlockCategory}
             onOpenSafetyNumber={(peer) => setSafetyNumberTarget(peer)}
+            mobileShowDetail={mobileShowDetail}
+            onChangeMobileShowDetail={setMobileShowDetail}
+            onRegisterOverlayCloser={registerInboxOverlayCloser}
           />
         </ErrorBoundary>
       )}

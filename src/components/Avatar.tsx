@@ -3,7 +3,7 @@ import { ShieldAlert, KeyRound, Landmark, Tag, User } from 'lucide-react';
 import type { MessageCategory } from '../types';
 
 interface AvatarProps {
-  name: string;
+  name?: string | null;
   category: MessageCategory;
   src?: string;
   size?: 'sm' | 'md' | 'lg';
@@ -15,10 +15,12 @@ const SIZE_CLASSES: Record<NonNullable<AvatarProps['size']>, string> = {
   lg: 'h-12 w-12 text-sm',
 };
 
-function getInitials(name: string): string {
-  const cleaned = name.replace(/[^a-zA-Z0-9 ]/g, '').trim();
-  if (!cleaned) return '#';
-  const parts = cleaned.split(/\s+/);
+function getInitials(name?: string | null): string {
+  const safe = typeof name === 'string' ? name : String(name ?? '');
+  const cleaned = safe.replace(/[^a-zA-Z0-9 ]/g, '').trim();
+  if (!cleaned) return '';
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
@@ -26,12 +28,13 @@ function getInitials(name: string): string {
 export function Avatar({ name, category, src, size = 'md' }: AvatarProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const dim = SIZE_CLASSES[size];
+  const safeName = typeof name === 'string' ? name.trim() : '';
 
   if (src && !imgFailed) {
     return (
       <img
         src={src}
-        alt={`${name} avatar`}
+        alt={safeName ? `${safeName} avatar` : 'User avatar'}
         referrerPolicy="no-referrer"
         onError={() => setImgFailed(true)}
         className={`${dim} shrink-0 rounded-full object-cover bg-slate-200`}
@@ -71,10 +74,10 @@ export function Avatar({ name, category, src, size = 'md' }: AvatarProps) {
     );
   }
 
-  const initials = getInitials(name);
+  const initials = getInitials(safeName);
   return (
     <div className={`${dim} shrink-0 rounded-full bg-slate-200/80 text-slate-700 font-semibold flex items-center justify-center`}>
-      {initials !== '#' ? initials : <User className="h-4 w-4" aria-hidden="true" />}
+      {initials ? initials : <User className="h-4 w-4" aria-hidden="true" />}
     </div>
   );
 }

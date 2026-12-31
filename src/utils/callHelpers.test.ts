@@ -9,6 +9,8 @@ import {
   formatCameraLabel,
   getNextCameraDevice,
   parseCallDeepLink,
+  resolveCallApiBaseUrl,
+  resolveCallWebSocketUrl,
 } from './callHelpers';
 import { DEFAULT_SHARED_APP_URL } from './installUrl';
 
@@ -69,5 +71,46 @@ test('clamps zoom and focus values to device capability step and bounds', () => 
   assert.equal(clampRange(5, 1, 3, 0.1), 3);
   assert.equal(clampRange(0.2, 1, 3, 0.1), 1);
   assert.equal(clampRange(1.44, 1, 3, 0.1), 1.4);
+});
+
+test('resolves call signaling API and WebSocket URLs for web, mobile, and overrides', () => {
+  assert.equal(
+    resolveCallApiBaseUrl({ origin: 'https://chat.example.com' }),
+    'https://chat.example.com'
+  );
+  assert.equal(
+    resolveCallWebSocketUrl({ origin: 'https://chat.example.com' }),
+    'wss://chat.example.com/ws/calls'
+  );
+  assert.equal(
+    resolveCallWebSocketUrl({ origin: 'http://localhost:3000', isNative: false }),
+    'ws://localhost:3000/ws/calls'
+  );
+  // Capacitor Android/iOS WebViews must fall back to the shared HTTPS server, not localhost
+  assert.equal(
+    resolveCallApiBaseUrl({ origin: 'https://localhost', isNative: true }),
+    DEFAULT_SHARED_APP_URL
+  );
+  assert.equal(
+    resolveCallWebSocketUrl({ origin: 'capacitor://localhost', isNative: true }),
+    `${DEFAULT_SHARED_APP_URL.replace(/^https:/, 'wss:')}/ws/calls`
+  );
+  // Explicit VITE_CALL_SERVER_URL override works for both HTTP and WS schemes
+  assert.equal(
+    resolveCallWebSocketUrl({
+      configuredUrl: 'https://signal.postline.app',
+      origin: 'https://localhost',
+      isNative: true,
+    }),
+    'wss://signal.postline.app/ws/calls'
+  );
+  assert.equal(
+    resolveCallApiBaseUrl({
+      configuredUrl: 'wss://signal.postline.app/ws/calls',
+      origin: 'https://localhost',
+      isNative: true,
+    }),
+    'https://signal.postline.app'
+  );
 });
 

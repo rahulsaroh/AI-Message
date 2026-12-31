@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { clampRange, formatCameraLabel, getNextCameraDevice } from '../utils/callHelpers';
+import { Capacitor } from '@capacitor/core';
+import {
+  clampRange,
+  formatCameraLabel,
+  getNextCameraDevice,
+  resolveCallApiBaseUrl,
+  resolveCallWebSocketUrl,
+} from '../utils/callHelpers';
 import type { CameraDeviceOption } from '../utils/callHelpers';
 import type { CallMode } from '../types';
 
@@ -89,6 +96,9 @@ export function useWebRTCCall({
   const localStreamRef = useRef<MediaStream | null>(null);
   const peerConnectionsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
+  const knownPeersRef = useRef<
+    Map<string, { displayName: string; mode: CallMode; audioEnabled: boolean; videoEnabled: boolean }>
+  >(new Map());
   const screenTrackRef = useRef<MediaStreamTrack | null>(null);
   const closedRef = useRef(false);
   const reconnectTimerRef = useRef<number | null>(null);
@@ -392,12 +402,25 @@ export function useWebRTCCall({
 
   useEffect(() => {
     closedRef.current = false;
+    const iceAbortController = new AbortController();
+
+    const serverUrlOptions = {
+      configuredUrl: import.meta.env.VITE_CALL_SERVER_URL,
+      origin: typeof window !== 'undefined' ? window.location.origin : undefined,
+      isNative: Capacitor.isNativePlatform(),
+    };
 
     const connectSignaling = () => {
       if (closedRef.current) return;
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws/calls`;
-      const ws = new WebSocket(wsUrl);
+      const wsUrl = resolveCallWebSocketUrl(serverUrlOptions);
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch {
+        setSignalingStatus('error');
+        setErrorMessage('Could not connect to call signaling server.');
+        return;
+      }
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -438,41 +461,87 @@ export function useWebRTCCall({
         }
 
         if (type === 'call:room-state') {
-          const peers = (msg.peers as Array<{
-            peerId: string;
-            displayName: string;
-            mode: CallMode;
-            audioEnabled: boolean;
-            videoEnabled: boolean;
-          }>) || [];
+          const peers = Array.isArray(msg.peers)
+            ? (msg.peers as Array<{
+                peerId: string;
+                displayName: string;
+                mode: CallMode;
+                audioEnabled: boolean;
+                videoEnabled: boolean;
+              }>)
+            : [];
           for (const p of peers) {
-            const pc = ensurePeerConnection(p);
-            await createAndSendOffer(pc, p.peerId);
+            if (!p?.peerId) continue;
+            const safePeer = {
+              peerId: p.peerId,
+              displayName: (typeof p.displayName === 'string' ? p.displayName.trim() : '') || 'Caller',
+              mode: (p.mode === 'audio' ? 'audio' : 'video') as CallMode,
+              audioEnabled: typeof p.audioEnabled === 'boolean' ? p.audioEnabled : true,
+              videoEnabled: typeof p.videoEnabled === 'boolean' ? p.videoEnabled : p.mode !== 'audio',
+            };
+            knownPeersRef.current.set(safePeer.peerId, {
+              displayName: safePeer.displayName,
+              mode: safePeer.mode,
+              audioEnabled: safePeer.audioEnabled,
+              videoEnabled: safePeer.videoEnabled,
+            });
+            const pc = ensurePeerConnection(safePeer);
+            await createAndSendOffer(pc, safePeer.peerId);
           }
           return;
         }
 
         if (type === 'call:peer-joined') {
-          const peer = msg.peer as {
-            peerId: string;
-            displayName: string;
-            mode: CallMode;
-            audioEnabled: boolean;
-            videoEnabled: boolean;
+          const rawPeer = msg.peer as
+            | {
+                peerId?: string;
+                displayName?: string;
+                mode?: CallMode;
+                audioEnabled?: boolean;
+                videoEnabled?: boolean;
+              }
+            | undefined;
+          if (!rawPeer?.peerId || rawPeer.peerId === peerIdRef.current) return;
+          const safePeer = {
+            peerId: rawPeer.peerId,
+            displayName: (typeof rawPeer.displayName === 'string' ? rawPeer.displayName.trim() : '') || 'Caller',
+            mode: (rawPeer.mode === 'audio' ? 'audio' : 'video') as CallMode,
+            audioEnabled: typeof rawPeer.audioEnabled === 'boolean' ? rawPeer.audioEnabled : true,
+            videoEnabled:
+              typeof rawPeer.videoEnabled === 'boolean' ? rawPeer.videoEnabled : rawPeer.mode !== 'audio',
           };
-          if (!peer || peer.peerId === peerIdRef.current) return;
-          ensurePeerConnection(peer);
+          knownPeersRef.current.set(safePeer.peerId, {
+            displayName: safePeer.displayName,
+            mode: safePeer.mode,
+            audioEnabled: safePeer.audioEnabled,
+            videoEnabled: safePeer.videoEnabled,
+          });
+          ensurePeerConnection(safePeer);
           return;
         }
 
         if (type === 'call:peer-left') {
           const peerId = typeof msg.peerId === 'string' ? msg.peerId : '';
-          if (peerId) closePeerConnection(peerId);
+          if (peerId) {
+            knownPeersRef.current.delete(peerId);
+            closePeerConnection(peerId);
+          }
           return;
         }
 
         if (type === 'call:media-state') {
           const peerId = typeof msg.peerId === 'string' ? msg.peerId : '';
+          const prevKnown = knownPeersRef.current.get(peerId);
+          if (prevKnown) {
+            knownPeersRef.current.set(peerId, {
+              ...prevKnown,
+              audioEnabled:
+                typeof msg.audioEnabled === 'boolean' ? msg.audioEnabled : prevKnown.audioEnabled,
+              videoEnabled:
+                typeof msg.videoEnabled === 'boolean' ? msg.videoEnabled : prevKnown.videoEnabled,
+              mode: msg.mode === 'audio' || msg.mode === 'video' ? msg.mode : prevKnown.mode,
+            });
+          }
           setRemotePeers((prev) =>
             prev.map((p) =>
               p.peerId === peerId
@@ -492,12 +561,39 @@ export function useWebRTCCall({
           const fromPeerId = typeof msg.fromPeerId === 'string' ? msg.fromPeerId : '';
           const sdp = msg.sdp as RTCSessionDescriptionInit;
           if (!fromPeerId || !sdp) return;
+          const serverPeer =
+            msg.fromPeer && typeof msg.fromPeer === 'object'
+              ? (msg.fromPeer as Record<string, unknown>)
+              : null;
+          const known = knownPeersRef.current.get(fromPeerId);
+          const resolvedDisplayName =
+            (typeof serverPeer?.displayName === 'string' ? serverPeer.displayName.trim() : '') ||
+            known?.displayName ||
+            'Caller';
+          const resolvedMode: CallMode =
+            serverPeer?.mode === 'audio' || serverPeer?.mode === 'video'
+              ? serverPeer.mode
+              : known?.mode ?? mode;
+          const resolvedAudioEnabled =
+            typeof serverPeer?.audioEnabled === 'boolean'
+              ? serverPeer.audioEnabled
+              : known?.audioEnabled ?? true;
+          const resolvedVideoEnabled =
+            typeof serverPeer?.videoEnabled === 'boolean'
+              ? serverPeer.videoEnabled
+              : known?.videoEnabled ?? resolvedMode === 'video';
+          knownPeersRef.current.set(fromPeerId, {
+            displayName: resolvedDisplayName,
+            mode: resolvedMode,
+            audioEnabled: resolvedAudioEnabled,
+            videoEnabled: resolvedVideoEnabled,
+          });
           const pc = ensurePeerConnection({
             peerId: fromPeerId,
-            displayName: 'Caller',
-            mode: 'video',
-            audioEnabled: true,
-            videoEnabled: true,
+            displayName: resolvedDisplayName,
+            mode: resolvedMode,
+            audioEnabled: resolvedAudioEnabled,
+            videoEnabled: resolvedVideoEnabled,
           });
           try {
             await pc.setRemoteDescription(new RTCSessionDescription(sdp));
@@ -561,16 +657,39 @@ export function useWebRTCCall({
     };
 
     const boot = async () => {
+      const iceTimeout = window.setTimeout(() => iceAbortController.abort(), 5000);
       try {
-        const res = await fetch('/api/calls/ice-config');
-        if (res.ok) {
-          const data = (await res.json()) as { iceServers?: RTCIceServer[] };
-          if (data.iceServers && data.iceServers.length > 0) {
-            iceServersRef.current = data.iceServers;
+        const apiBase = resolveCallApiBaseUrl(serverUrlOptions);
+        const res = await fetch(`${apiBase}/api/calls/ice-config`, {
+          signal: iceAbortController.signal,
+        });
+        if (!res.ok) {
+          console.warn(`ICE config request returned HTTP ${res.status}; using default STUN servers.`);
+        } else {
+          const data = (await res.json()) as { iceServers?: unknown };
+          const validServers = Array.isArray(data?.iceServers)
+            ? data.iceServers.filter((entry): entry is RTCIceServer => {
+                if (!entry || typeof entry !== 'object') return false;
+                const urls = (entry as { urls?: unknown }).urls;
+                if (typeof urls === 'string') return urls.trim().length > 0;
+                if (Array.isArray(urls)) {
+                  return urls.some((u) => typeof u === 'string' && u.trim().length > 0);
+                }
+                return false;
+              })
+            : [];
+          if (validServers.length > 0) {
+            iceServersRef.current = validServers;
+          } else {
+            console.warn('ICE config response contained no valid servers; using default STUN servers.');
           }
         }
-      } catch {
-        // Keep default STUN servers
+      } catch (err) {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) {
+          console.warn('Failed to fetch ICE config; using default STUN servers.', err);
+        }
+      } finally {
+        window.clearTimeout(iceTimeout);
       }
 
       const stream = await acquireLocalMedia(mode === 'video', 'user');
@@ -592,6 +711,7 @@ export function useWebRTCCall({
 
     return () => {
       closedRef.current = true;
+      iceAbortController.abort();
       if (reconnectTimerRef.current !== null) {
         window.clearTimeout(reconnectTimerRef.current);
       }
@@ -610,6 +730,7 @@ export function useWebRTCCall({
       }
       peerConnectionsRef.current.clear();
       pendingIceRef.current.clear();
+      knownPeersRef.current.clear();
 
       localStreamRef.current?.getTracks().forEach((t) => t.stop());
       localStreamRef.current = null;

@@ -215,3 +215,33 @@ export function classifyMessage(input: ClassifyInput): ClassifyResult {
     },
   };
 }
+
+const KEYWORD_STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'your', 'you', 'are', 'was',
+  'were', 'has', 'have', 'had', 'not', 'but', 'all', 'can', 'will', 'just', 'into',
+  'out', 'about', 'our', 'been', 'please', 'thanks', 'thank', 'dear', 'hello', 'hey',
+  'hi', 'today', 'tomorrow', 'yesterday', 'now', 'here', 'there', 'when', 'where',
+  'what', 'which', 'how', 'who', 'more', 'very', 'only', 'also', 'may', 'its', 'use',
+  'using', 'via', 'per', 'get', 'got', 'see', 'sent', 'sms', 'msg', 'message',
+]);
+
+export function extractSuggestedKeyword(text: string): string {
+  const safe = (typeof text === 'string' ? text : '')
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/\b\d+\b/g, ' ')
+    .replace(/[^a-zA-Z0-9\s-]/g, ' ')
+    .trim();
+  if (!safe) return '';
+
+  const tokens = safe
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 3 && !KEYWORD_STOP_WORDS.has(t.toLowerCase()));
+
+  if (tokens.length === 0) {
+    const fallback = safe.split(/\s+/).find((t) => t.length >= 2);
+    return fallback ? fallback.toLowerCase() : '';
+  }
+
+  return tokens.slice(0, 2).join(' ').toLowerCase();
+}

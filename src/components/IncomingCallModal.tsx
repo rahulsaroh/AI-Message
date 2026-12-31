@@ -42,23 +42,31 @@ export function IncomingCallModal({
     onBlockAndDecline();
   };
 
+  const safeFromPhone = typeof invite.fromPhone === 'string' ? invite.fromPhone.trim() : '';
+  const safeFromName =
+    (typeof invite.fromName === 'string' ? invite.fromName.trim() : '') ||
+    safeFromPhone ||
+    'Unknown Caller';
+
   return (
     <div
       className="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
       role="alertdialog"
       aria-modal="true"
-      aria-label={`Incoming ${invite.mode} call from ${invite.fromName}`}
+      aria-label={`Incoming ${invite.mode === 'video' ? 'video' : 'audio'} call from ${safeFromName}`}
     >
       <div className="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 text-white shadow-2xl p-8 flex flex-col items-center text-center space-y-5">
         <div className="text-xs font-medium tracking-wide uppercase text-teal-400">
           Incoming {invite.mode === 'video' ? 'video' : 'audio'} call
         </div>
 
-        <Avatar name={invite.fromName} category={callerRisk.level === 'spam' ? 'spam' : 'friends'} size="lg" />
+        <Avatar name={safeFromName} category={callerRisk.level === 'spam' ? 'spam' : 'friends'} size="lg" />
 
         <div className="space-y-1.5">
-          <h2 className="text-2xl font-bold text-white">{invite.fromName}</h2>
-          <p className="text-sm font-mono text-slate-300">{invite.fromPhone}</p>
+          <h2 className="text-2xl font-bold text-white">{safeFromName}</h2>
+          {safeFromPhone && (
+            <p className="text-sm font-mono text-slate-300">{safeFromPhone}</p>
+          )}
           <div
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
               callerRisk.level === 'spam'

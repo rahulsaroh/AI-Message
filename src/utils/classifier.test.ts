@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyMessage, extractBankDetails, extractOtpCode } from './classifier';
+import {
+  classifyMessage,
+  extractBankDetails,
+  extractOtpCode,
+  extractSuggestedKeyword,
+} from './classifier';
 import type { ClassificationRule } from '../types';
 
 test('classifies OTP messages and extracts 6-digit code and expiry', () => {
@@ -115,4 +120,13 @@ test('custom keyword rule routes matching text to target category', () => {
   });
   assert.equal(result.category, 'bank');
   assert.equal(result.meta.matchedRuleId, 'r2');
+});
+
+test('extracts concise suggested keyword from message text while skipping stop words and URLs', () => {
+  assert.equal(
+    extractSuggestedKeyword('Your Amazon order #99281 has shipped https://amzn.to/abc'),
+    'amazon order'
+  );
+  assert.equal(extractSuggestedKeyword('Hello from the team'), 'team');
+  assert.equal(extractSuggestedKeyword('   12345  '), '');
 });

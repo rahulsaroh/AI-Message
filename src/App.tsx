@@ -1073,7 +1073,7 @@ export default function App() {
         onQuickInstall={install}
       />
 
-      {nativeAndroid && (
+      {nativeAndroid && !smsPermissionGranted && (
         <div className="bg-teal-50 border-b border-teal-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-teal-950 shrink-0">
           <span>
             {smsPermissionGranted

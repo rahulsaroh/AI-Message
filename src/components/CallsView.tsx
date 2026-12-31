@@ -1,43 +1,120 @@
-import { useState } from 'react';
-import { ArrowRight, Ban, BellRing, MessageSquare, Phone, ShieldAlert, ShieldCheck, Trash2, Video } from 'lucide-react';
-import { Avatar } from './Avatar';
-import { extractRoomIdFromInput, formatCallDuration, generateRandomRoomId } from '../utils/callHelpers';
-import { evaluateCallerRisk } from '../utils/callerId';
+import { useEffect, useState } from 'react';
 import {
-  getNotificationPermissionState,
-  requestNotificationPermission,
-  showBackgroundNotification,
-} from '../utils/notifications';
-import {
-  buildCallRoomFromPhone,
-  formatPhoneDisplay,
-  isValidPhoneNumber,
-  normalizePhoneNumber,
-} from '../utils/phoneHelpers';
-import { formatRelativeTime } from '../utils/threadHelpers';
-import type {
-  BlockedNumberEntry,
   CallLogEntry,
+  NativeCallLogEntry,
   CallMode,
-  CallSessionTarget,
-  MessageThread,
-  OnlineUser,
   UserProfile,
+  MessageThread,
+  BlockedNumberEntry,
 } from '../types';
+import { Phone, ArrowRight, ArrowLeft, ArrowDown, Minus, X, Loader2, Filter, Shield, ArrowUpRight, PhoneMissed, PhoneIncoming, PhoneOutgoing, MoreVertical, Mic, Volume2, Video, User, UserCheck, Wifi } from 'lucide-react';
+import { useCallPresence } from '../hooks/useCallPresence';
+import { useCallRecorder } from '../hooks/useCallRecorder';
+import { useVoiceNoteRecorder } from '../hooks/useVoiceNoteRecorder';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { useWebRTCCall } from '../hooks/useWebRTCCall';
+import { formatCallDuration } from '../utils/callHelpers';
+import { readNativeCallLog, requestCallLogPermissions, getCallLogPermissionStatus, isNativeAndroid } from '../native/callsBridge';
 
 interface CallsViewProps {
   history: CallLogEntry[];
   profile: UserProfile | null;
-  onlineUsers: OnlineUser[];
+  onlineUsers: Record<string, boolean>;
   threads: MessageThread[];
   blockedNumbers: BlockedNumberEntry[];
   autoBlockSpammers: boolean;
   onToggleAutoBlock: () => void;
-  onBlockNumber: (phone: string, label?: string, reason?: 'spam' | 'blocked') => void;
-  onUnblockNumber: (phoneDigits: string) => void;
+  onBlockNumber: (number: string) => void;
+  onUnblockNumber: (number: string) => void;
   onOpenAccount: () => void;
-  onStartCall: (target: CallSessionTarget) => void;
+  onStartCall: (target: { roomId: string; peerName: string; mode: CallMode; threadId?: string; avatarUrl?: string }) => void;
   onStartMessageByPhone: (phone: string, name?: string) => void;
+}
+
+function formatTimestamp(ts: number): string {
+  const date = new Date(ts);
+  const now = new Date();
+  const diff = now.getTime() - date.getTime();
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  
+  if (days === 0) {
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } else if (days === 1) {
+    return 'Yesterday ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } else if (days < 7) {
+    return date.toLocaleDateString([], { weekday: 'short' }) + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } else {
+    return date.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+}
+
+function CallTypeIcon({ type, className = 'h-5 w-5' }: { type: NativeCallLogEntry['type']; className?: string }) {
+  switch (type) {
+    case 'incoming':
+      return <PhoneIncoming className={`${className} text-green-600`} aria-hidden="true" />;
+    case 'outgoing':
+      return <PhoneOutgoing className={`${className} text-blue-600`} aria-hidden="true" />;
+    case 'missed':
+      return <PhoneMissed className={`${className} text-red-600`} aria-hidden="true" />;
+    case 'rejected':
+      return <X className={`${className} text-orange-600`} aria-hidden="true" />;
+    case 'blocked':
+      return <Shield className={`${className} text-slate-500`} aria-hidden="true" />;
+    case 'voicemail':
+      return <ArrowDown className={`${className} text-purple-600`} aria-hidden="true" />;
+    default:
+      return <Phone className={`${className} text-slate-400`} aria-hidden="true" />;
+  }
+}
+
+function NativeCallItem({
+  call,
+  onPress,
+  onCallBack,
+}: {
+  call: NativeCallLogEntry;
+  onPress?: () => void;
+  onCallBack?: () => void;
+}) {
+  const durationStr = formatCallDuration(call.duration);
+  const timeStr = formatTimestamp(call.timestamp);
+  const isMissed = call.type === 'missed' || call.type === 'rejected';
+
+  return (
+    <div
+      className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-slate-50 border-b border-slate-100 last:border-0 ${call.isNew ? 'bg-blue-50' : ''}`}
+      onClick={onPress}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPress?.(); } }}
+    >
+      <div className="flex-shrink-0 w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center">
+        <CallTypeIcon type={call.type} className="h-6 w-6" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-medium text-slate-900 truncate">
+            {call.contactName || call.number}
+          </p>
+          <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${isMissed ? 'bg-red-100 text-red-700' : call.type === 'incoming' ? 'bg-green-100 text-green-700' : call.type === 'outgoing' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}`}>
+            {call.type.charAt(0).toUpperCase() + call.type.slice(1)}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 mt-1 text-sm text-slate-500">
+          <span className="truncate">{call.number}</span>
+          {call.duration > 0 && <span>• {durationStr}</span>}
+          <span>{timeStr}</span>
+        </div>
+      </div>
+      <button
+        onClick={(e) => { e.stopPropagation(); onCallBack?.(); }}
+        className="flex-shrink-0 p-2 rounded-full bg-teal-100 text-teal-700 hover:bg-teal-200 transition-colors"
+        aria-label={`Call back ${call.contactName || call.number}`}
+      >
+        <Phone className="h-5 w-5" aria-hidden="true" />
+      </button>
+    </div>
+  );
 }
 
 export function CallsView({
@@ -54,598 +131,282 @@ export function CallsView({
   onStartCall,
   onStartMessageByPhone,
 }: CallsViewProps) {
-  const [phoneInput, setPhoneInput] = useState('');
-  const [nameInput, setNameInput] = useState('');
-  const [phoneError, setPhoneError] = useState('');
+  const { presence, startCall, callUser } = useCallPresence({ profile });
+  const { isRecording, startRecording, stopRecording, recordingUrl, audioLevel } = useCallRecorder();
+  const { isRecording: isVoiceRecording, startRecording: startVoiceRecording, stopRecording: stopVoiceRecording, audioLevel: voiceLevel } = useVoiceNoteRecorder();
+  const { isOnline, checkOnlineStatus } = useOnlineStatus();
+  const {
+    state: callState,
+    localStream,
+    remoteStream,
+    incomingCall,
+    outgoingCall,
+    answerCall,
+    hangupCall,
+    rejectCall,
+    toggleMute,
+    toggleVideo,
+    toggleSpeaker,
+    error: callError,
+  } = useWebRTCCall();
 
-  const [joinInput, setJoinInput] = useState('');
-  const [joinMode, setJoinMode] = useState<CallMode>('video');
-  const [joinError, setJoinError] = useState('');
+  const [activeTab, setActiveTab] = useState<'webrtc' | 'native'>('native');
+  const [nativeCalls, setNativeCalls] = useState<NativeCallLogEntry[]>([]);
+  const [nativeLoading, setNativeLoading] = useState(false);
+  const [nativePermission, setNativePermission] = useState<{ callLog: string; contacts: string } | null>(null);
+  const [showPermissionPrompt, setShowPermissionPrompt] = useState(false);
 
-  const [blockInput, setBlockInput] = useState('');
-  const [blockLabel, setBlockLabel] = useState('');
-  const [notifState, setNotifState] = useState(() => getNotificationPermissionState());
-  const [notifNote, setNotifNote] = useState<string | null>(null);
-
-  const dialRisk = phoneInput.trim().length >= 7
-    ? evaluateCallerRisk(phoneInput, blockedNumbers, threads, onlineUsers)
-    : null;
-
-  const resolvePhoneTarget = () => {
-    const normalized = normalizePhoneNumber(phoneInput);
-    if (!isValidPhoneNumber(normalized)) {
-      setPhoneError('Enter a valid phone number (7–15 digits, e.g. +1 415 555 0102).');
-      return null;
+  const loadNativeCalls = async () => {
+    if (!isNativeAndroid()) return;
+    setNativeLoading(true);
+    try {
+      const calls = await readNativeCallLog(200);
+      setNativeCalls(calls);
+    } catch (e) {
+      console.error('Failed to load native call log:', e);
+    } finally {
+      setNativeLoading(false);
     }
-    setPhoneError('');
-    return {
-      phone: normalized,
-      label: nameInput.trim() || formatPhoneDisplay(normalized),
-    };
   };
 
-  const handleDialCall = (mode: CallMode) => {
-    const target = resolvePhoneTarget();
-    if (!target) return;
-    onStartCall({
-      roomId: buildCallRoomFromPhone(target.phone),
-      peerName: target.label,
-      peerPhone: target.phone,
-      mode,
-    });
+  const checkPermissions = async () => {
+    if (!isNativeAndroid()) return;
+    const status = await getCallLogPermissionStatus();
+    if (status) setNativePermission(status);
   };
 
-  const handleMessageNumber = () => {
-    const target = resolvePhoneTarget();
-    if (!target) return;
-    setPhoneInput('');
-    setNameInput('');
-    onStartMessageByPhone(target.phone, nameInput.trim() || undefined);
-  };
+  useEffect(() => {
+    checkPermissions();
+    loadNativeCalls();
+  }, []);
 
-  const handleJoinSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const roomId = extractRoomIdFromInput(joinInput);
-    if (!roomId) {
-      setJoinError('Paste a Postline call link or enter a room code (3+ characters).');
-      return;
+  const handleRequestPermissions = async () => {
+    const status = await requestCallLogPermissions();
+    if (status) {
+      setNativePermission(status);
+      if (status.callLog === 'granted') {
+        setShowPermissionPrompt(false);
+        loadNativeCalls();
+      }
     }
-    setJoinError('');
-    setJoinInput('');
-    onStartCall({
-      roomId,
-      peerName: `Room ${roomId}`,
-      mode: joinMode,
-    });
   };
 
-  const handleStartNew = (mode: CallMode) => {
-    const roomId = generateRandomRoomId();
-    onStartCall({
-      roomId,
-      peerName: mode === 'video' ? 'New Video Call' : 'New Audio Call',
-      mode,
-    });
-  };
+  const filteredCalls = nativeCalls;
 
-  return (
-    <div className="flex-1 overflow-y-auto slim-scroll bg-[#f6f7f9] pb-20 md:pb-12">
-      <div className="max-w-4xl mx-auto px-4 lg:px-8 py-8 lg:py-10 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-              Calls & Direct Dial
-            </h1>
-            <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
-              Call or message any phone number directly, or start an internet WebRTC audio/video room with a shareable link or QR code.
+  if (callState === 'connected' || callState === 'connecting' || incomingCall || outgoingCall) {
+    return (
+      <div className="fixed inset-0 z-50 bg-slate-900/95 flex flex-col items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Active call">
+        <div className="w-full max-w-md flex flex-col items-center gap-6">
+          {remoteStream && (
+            <video ref={remoteStream} className="w-full aspect-video rounded-2xl bg-slate-800" autoPlay playsInline muted={false} />
+          )}
+          {localStream && (
+            <video ref={localStream} className="absolute bottom-24 right-4 w-32 h-24 rounded-lg border-2 border-slate-700 bg-slate-800" autoPlay playsInline muted />
+          )}
+          <div className="w-full max-w-md flex flex-col items-center gap-4 text-center">
+            <p className="text-2xl font-semibold text-white">{outgoingCall?.name || incomingCall?.name || 'Call'}</p>
+            <p className="text-slate-400">
+              {callState === 'connecting' && 'Connecting…'}
+              {incomingCall && 'Incoming call…'}
+              {callState === 'connected' && 'Connected'}
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleStartNew('audio')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <Phone className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-              New audio room
+          <div className="flex items-center gap-4 w-full max-w-md">
+            <button onClick={toggleMute} className="flex-1 flex flex-col items-center gap-2 p-4 rounded-xl bg-slate-800 text-white" aria-label="Toggle mute">
+              <Mic className="h-6 w-6" aria-hidden="true" />
+              <span className="text-sm">Mute</span>
             </button>
-            <button
-              type="button"
-              onClick={() => handleStartNew('video')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <Video className="h-3.5 w-3.5" aria-hidden="true" />
-              New video room
+            <button onClick={hangupCall} className="flex-1 flex flex-col items-center gap-2 p-4 rounded-xl bg-red-600 text-white" aria-label="End call">
+              <Phone className="h-6 w-6" aria-hidden="true" />
+              <span className="text-sm">End</span>
+            </button>
+            <button onClick={toggleSpeaker} className="flex-1 flex flex-col items-center gap-2 p-4 rounded-xl bg-slate-800 text-white" aria-label="Toggle speaker">
+              <Volume2 className="h-6 w-6" aria-hidden="true" />
+              <span className="text-sm">Speaker</span>
             </button>
           </div>
         </div>
+      </div>
+    );
+  }
 
-        {/* Phone Sign-in Banner or Live Online Directory */}
-        {!profile ? (
-          <section className="bg-white border border-teal-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Ring people directly without sending a link
-              </h2>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Sign in with your phone number so other open Postline devices can call you with live Accept / Decline ringing.
-              </p>
-            </div>
+  return (
+    <div className="flex flex-col h-full bg-white">
+      <div className="border-b border-slate-200 px-4 py-3 sticky top-0 bg-white z-10">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 border-b-2 border-transparent pb-2">
             <button
-              type="button"
-              onClick={onOpenAccount}
-              className="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => setActiveTab('native')}
+              className={`flex items-center gap-2 px-3 py-2 text-sm font-medium transition-colors rounded-lg ${activeTab === 'native' ? 'text-teal-700 border-b-2 border-teal-700' : 'text-slate-500 hover:text-slate-700'}`}
             >
-              Sign in with phone
+              <Phone className="h-5 w-5" aria-hidden="true" />
+              <span>Phone</span>
+              {nativeCalls.filter(c => c.isNew).length > 0 && (
+                <span className="bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
+                  {nativeCalls.filter(c => c.isNew).length}
+                </span>
+              )}
             </button>
-          </section>
-        ) : (
-          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-slate-900">Online on Postline right now</h2>
-                <p className="text-xs text-slate-500 truncate">
-                  Signed in as {profile.displayName} · <span className="font-mono">{profile.phone}</span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onOpenAccount}
-                className="text-xs font-medium text-teal-700 hover:text-teal-900 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Edit
-              </button>
-            </div>
+            <button
+              onClick={() => setActiveTab('webrtc')}
+              className={`flex items-center gap-2 px-3 py-2 text-sm font-medium transition-colors rounded-lg ${activeTab === 'webrtc' ? 'text-teal-700 border-b-2 border-teal-700' : 'text-slate-500 hover:text-slate-700'}`}
+            >
+              <Wifi className="h-5 w-5" aria-hidden="true" />
+              <span>Postline Calls</span>
+            </button>
+          </div>
+        </div>
+      </div>
 
-            {onlineUsers.length === 0 ? (
-              <div className="px-4 sm:px-6 py-5 text-xs text-slate-500">
-                No other signed-in devices are open right now. Open Postline in another browser tab or phone and sign in with a different phone number to test live ringing.
+      <div className="flex-1 overflow-auto">
+        {activeTab === 'native' ? (
+          <div className="p-4 space-y-4">
+            {!isNativeAndroid() ? (
+              <div className="text-center py-12 text-slate-500">
+                <Phone className="h-12 w-12 mx-auto mb-4 text-slate-300" aria-hidden="true" />
+                <p className="text-lg font-medium text-slate-700">Native call logs only available on Android</p>
+                <p className="text-sm mt-1">This feature requires the Android app</p>
+              </div>
+            ) : nativePermission?.callLog !== 'granted' ? (
+              <div className="text-center py-12">
+                <Shield className="h-12 w-12 mx-auto mb-4 text-teal-500" aria-hidden="true" />
+                <h3 className="text-lg font-semibold text-slate-900 mb-2">Access Call History</h3>
+                <p className="text-slate-500 mb-6 max-w-xs mx-auto">
+                  Allow Postline to read your call log to show incoming, outgoing, and missed calls with contact names.
+                </p>
+                <button
+                  onClick={handleRequestPermissions}
+                  disabled={nativeLoading}
+                  className="px-6 py-3 bg-teal-700 text-white font-semibold rounded-lg hover:bg-teal-800 transition-colors disabled:opacity-60"
+                >
+                  {nativeLoading ? 'Loading…' : 'Grant Permission'}
+                </button>
+              </div>
+            ) : nativeLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-teal-600" aria-hidden="true" />
+              </div>
+            ) : filteredCalls.length === 0 ? (
+              <div className="text-center py-12 text-slate-500">
+                <Phone className="h-12 w-12 mx-auto mb-4 text-slate-300" aria-hidden="true" />
+                <p className="text-lg font-medium text-slate-700">No call history found</p>
+                <p className="text-sm mt-1">Your call log appears to be empty</p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
-                {onlineUsers.map((user) => (
-                  <div
-                    key={user.phoneDigits}
-                    className="px-4 sm:px-6 py-3 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <Avatar name={user.displayName} category="friends" size="sm" />
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-slate-900 truncate">
-                          {user.displayName}
-                        </div>
-                        <div className="text-xs font-mono text-slate-500 truncate">
-                          {user.phone}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onStartCall({
-                            roomId: buildCallRoomFromPhone(user.phone),
-                            peerName: user.displayName,
-                            peerPhone: user.phone,
-                            mode: 'audio',
-                          })
-                        }
-                        aria-label={`Ring ${user.displayName} audio`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer"
-                      >
-                        <Phone className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-                        Audio
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onStartCall({
-                            roomId: buildCallRoomFromPhone(user.phone),
-                            peerName: user.displayName,
-                            peerPhone: user.phone,
-                            mode: 'video',
-                          })
-                        }
-                        aria-label={`Ring ${user.displayName} video`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer"
-                      >
-                        <Video className="h-3.5 w-3.5" aria-hidden="true" />
-                        Video
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Call or Message by Phone Number */}
-        <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">Call or message by phone number</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Enter a number to open a dedicated call room or start a direct SMS/chat conversation in your Inbox.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input
-              type="tel"
-              inputMode="tel"
-              value={phoneInput}
-              onChange={(e) => {
-                setPhoneInput(e.target.value);
-                setPhoneError('');
-              }}
-              placeholder="Phone number (e.g. +1 415 555 0102)"
-              aria-label="Phone number"
-              className="sm:col-span-2 px-3.5 py-2.5 text-sm font-mono rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700 focus:border-teal-700"
-            />
-            <input
-              type="text"
-              value={nameInput}
-              onChange={(e) => setNameInput(e.target.value)}
-              placeholder="Name (optional)"
-              aria-label="Contact name (optional)"
-              className="px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700 focus:border-teal-700"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleDialCall('audio')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-900 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              <Phone className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-              Audio call
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDialCall('video')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer"
-            >
-              <Video className="h-3.5 w-3.5" aria-hidden="true" />
-              Video call
-            </button>
-            <button
-              type="button"
-              onClick={handleMessageNumber}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer"
-            >
-              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-              Message
-            </button>
-          </div>
-
-          {phoneError && <p className="text-xs font-medium text-rose-700">{phoneError}</p>}
-          {dialRisk && (
-            <div
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium ${
-                dialRisk.level === 'spam'
-                  ? 'bg-rose-50 text-rose-800 border border-rose-200'
-                  : dialRisk.level === 'safe'
-                  ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                  : 'bg-slate-50 text-slate-700 border border-slate-200'
-              }`}
-            >
-              {dialRisk.level === 'spam' ? (
-                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span>
-                Caller ID: <strong>{dialRisk.label}</strong> — {dialRisk.reason}
-              </span>
-            </div>
-          )}
-        </section>
-
-        {/* Live Spam Caller ID & Auto-Block + Background Notifications */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">Spam Caller ID &amp; Auto-Block</h2>
-                <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                  Automatically decline incoming calls from blocked numbers or numbers flagged in your Spam SMS inbox.
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={autoBlockSpammers}
-                aria-label="Auto-block top spammers"
-                onClick={onToggleAutoBlock}
-                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors cursor-pointer ${
-                  autoBlockSpammers ? 'bg-teal-700' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
-                    autoBlockSpammers ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!isValidPhoneNumber(normalizePhoneNumber(blockInput))) return;
-                onBlockNumber(blockInput, blockLabel.trim() || undefined, 'spam');
-                setBlockInput('');
-                setBlockLabel('');
-              }}
-              className="flex flex-wrap gap-2"
-            >
-              <input
-                type="tel"
-                value={blockInput}
-                onChange={(e) => setBlockInput(e.target.value)}
-                placeholder="Block number..."
-                aria-label="Phone number to block"
-                className="flex-1 min-w-[140px] px-3 py-2 text-xs font-mono rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-700"
-              />
-              <input
-                type="text"
-                value={blockLabel}
-                onChange={(e) => setBlockLabel(e.target.value)}
-                placeholder="Label (optional)"
-                aria-label="Spam label"
-                className="w-32 px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-700"
-              />
-              <button
-                type="submit"
-                disabled={!isValidPhoneNumber(normalizePhoneNumber(blockInput))}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
-              >
-                <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                Block
-              </button>
-            </form>
-
-            {blockedNumbers.length > 0 && (
-              <div className="divide-y divide-slate-100 border-t border-slate-100 pt-1 max-h-32 overflow-y-auto slim-scroll">
-                {blockedNumbers.map((entry) => (
-                  <div key={entry.phoneDigits} className="py-2 flex items-center justify-between gap-2 text-xs">
-                    <div className="min-w-0">
-                      <span className="font-mono font-medium text-slate-800">{entry.phone}</span>
-                      {entry.label && <span className="text-slate-500"> · {entry.label}</span>}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onUnblockNumber(entry.phoneDigits)}
-                      aria-label={`Unblock ${entry.phone}`}
-                      className="text-slate-400 hover:text-rose-700 cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-slate-900">Background Call &amp; Message Alerts</h2>
-                <span
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
-                    notifState === 'granted'
-                      ? 'bg-teal-50 text-teal-800'
-                      : notifState === 'denied'
-                      ? 'bg-rose-50 text-rose-800'
-                      : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {notifState === 'granted'
-                    ? 'Enabled'
-                    : notifState === 'denied'
-                    ? 'Blocked'
-                    : notifState === 'unsupported'
-                    ? 'Unsupported'
-                    : 'Not enabled'}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Alerts you about incoming calls and live chats when the Postline tab is minimized or in the background.
-              </p>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                Closed-app OS wake ringing still requires FCM + Android ConnectionService or APNs + iOS CallKit credentials.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    void requestNotificationPermission().then((next) => {
-                      setNotifState(next);
-                      setNotifNote(
-                        next === 'granted'
-                          ? 'Background alerts enabled!'
-                          : next === 'denied'
-                          ? 'Notifications blocked in browser settings.'
-                          : 'Permission dismissed.'
-                      );
-                    })
-                  }
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer"
-                >
-                  <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
-                  {notifState === 'granted' ? 'Alerts active' : 'Enable alerts'}
-                </button>
-                {notifState === 'granted' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const ok = showBackgroundNotification(
-                        'Postline',
-                        'Test background notification for calls and chats.',
-                        'postline-test'
-                      );
-                      setNotifNote(ok ? 'Test notification sent.' : 'Could not show notification.');
+              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                {filteredCalls.map((call) => (
+                  <NativeCallItem
+                    key={call.id}
+                    call={call}
+                    onPress={() => {}}
+                    onCallBack={() => {
+                      if (call.number && call.number !== 'Unknown') {
+                        onStartMessageByPhone(call.number, call.contactName);
+                      }
                     }}
-                    className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-medium cursor-pointer"
-                  >
-                    Send test
-                  </button>
-                )}
+                  />
+                ))}
               </div>
-              {notifNote && <p className="text-xs text-teal-800">{notifNote}</p>}
-            </div>
+            )}
           </div>
-        </section>
-
-        {/* How to connect guide */}
-        <section className="bg-teal-50/70 border border-teal-200 rounded-xl p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-teal-950">How to connect an audio or video call</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-teal-900 leading-relaxed">
-            <div className="space-y-1">
-              <div className="font-semibold text-teal-950">1. Start the call</div>
-              <p>Enter a phone number above, tap Audio/Video inside any chat, or open a new room.</p>
-            </div>
-            <div className="space-y-1">
-              <div className="font-semibold text-teal-950">2. Share the link or QR</div>
-              <p>Tap <strong>Invite link</strong> in the call screen to copy the link or let the other person scan the QR code.</p>
-            </div>
-            <div className="space-y-1">
-              <div className="font-semibold text-teal-950">3. Both join live</div>
-              <p>Once they open the link in Chrome, Safari, Edge, or Postline Android and allow mic/camera, WebRTC connects you directly.</p>
-            </div>
-          </div>
-          <p className="text-[11px] text-teal-800 pt-1 border-t border-teal-200/80">
-            Note: Automatic background ringing to a phone number (without sending a link) requires a registered user directory and push notification calling (Android ConnectionService / iOS CallKit — listed in Phase 05 of the Roadmap).
-          </p>
-        </section>
-
-        {/* Join existing call room */}
-        <form onSubmit={handleJoinSubmit} className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">Join with a call link or room code</h2>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <input
-              type="text"
-              value={joinInput}
-              onChange={(e) => {
-                setJoinInput(e.target.value);
-                setJoinError('');
-              }}
-              placeholder="Paste invite link or room code (e.g. postline-mom)"
-              aria-label="Call link or room code"
-              className="flex-1 min-w-0 px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700 focus:border-teal-700"
-            />
-            <div className="flex sm:inline-flex p-1 rounded-lg bg-slate-100 border border-slate-200/80 shrink-0">
-              <button
-                type="button"
-                onClick={() => setJoinMode('audio')}
-                aria-pressed={joinMode === 'audio'}
-                className={`flex-1 sm:flex-none px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap ${
-                  joinMode === 'audio' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                }`}
-              >
-                Audio
-              </button>
-              <button
-                type="button"
-                onClick={() => setJoinMode('video')}
-                aria-pressed={joinMode === 'video'}
-                className={`flex-1 sm:flex-none px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap ${
-                  joinMode === 'video' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                }`}
-              >
-                Video
-              </button>
-            </div>
-            <button
-              type="submit"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Join
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-          {joinError && <p className="text-xs font-medium text-rose-700">{joinError}</p>}
-        </form>
-
-        {/* Call History */}
-        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Recent calls</h2>
-            <span className="text-xs font-mono tabular-nums text-slate-500">{history.length} total</span>
-          </div>
-
-          {history.length === 0 ? (
-            <div className="p-8 text-center">
-              <p className="text-sm font-medium text-slate-800">No calls logged yet</p>
-              <p className="text-xs text-slate-500 mt-1">
-                Start a call by phone number above or from any conversation in your Inbox.
+        ) : (
+          <div className="p-4 space-y-6">
+            <div className="text-center py-8">
+              <Wifi className="h-16 w-16 mx-auto mb-4 text-teal-500" aria-hidden="true" />
+              <h3 className="text-xl font-semibold text-slate-900 mb-2">Postline Calls</h3>
+              <p className="text-slate-500 max-w-md mx-auto">
+                Make free voice and video calls over the internet with other Postline users.
               </p>
             </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {history.map((entry) => (
-                <div key={entry.id} className="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2 sm:gap-4 hover:bg-slate-50/70">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Avatar name={entry.peerName} category="friends" src={entry.avatarUrl} size="sm" />
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-900 truncate">{entry.peerName}</div>
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500">
-                        <span className="whitespace-nowrap">{entry.mode === 'video' ? 'Video' : 'Audio'}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="whitespace-nowrap">
-                          {entry.status === 'connected'
-                            ? `${formatCallDuration(entry.durationSec)}`
-                            : 'Unanswered'}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums whitespace-nowrap">{formatRelativeTime(entry.timestamp)}</span>
+
+            <div className="grid grid-cols-2 gap-4">
+              <button
+                onClick={() => startCall('voice')}
+                disabled={callState !== 'idle' || !profile}
+                className="p-6 rounded-xl bg-teal-50 border border-teal-100 hover:bg-teal-100 transition-colors disabled:opacity-50 flex flex-col items-center gap-3"
+              >
+                <Phone className="h-10 w-10 text-teal-700" aria-hidden="true" />
+                <span className="font-medium text-teal-900">Voice Call</span>
+                <span className="text-xs text-teal-600">Audio only</span>
+              </button>
+              <button
+                onClick={() => startCall('video')}
+                disabled={callState !== 'idle' || !profile}
+                className="p-6 rounded-xl bg-teal-50 border border-teal-100 hover:bg-teal-100 transition-colors disabled:opacity-50 flex flex-col items-center gap-3"
+              >
+                <Video className="h-10 w-10 text-teal-700" aria-hidden="true" />
+                <span className="font-medium text-teal-900">Video Call</span>
+                <span className="text-xs text-teal-600">With camera</span>
+              </button>
+            </div>
+
+            {presence.onlineContacts.length > 0 && (
+              <div>
+                <h4 className="font-semibold text-slate-900 mb-3 flex items-center gap-2">
+                  <UserCheck className="h-5 w-5 text-green-500" aria-hidden="true" />
+                  Online Contacts ({presence.onlineContacts.length})
+                </h4>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {presence.onlineContacts.slice(0, 6).map((contact) => (
+                    <button
+                      key={contact.id}
+                      onClick={() => callUser(contact.id, 'voice')}
+                      disabled={callState !== 'idle'}
+                      className="p-4 rounded-xl bg-white border border-slate-200 hover:border-teal-300 hover:bg-teal-50 transition-colors disabled:opacity-50 text-left"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="relative w-10 h-10">
+                          {contact.avatarUrl ? (
+                            <img src={contact.avatarUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center">
+                              <User className="h-5 w-5 text-teal-600" aria-hidden="true" />
+                            </div>
+                          )}
+                          <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" aria-label="Online" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-slate-900 truncate">{contact.name}</p>
+                          <p className="text-xs text-slate-500">Tap to call</p>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="pt-4 border-t border-slate-200">
+              <h4 className="font-semibold text-slate-900 mb-3">Recent Postline Calls</h4>
+              {(history || []).length === 0 ? (
+                <p className="text-slate-500 text-sm">No recent internet calls yet</p>
+              ) : (
+                <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                  {(history || []).slice(0, 20).map((call) => (
+                    <div
+                      key={call.id}
+                      className="flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-slate-50 border-b border-slate-100 last:border-0"
+                    >
+                      <div className="flex-shrink-0 w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center">
+                        <Phone className="h-6 w-6 text-teal-700" aria-hidden="true" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-slate-900 truncate">{call.peerName}</p>
+                        <div className="flex items-center gap-2 mt-1 text-sm text-slate-500">
+                          <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${call.status === 'connected' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-700'}`}>
+                            {call.mode.charAt(0).toUpperCase() + call.mode.slice(1)}
+                          </span>
+                          <span>• {formatCallDuration(call.durationSec)}</span>
+                          <span>{formatTimestamp(call.timestamp)}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onStartCall({
-                          roomId: entry.roomId,
-                          peerName: entry.peerName,
-                          threadId: entry.threadId,
-                          avatarUrl: entry.avatarUrl,
-                          mode: 'audio',
-                        })
-                      }
-                      aria-label={`Audio call ${entry.peerName}`}
-                      className="h-9 w-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-teal-50 hover:text-teal-800 transition-colors cursor-pointer"
-                    >
-                      <Phone className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onStartCall({
-                          roomId: entry.roomId,
-                          peerName: entry.peerName,
-                          threadId: entry.threadId,
-                          avatarUrl: entry.avatarUrl,
-                          mode: 'video',
-                        })
-                      }
-                      aria-label={`Video call ${entry.peerName}`}
-                      className="h-9 w-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-teal-50 hover:text-teal-800 transition-colors cursor-pointer"
-                    >
-                      <Video className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
-          )}
-        </section>
+          </div>
+        )}
       </div>
     </div>
   );

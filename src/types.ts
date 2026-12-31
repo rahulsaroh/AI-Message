@@ -68,6 +68,21 @@ export interface CallLogEntry {
   timestamp: number;
 }
 
+export interface NativeCallLogEntry {
+  id: string;
+  number: string;
+  contactName?: string;
+  timestamp: number;
+  duration: number;
+  type: 'incoming' | 'outgoing' | 'missed' | 'rejected' | 'blocked' | 'voicemail' | 'unknown';
+  isNew: boolean;
+}
+
+export interface CallLogPermissionStatus {
+  callLog: 'granted' | 'denied' | 'prompt';
+  contacts: 'granted' | 'denied' | 'prompt';
+}
+
 export type RoadmapStatus = 'planned' | 'in_progress' | 'done';
 
 export type PlatformTag = 'Android' | 'iOS' | 'Windows' | 'Core';

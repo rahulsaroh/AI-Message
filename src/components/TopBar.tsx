@@ -86,7 +86,7 @@ export function TopBar({
               {profile ? profile.displayName : 'Sign in'}
             </span>
           </button>
-          {!isInstalled ? (
+          {!isInstalled && !profile ? (
             <button
               type="button"
               onClick={handleInstallClick}
@@ -96,7 +96,7 @@ export function TopBar({
               <span className="hidden sm:inline">Install App</span>
               <span className="sm:hidden">Install</span>
             </button>
-          ) : (
+          ) : profile ? null : (
             <span className="hidden sm:inline text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">
               Installed
             </span>

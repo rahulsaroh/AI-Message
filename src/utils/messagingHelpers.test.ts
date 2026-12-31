@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DEFAULT_APP_SETTINGS,
   applyRetentionSettings,
   countExpiredOtpMessages,
   countMessagesOlderThan,
@@ -260,7 +261,7 @@ test('applyRetentionSettings removes expired OTP, promo, and spam messages while
 
   const res = applyRetentionSettings(
     threads,
-    { otpAutoDelete: '24h', promoAutoDelete: '7d', spamAutoDelete: '30d' },
+    { ...DEFAULT_APP_SETTINGS, otpAutoDelete: '24h', promoAutoDelete: '7d', spamAutoDelete: '30d' },
     now
   );
   assert.equal(res.removedOtp, 1);

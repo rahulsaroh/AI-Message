@@ -37,10 +37,34 @@ export interface PrivacySettings {
 
 export type RetentionWindow = 'off' | '15m' | '1h' | '24h' | '7d' | '30d';
 
+export type TrashRetentionDays = 7 | 14 | 30;
+
+export interface SimSubscription {
+  subscriptionId: number;
+  slotIndex: number;
+  displayName: string;
+  carrierName: string;
+  phoneNumber?: string;
+}
+
+export interface QuickResponse {
+  id: string;
+  title: string;
+  text: string;
+}
+
 export interface AppSettings {
   otpAutoDelete: RetentionWindow;
   promoAutoDelete: RetentionWindow;
   spamAutoDelete: RetentionWindow;
+  trashEnabled: boolean;
+  trashRetentionDays: TrashRetentionDays;
+  stripImageLocation: boolean;
+  linkPreviewsEnabled: boolean;
+  linkPreviewsContactsOnly: boolean;
+  deleteFromCarrierSms: boolean;
+  defaultSimId: number | null;
+  mutedSimIds: number[];
 }
 
 export interface IncomingCallInvite {
@@ -120,12 +144,17 @@ export interface MessageReplyRef {
 }
 
 export interface MessageAttachment {
-  type: 'image' | 'audio';
+  type: 'image' | 'audio' | 'file' | 'location' | 'contact';
   url: string;
   name?: string;
+  sizeBytes?: number;
   durationSec?: number;
   mimeType?: string;
   transcript?: string;
+  latitude?: number;
+  longitude?: number;
+  contactName?: string;
+  contactPhone?: string;
 }
 
 export interface ScheduledMessage {
@@ -158,6 +187,9 @@ export interface ChatMessage {
   starred?: boolean;
   attachment?: MessageAttachment;
   e2ee?: boolean;
+  simSlot?: number;
+  simSubscriptionId?: number;
+  simCarrier?: string;
 }
 
 export interface MessageThread {
@@ -175,7 +207,19 @@ export interface MessageThread {
   pinned?: boolean;
   muted?: boolean;
   archived?: boolean;
+  simSlot?: number;
+  simSubscriptionId?: number;
+  simCarrier?: string;
   messages: ChatMessage[];
+}
+
+export interface TrashEntry {
+  id: string;
+  kind: 'thread' | 'message';
+  deletedAt: number;
+  thread: MessageThread;
+  message?: ChatMessage;
+  sourceThreadId?: string;
 }
 
 export interface ClassificationRule {

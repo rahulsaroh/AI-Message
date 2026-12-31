@@ -10,6 +10,7 @@ export interface NativeSmsRecord {
   timestamp: number;
   direction: 'incoming' | 'outgoing';
   read?: boolean;
+  subId?: number;
 }
 
 export function normalizeHandleKey(address: string): string {
@@ -45,6 +46,7 @@ export function mapNativeSmsToThreads(
     const senderName = firstWithName?.contactName?.trim() || senderHandle;
 
     const messages: ChatMessage[] = sorted.map((m) => {
+      const simField = typeof m.subId === 'number' && m.subId >= 0 ? { simSubscriptionId: m.subId } : {};
       if (m.direction === 'outgoing') {
         return {
           id: `sms-${m.id}`,
@@ -53,6 +55,7 @@ export function mapNativeSmsToThreads(
           direction: 'outgoing',
           channel: 'sms',
           status: 'delivered',
+          ...simField,
         };
       }
       const cls = classifyMessage({
@@ -68,6 +71,7 @@ export function mapNativeSmsToThreads(
         direction: 'incoming',
         channel: 'sms',
         meta: cls.meta,
+        ...simField,
       };
     });
 
@@ -90,6 +94,7 @@ export function mapNativeSmsToThreads(
       categoryLockedByRule: Boolean(threadCls.meta.matchedRuleId),
       classificationReason: threadCls.meta.reason,
       unreadCount,
+      ...(typeof latest.subId === 'number' && latest.subId >= 0 ? { simSubscriptionId: latest.subId } : {}),
       messages,
     });
   }

@@ -13,6 +13,8 @@ import { AccountModal } from './components/AccountModal';
 import { IncomingCallModal } from './components/IncomingCallModal';
 import { PrivacyLockModal } from './components/PrivacyLockModal';
 import { SafetyNumberModal } from './components/SafetyNumberModal';
+import { RecycleBinModal } from './components/RecycleBinModal';
+import { ContactsModal } from './components/ContactsModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
@@ -31,6 +33,10 @@ import {
   pruneExpiredOtps,
   toggleReaction,
 } from './utils/messagingHelpers';
+import {
+  DEFAULT_QUICK_RESPONSES,
+  pruneExpiredTrash,
+} from './utils/samsungFeatures';
 import { buildCallRoomId, formatCallDuration, parseCallDeepLink } from './utils/callHelpers';
 import {
   buildCallRoomFromPhone,
@@ -39,6 +45,9 @@ import {
   normalizePhoneNumber,
 } from './utils/phoneHelpers';
 import {
+  deleteNativeSmsMessage,
+  deleteNativeSmsThread,
+  getActiveSims,
   getSmsPermissionStatus,
   isNativeAndroid,
   listenForIncomingSms,
@@ -63,6 +72,7 @@ import type {
   CallLogEntry,
   CallMode,
   CallSessionTarget,
+  ChatMessage,
   ClassificationRule,
   MessageAttachment,
   MessageCategory,
@@ -70,7 +80,10 @@ import type {
   MessageReplyRef,
   MessageThread,
   PrivacySettings,
+  QuickResponse,
   ScheduledMessage,
+  SimSubscription,
+  TrashEntry,
   UserProfile,
 } from './types';
 
@@ -83,6 +96,9 @@ const STORAGE_KEYS = {
   blocked: 'postline_blocked_v1',
   privacy: 'postline_privacy_v1',
   settings: 'postline_settings_v1',
+  trash: 'postline_trash_v1',
+  quickResponses: 'postline_quick_responses_v1',
+  favorites: 'postline_favorites_v1',
   smsSynced: 'postline_sms_synced_v1',
   smsFullHistorySynced: 'postline_sms_full_history_v1',
 };
@@ -158,6 +174,27 @@ export default function App() {
   const [showSimulator, setShowSimulator] = useState(false);
   const [showNewMessage, setShowNewMessage] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
+  const [showRecycleBin, setShowRecycleBin] = useState(false);
+  const [showContactsModal, setShowContactsModal] = useState(false);
+  const [trash, setTrash] = useState<TrashEntry[]>(() => {
+    const initialSettings: AppSettings = {
+      ...DEFAULT_APP_SETTINGS,
+      ...loadFromStorage<Partial<AppSettings>>(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS),
+    };
+    const loaded = loadFromStorage<TrashEntry[]>(STORAGE_KEYS.trash, []);
+    return Array.isArray(loaded)
+      ? pruneExpiredTrash(loaded, initialSettings.trashRetentionDays)
+      : [];
+  });
+  const [quickResponses, setQuickResponses] = useState<QuickResponse[]>(() => {
+    const loaded = loadFromStorage<QuickResponse[] | null>(STORAGE_KEYS.quickResponses, null);
+    return Array.isArray(loaded) ? loaded : DEFAULT_QUICK_RESPONSES;
+  });
+  const [favoriteContactKeys, setFavoriteContactKeys] = useState<string[]>(() => {
+    const loaded = loadFromStorage<string[]>(STORAGE_KEYS.favorites, []);
+    return Array.isArray(loaded) ? loaded : [];
+  });
+  const [activeSims, setActiveSims] = useState<SimSubscription[]>([]);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
   const [navReArmTick, setNavReArmTick] = useState(0);
   const [blockedNumbers, setBlockedNumbers] = useState<BlockedNumberEntry[]>(() => {
@@ -456,6 +493,44 @@ export default function App() {
     }
   }, [privacySettings]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.trash, JSON.stringify(trash));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [trash]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.quickResponses, JSON.stringify(quickResponses));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [quickResponses]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favoriteContactKeys));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [favoriteContactKeys]);
+
+  useEffect(() => {
+    setTrash((prev) => {
+      const pruned = pruneExpiredTrash(prev, appSettings.trashRetentionDays);
+      return pruned.length === prev.length ? prev : pruned;
+    });
+  }, [appSettings.trashRetentionDays]);
+
+  useEffect(() => {
+    if (!nativeAndroid) return;
+    void getActiveSims().then((sims) => {
+      setActiveSims(sims);
+    });
+  }, [nativeAndroid, smsPermissionGranted]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     window.setTimeout(() => {
@@ -667,17 +742,29 @@ export default function App() {
     threadId: string,
     text: string,
     channel: MessageChannel,
-    options?: { replyTo?: MessageReplyRef; attachment?: MessageAttachment }
+    options?: {
+      replyTo?: MessageReplyRef;
+      attachment?: MessageAttachment;
+      subscriptionId?: number | null;
+    }
   ) => {
     const target = threadsRef.current.find((t) => t.id === threadId);
     const messageId = `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const timestamp = Date.now();
+    const resolvedSimId =
+      channel === 'sms'
+        ? options?.subscriptionId ?? appSettingsRef.current.defaultSimId ?? undefined
+        : undefined;
+    const matchedSim =
+      typeof resolvedSimId === 'number'
+        ? activeSims.find((s) => s.subscriptionId === resolvedSimId)
+        : undefined;
     const shouldRelayChat =
       channel === 'chat' && Boolean(target && userProfile && isValidPhoneNumber(target.senderHandle));
     const initialStatus: 'sent' | 'delivered' = shouldRelayChat ? 'sent' : 'delivered';
 
     if (nativeAndroid && channel === 'sms' && target && text) {
-      void sendNativeSms(target.senderHandle, text)
+      void sendNativeSms(target.senderHandle, text, resolvedSimId)
         .then((sent) => {
           if (!sent) showToast('SMS could not be sent');
         })
@@ -721,6 +808,8 @@ export default function App() {
       status: initialStatus,
       replyTo: options?.replyTo,
       attachment: options?.attachment,
+      ...(typeof resolvedSimId === 'number' ? { simSubscriptionId: resolvedSimId } : {}),
+      ...(matchedSim ? { simSlot: matchedSim.slotIndex, simCarrier: matchedSim.carrierName } : {}),
     };
     setThreads((prev) =>
       prev.map((t) =>
@@ -889,6 +978,25 @@ export default function App() {
   };
 
   const handleDeleteThread = (threadId: string) => {
+    const target = threadsRef.current.find((t) => t.id === threadId);
+    if (!target) return;
+
+    if (appSettingsRef.current.trashEnabled) {
+      const entry: TrashEntry = {
+        id: `trash-t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        kind: 'thread',
+        deletedAt: Date.now(),
+        thread: target,
+      };
+      setTrash((prev) => [entry, ...prev]);
+      showToast('Moved to Recycle Bin');
+    } else {
+      if (nativeAndroid && isDefaultSms && appSettingsRef.current.deleteFromCarrierSms) {
+        void deleteNativeSmsThread(target.senderHandle);
+      }
+      showToast('Conversation deleted');
+    }
+
     setThreads((prev) => {
       const remaining = prev.filter((t) => t.id !== threadId);
       if (selectedThreadId === threadId) {
@@ -896,7 +1004,199 @@ export default function App() {
       }
       return remaining;
     });
-    showToast('Conversation deleted');
+  };
+
+  const handleDeleteSingleMessage = (threadId: string, messageId: string) => {
+    const thread = threadsRef.current.find((t) => t.id === threadId);
+    const msg = thread?.messages.find((m) => m.id === messageId);
+    if (!thread || !msg) return;
+
+    if (appSettingsRef.current.trashEnabled) {
+      const entry: TrashEntry = {
+        id: `trash-m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        kind: 'message',
+        deletedAt: Date.now(),
+        thread: { ...thread, messages: [msg] },
+        message: msg,
+        sourceThreadId: threadId,
+      };
+      setTrash((prev) => [entry, ...prev]);
+      showToast('Message moved to Recycle Bin');
+    } else {
+      if (nativeAndroid && isDefaultSms && appSettingsRef.current.deleteFromCarrierSms) {
+        void deleteNativeSmsMessage(messageId);
+      }
+      showToast('Message deleted');
+    }
+
+    setThreads((prev) => {
+      const next: MessageThread[] = [];
+      for (const t of prev) {
+        if (t.id !== threadId) {
+          next.push(t);
+          continue;
+        }
+        const kept = t.messages.filter((m) => m.id !== messageId);
+        if (kept.length > 0) {
+          next.push({ ...t, unreadCount: Math.min(t.unreadCount, kept.length), messages: kept });
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleRestoreTrashEntry = (entryId: string) => {
+    const entry = trash.find((e) => e.id === entryId);
+    if (!entry) return;
+    setTrash((prev) => prev.filter((e) => e.id !== entryId));
+
+    if (entry.kind === 'message' && entry.message) {
+      const restoredMsg = entry.message;
+      const targetId = entry.sourceThreadId ?? entry.thread.id;
+      setThreads((prev) => {
+        const exists = prev.some((t) => t.id === targetId);
+        if (exists) {
+          return prev.map((t) => {
+            if (t.id !== targetId) return t;
+            if (t.messages.some((m) => m.id === restoredMsg.id)) return t;
+            const merged = [...t.messages, restoredMsg].sort((a, b) => a.timestamp - b.timestamp);
+            return { ...t, messages: merged };
+          });
+        }
+        return [{ ...entry.thread, messages: [restoredMsg] }, ...prev];
+      });
+      showToast('Message restored');
+      return;
+    }
+
+    setThreads((prev) => {
+      if (prev.some((t) => t.id === entry.thread.id)) return prev;
+      return [entry.thread, ...prev];
+    });
+    showToast(`Restored ${entry.thread.senderName}`);
+  };
+
+  const handleDeleteTrashForever = (entryId: string) => {
+    const entry = trash.find((e) => e.id === entryId);
+    if (!entry) return;
+    setTrash((prev) => prev.filter((e) => e.id !== entryId));
+    if (nativeAndroid && isDefaultSms && appSettingsRef.current.deleteFromCarrierSms) {
+      if (entry.kind === 'message' && entry.message) {
+        void deleteNativeSmsMessage(entry.message.id);
+      } else {
+        void deleteNativeSmsThread(entry.thread.senderHandle);
+      }
+    }
+    showToast('Permanently deleted');
+  };
+
+  const handleEmptyTrash = () => {
+    if (trash.length === 0) return;
+    if (nativeAndroid && isDefaultSms && appSettingsRef.current.deleteFromCarrierSms) {
+      for (const entry of trash) {
+        if (entry.kind === 'message' && entry.message) {
+          void deleteNativeSmsMessage(entry.message.id);
+        } else {
+          void deleteNativeSmsThread(entry.thread.senderHandle);
+        }
+      }
+    }
+    setTrash([]);
+    showToast('Recycle Bin emptied');
+  };
+
+  const handleToggleUnreadThread = (threadId: string) => {
+    setThreads((prev) =>
+      prev.map((t) =>
+        t.id === threadId ? { ...t, unreadCount: t.unreadCount > 0 ? 0 : 1 } : t
+      )
+    );
+  };
+
+  const handleBulkAction = (threadIds: string[], action: 'read' | 'unread' | 'archive' | 'delete') => {
+    if (threadIds.length === 0) return;
+    const idSet = new Set(threadIds);
+    if (action === 'read') {
+      setThreads((prev) => prev.map((t) => (idSet.has(t.id) ? { ...t, unreadCount: 0 } : t)));
+      showToast(`Marked ${threadIds.length} as read`);
+      return;
+    }
+    if (action === 'unread') {
+      setThreads((prev) =>
+        prev.map((t) => (idSet.has(t.id) ? { ...t, unreadCount: Math.max(1, t.unreadCount) } : t))
+      );
+      showToast(`Marked ${threadIds.length} as unread`);
+      return;
+    }
+    if (action === 'archive') {
+      setThreads((prev) => prev.map((t) => (idSet.has(t.id) ? { ...t, archived: true } : t)));
+      showToast(`Archived ${threadIds.length} conversation${threadIds.length === 1 ? '' : 's'}`);
+      return;
+    }
+    const victims = threadsRef.current.filter((t) => idSet.has(t.id));
+    if (appSettingsRef.current.trashEnabled && victims.length > 0) {
+      const now = Date.now();
+      const entries: TrashEntry[] = victims.map((t, i) => ({
+        id: `trash-b-${now}-${i}`,
+        kind: 'thread',
+        deletedAt: now,
+        thread: t,
+      }));
+      setTrash((prev) => [...entries, ...prev]);
+      showToast(`Moved ${victims.length} to Recycle Bin`);
+    } else {
+      if (nativeAndroid && isDefaultSms && appSettingsRef.current.deleteFromCarrierSms) {
+        for (const t of victims) void deleteNativeSmsThread(t.senderHandle);
+      }
+      showToast(`Deleted ${victims.length} conversation${victims.length === 1 ? '' : 's'}`);
+    }
+    setThreads((prev) => {
+      const remaining = prev.filter((t) => !idSet.has(t.id));
+      if (selectedThreadId && idSet.has(selectedThreadId)) {
+        setSelectedThreadId(remaining[0]?.id ?? null);
+      }
+      return remaining;
+    });
+  };
+
+  const handleForwardToThread = (targetThreadId: string, msg: ChatMessage) => {
+    const target = threadsRef.current.find((t) => t.id === targetThreadId);
+    if (!target) return;
+    handleSendReply(targetThreadId, msg.text, target.channel, { attachment: msg.attachment });
+    setSelectedThreadId(targetThreadId);
+    setMobileShowDetail(true);
+    showToast(`Forwarded to ${target.senderName}`);
+  };
+
+  const handleForwardToPhone = (phone: string, msg: ChatMessage) => {
+    handleStartMessageByPhone({
+      phone,
+      channel: 'sms',
+      initialText: msg.text || undefined,
+    });
+  };
+
+  const handleAddQuickResponse = (title: string, text: string) => {
+    setQuickResponses((prev) => [{ id: `qr-${Date.now()}`, title, text }, ...prev]);
+    showToast('Quick response added');
+  };
+
+  const handleUpdateQuickResponse = (id: string, title: string, text: string) => {
+    setQuickResponses((prev) => prev.map((qr) => (qr.id === id ? { ...qr, title, text } : qr)));
+    showToast('Quick response updated');
+  };
+
+  const handleDeleteQuickResponse = (id: string) => {
+    setQuickResponses((prev) => prev.filter((qr) => qr.id !== id));
+    showToast('Quick response removed');
+  };
+
+  const handleToggleFavoriteContact = (contactKey: string, name: string) => {
+    setFavoriteContactKeys((prev) => {
+      const exists = prev.includes(contactKey);
+      showToast(exists ? `Removed ${name} from favorites` : `Added ${name} to favorites`);
+      return exists ? prev.filter((k) => k !== contactKey) : [...prev, contactKey];
+    });
   };
 
   const handleDeliverSimulated = (payload: {
@@ -1236,6 +1536,8 @@ export default function App() {
       presence.incomingInvite ||
       safetyNumberTarget ||
       privacyModalMode !== null ||
+      showRecycleBin ||
+      showContactsModal ||
       showAccountModal ||
       showInstallModal ||
       showNewMessage ||
@@ -1264,6 +1566,14 @@ export default function App() {
     if (privacyModalMode !== null) {
       setPrivacyModalMode(null);
       setPendingUnlockCategory(null);
+      return true;
+    }
+    if (showRecycleBin) {
+      setShowRecycleBin(false);
+      return true;
+    }
+    if (showContactsModal) {
+      setShowContactsModal(false);
       return true;
     }
     if (showAccountModal) {
@@ -1416,6 +1726,11 @@ export default function App() {
             onTogglePinThread={handleTogglePinThread}
             onToggleMuteThread={handleToggleMuteThread}
             onToggleArchiveThread={handleToggleArchiveThread}
+            onToggleUnreadThread={handleToggleUnreadThread}
+            onBulkAction={handleBulkAction}
+            onDeleteSingleMessage={handleDeleteSingleMessage}
+            onForwardToThread={handleForwardToThread}
+            onForwardToPhone={handleForwardToPhone}
             onCleanupExpiredOtps={handleCleanupExpiredOtps}
             onTypingChange={presence.sendChatTyping}
             onMoveCategory={handleMoveCategory}
@@ -1423,9 +1738,19 @@ export default function App() {
             onDeleteThread={handleDeleteThread}
             onOpenSimulator={() => setShowSimulator(true)}
             onOpenNewMessage={() => setShowNewMessage(true)}
+            onOpenContacts={() => setShowContactsModal(true)}
+            onOpenRecycleBin={() => setShowRecycleBin(true)}
+            onNotify={showToast}
             onStartCall={handleStartCallFromThread}
             privacySettings={privacySettings}
             otpRetention={appSettings.otpAutoDelete}
+            trashCount={trash.length}
+            quickResponses={quickResponses}
+            activeSims={activeSims}
+            defaultSimId={appSettings.defaultSimId}
+            stripImageLocation={appSettings.stripImageLocation}
+            linkPreviewsEnabled={appSettings.linkPreviewsEnabled}
+            linkPreviewsContactsOnly={appSettings.linkPreviewsContactsOnly}
             unlockedCategories={unlockedCategories}
             onOpenPrivacyModal={() => {
               setPendingUnlockCategory(null);
@@ -1487,6 +1812,9 @@ export default function App() {
           settings={appSettings}
           privacySettings={privacySettings}
           threads={threads}
+          trashCount={trash.length}
+          quickResponses={quickResponses}
+          activeSims={activeSims}
           profile={userProfile}
           nativeAndroid={nativeAndroid}
           smsPermissionGranted={smsPermissionGranted}
@@ -1498,6 +1826,10 @@ export default function App() {
             setAppSettings(next);
             showToast('Settings saved');
           }}
+          onOpenRecycleBin={() => setShowRecycleBin(true)}
+          onAddQuickResponse={handleAddQuickResponse}
+          onUpdateQuickResponse={handleUpdateQuickResponse}
+          onDeleteQuickResponse={handleDeleteQuickResponse}
           onRunCleanupNow={handleRunCleanupNow}
           onToggleIncognito={() =>
             setPrivacySettings((prev) => {
@@ -1619,6 +1951,32 @@ export default function App() {
         ownPublicKeyJwk={presence.devicePublicKeyJwk}
         peerPublicKeyJwk={safetyNumberTarget?.peerPublicKeyJwk ?? null}
         onClose={() => setSafetyNumberTarget(null)}
+      />
+
+      <RecycleBinModal
+        open={showRecycleBin}
+        entries={trash}
+        retentionDays={appSettings.trashRetentionDays}
+        onClose={() => setShowRecycleBin(false)}
+        onRestore={handleRestoreTrashEntry}
+        onDeleteForever={handleDeleteTrashForever}
+        onEmptyTrash={handleEmptyTrash}
+      />
+
+      <ContactsModal
+        open={showContactsModal}
+        threads={threads}
+        onlineUsers={presence.onlineUsers}
+        favoriteKeys={favoriteContactKeys}
+        blockedNumbers={blockedNumbers}
+        onClose={() => setShowContactsModal(false)}
+        onToggleFavorite={handleToggleFavoriteContact}
+        onStartMessage={({ phone, name, channel }) =>
+          handleStartMessageByPhone({ phone, name, channel })
+        }
+        onStartCall={handleStartCallByPhone}
+        onBlockNumber={handleBlockNumber}
+        onUnblockNumber={handleUnblockNumber}
       />
 
       {activeCall && (

@@ -33,6 +33,14 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   otpAutoDelete: '24h',
   promoAutoDelete: 'off',
   spamAutoDelete: 'off',
+  trashEnabled: true,
+  trashRetentionDays: 30,
+  stripImageLocation: true,
+  linkPreviewsEnabled: true,
+  linkPreviewsContactsOnly: true,
+  deleteFromCarrierSms: false,
+  defaultSimId: null,
+  mutedSimIds: [],
 };
 
 export interface BankTransactionItem {

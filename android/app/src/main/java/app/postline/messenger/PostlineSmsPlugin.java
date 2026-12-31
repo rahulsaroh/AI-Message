@@ -18,6 +18,8 @@ import android.provider.ContactsContract;
 import android.provider.Telephony;
 import android.telephony.SmsManager;
 import android.telephony.SmsMessage;
+import android.telephony.SubscriptionInfo;
+import android.telephony.SubscriptionManager;
 
 import androidx.activity.result.ActivityResult;
 import androidx.core.content.ContextCompat;
@@ -35,6 +37,7 @@ import com.getcapacitor.annotation.PermissionCallback;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -53,6 +56,10 @@ import java.util.concurrent.Executors;
         @Permission(
             alias = "contacts",
             strings = { Manifest.permission.READ_CONTACTS }
+        ),
+        @Permission(
+            alias = "phone",
+            strings = { Manifest.permission.READ_PHONE_STATE }
         )
     }
 )
@@ -296,7 +303,8 @@ public class PostlineSmsPlugin extends Plugin {
                 Telephony.Sms.BODY,
                 Telephony.Sms.DATE,
                 Telephony.Sms.TYPE,
-                Telephony.Sms.READ
+                Telephony.Sms.READ,
+                Telephony.Sms.SUBSCRIPTION_ID
             };
             String selection = Telephony.Sms.TYPE + " IN (?, ?, ?)";
             String[] selectionArgs = new String[] {
@@ -325,6 +333,7 @@ public class PostlineSmsPlugin extends Plugin {
                     int dateIdx = cursor.getColumnIndex(Telephony.Sms.DATE);
                     int typeIdx = cursor.getColumnIndex(Telephony.Sms.TYPE);
                     int readIdx = cursor.getColumnIndex(Telephony.Sms.READ);
+                    int subIdx = cursor.getColumnIndex(Telephony.Sms.SUBSCRIPTION_ID);
 
                     if (offset < total && cursor.moveToPosition(offset)) {
                         do {
@@ -359,6 +368,12 @@ public class PostlineSmsPlugin extends Plugin {
                                     : "incoming"
                             );
                             item.put("read", readIdx < 0 || cursor.getInt(readIdx) == 1);
+                            if (subIdx >= 0 && !cursor.isNull(subIdx)) {
+                                int subId = cursor.getInt(subIdx);
+                                if (subId >= 0) {
+                                    item.put("subId", subId);
+                                }
+                            }
                             list.put(item);
                             count++;
                         } while (count < limit && cursor.moveToNext());
@@ -399,9 +414,17 @@ public class PostlineSmsPlugin extends Plugin {
             return;
         }
 
+        Integer subscriptionId = call.getInt("subscriptionId");
         try {
             SmsManager smsManager;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (subscriptionId != null && subscriptionId >= 0) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    SmsManager base = getContext().getSystemService(SmsManager.class);
+                    smsManager = base != null ? base.createForSubscriptionId(subscriptionId) : null;
+                } else {
+                    smsManager = SmsManager.getSmsManagerForSubscriptionId(subscriptionId);
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 smsManager = getContext().getSystemService(SmsManager.class);
             } else {
                 smsManager = SmsManager.getDefault();
@@ -422,6 +445,104 @@ public class PostlineSmsPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Failed to send SMS: " + e.getMessage(), e);
         }
+    }
+
+    @PluginMethod
+    public void getSimSubscriptions(PluginCall call) {
+        JSArray sims = new JSArray();
+        try {
+            if (getPermissionState("phone") == PermissionState.GRANTED) {
+                SubscriptionManager sm = (SubscriptionManager) getContext().getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
+                if (sm != null) {
+                    List<SubscriptionInfo> list = sm.getActiveSubscriptionInfoList();
+                    if (list != null) {
+                        for (SubscriptionInfo info : list) {
+                            JSObject item = new JSObject();
+                            item.put("subscriptionId", info.getSubscriptionId());
+                            item.put("slotIndex", info.getSimSlotIndex());
+                            CharSequence display = info.getDisplayName();
+                            CharSequence carrier = info.getCarrierName();
+                            item.put("displayName", display != null ? display.toString() : ("SIM " + (info.getSimSlotIndex() + 1)));
+                            item.put("carrierName", carrier != null ? carrier.toString() : "Carrier");
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                                String num = info.getNumber();
+                                if (num != null && !num.trim().isEmpty()) {
+                                    item.put("phoneNumber", num.trim());
+                                }
+                            }
+                            sims.put(item);
+                        }
+                    }
+                }
+            }
+        } catch (SecurityException ignored) {
+            // Optional READ_PHONE_STATE permission not granted
+        } catch (Exception ignored) {
+            // Gracefully return empty list on single-SIM/emulator devices
+        }
+        JSObject result = new JSObject();
+        result.put("sims", sims);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void deleteSmsThread(PluginCall call) {
+        if (!checkIsDefaultSmsApp()) {
+            JSObject res = new JSObject();
+            res.put("deleted", 0);
+            call.resolve(res);
+            return;
+        }
+        String address = call.getString("address");
+        if (address == null || address.trim().isEmpty()) {
+            JSObject res = new JSObject();
+            res.put("deleted", 0);
+            call.resolve(res);
+            return;
+        }
+        int deleted = 0;
+        try {
+            deleted = getContext().getContentResolver().delete(
+                Telephony.Sms.CONTENT_URI,
+                Telephony.Sms.ADDRESS + " = ?",
+                new String[] { address.trim() }
+            );
+        } catch (Exception ignored) {
+            deleted = 0;
+        }
+        JSObject res = new JSObject();
+        res.put("deleted", deleted);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void deleteSmsMessage(PluginCall call) {
+        if (!checkIsDefaultSmsApp()) {
+            JSObject res = new JSObject();
+            res.put("deleted", 0);
+            call.resolve(res);
+            return;
+        }
+        String id = call.getString("id");
+        if (id == null || !id.trim().matches("\\d+")) {
+            JSObject res = new JSObject();
+            res.put("deleted", 0);
+            call.resolve(res);
+            return;
+        }
+        int deleted = 0;
+        try {
+            deleted = getContext().getContentResolver().delete(
+                Telephony.Sms.CONTENT_URI,
+                Telephony.Sms._ID + " = ?",
+                new String[] { id.trim() }
+            );
+        } catch (Exception ignored) {
+            deleted = 0;
+        }
+        JSObject res = new JSObject();
+        res.put("deleted", deleted);
+        call.resolve(res);
     }
 
     @PluginMethod

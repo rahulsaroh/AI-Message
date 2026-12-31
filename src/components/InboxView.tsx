@@ -7,21 +7,29 @@ import {
   BellOff,
   Check,
   CheckCheck,
+  CheckSquare,
   ChevronDown,
   ChevronUp,
   Clock,
   Copy,
+  Download,
   EyeOff,
+  FileText,
   FolderInput,
-  Image as ImageIcon,
+  Forward,
   Inbox,
+  Info,
   KeyRound,
   Landmark,
   Lock,
+  Mail,
+  MailOpen,
+  MapPin,
   MessageSquarePlus,
   Mic,
   MoreVertical,
   Package,
+  Paperclip,
   Phone,
   Pin,
   PinOff,
@@ -40,14 +48,31 @@ import {
   TrainFront,
   Trash2,
   UserCheck,
+  UserSquare2,
   Users,
   Video,
   X,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
+import { AttachmentSheet } from './AttachmentSheet';
+import type { AttachmentAction } from './AttachmentSheet';
+import { ForwardMessageModal } from './ForwardMessageModal';
+import { LinkPreviewCard } from './LinkPreviewCard';
+import { MessageInfoModal } from './MessageInfoModal';
 import { MoveToGroupModal } from './MoveToGroupModal';
 import { CATEGORY_LABELS } from '../utils/classifier';
 import { isValidPhoneNumber } from '../utils/phoneHelpers';
+import {
+  buildMapsLink,
+  buildSmartReplies,
+  buildVCardText,
+  extractFirstUrl,
+  extractSafePreviewUrl,
+  formatAttachmentSummary,
+  formatFileSize,
+  processImageAttachment,
+  readFileAsAttachment,
+} from '../utils/samsungFeatures';
 import {
   QUICK_REACTION_EMOJIS,
   RETENTION_WINDOW_LABELS,
@@ -75,8 +100,10 @@ import type {
   MessageThread,
   OnlineUser,
   PrivacySettings,
+  QuickResponse,
   RetentionWindow,
   ScheduledMessage,
+  SimSubscription,
 } from '../types';
 
 export type CategoryFilter = 'all' | MessageCategory | 'starred' | 'archived';
@@ -95,7 +122,11 @@ interface InboxViewProps {
     threadId: string,
     text: string,
     channel: MessageChannel,
-    options?: { replyTo?: MessageReplyRef; attachment?: MessageAttachment }
+    options?: {
+      replyTo?: MessageReplyRef;
+      attachment?: MessageAttachment;
+      subscriptionId?: number | null;
+    }
   ) => void;
   onScheduleReply: (threadId: string, text: string, channel: MessageChannel, sendAt: number) => void;
   onSendScheduledNow: (scheduleId: string) => void;
@@ -105,6 +136,11 @@ interface InboxViewProps {
   onTogglePinThread: (threadId: string) => void;
   onToggleMuteThread: (threadId: string) => void;
   onToggleArchiveThread: (threadId: string) => void;
+  onToggleUnreadThread: (threadId: string) => void;
+  onBulkAction: (threadIds: string[], action: 'read' | 'unread' | 'archive' | 'delete') => void;
+  onDeleteSingleMessage: (threadId: string, messageId: string) => void;
+  onForwardToThread: (targetThreadId: string, message: ChatMessage) => void;
+  onForwardToPhone: (phone: string, message: ChatMessage) => void;
   onCleanupExpiredOtps: () => void;
   onTypingChange: (toPhone: string, isTyping: boolean) => void;
   onMoveCategory: (threadId: string, newCategory: MessageCategory) => void;
@@ -112,9 +148,19 @@ interface InboxViewProps {
   onDeleteThread: (threadId: string) => void;
   onOpenSimulator: () => void;
   onOpenNewMessage: () => void;
+  onOpenContacts: () => void;
+  onOpenRecycleBin: () => void;
+  onNotify: (message: string) => void;
   onStartCall: (thread: MessageThread, mode: CallMode) => void;
   privacySettings: PrivacySettings;
   otpRetention: RetentionWindow;
+  trashCount: number;
+  quickResponses: QuickResponse[];
+  activeSims: SimSubscription[];
+  defaultSimId: number | null;
+  stripImageLocation: boolean;
+  linkPreviewsEnabled: boolean;
+  linkPreviewsContactsOnly: boolean;
   unlockedCategories: MessageCategory[];
   onOpenPrivacyModal: () => void;
   onRequestUnlockCategory: (cat: MessageCategory) => void;
@@ -150,45 +196,6 @@ function digitsOnly(input: string): string {
   return input.replace(/\D/g, '');
 }
 
-async function compressImageFile(file: File): Promise<MessageAttachment | null> {
-  if (!file.type.startsWith('image/')) return null;
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxSide = 960;
-        let { width, height } = img;
-        if (width > maxSide || height > maxSide) {
-          const ratio = Math.min(maxSide / width, maxSide / height);
-          width = Math.round(width * ratio);
-          height = Math.round(height * ratio);
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(null);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-        resolve({
-          type: 'image',
-          url: dataUrl,
-          name: file.name,
-          mimeType: 'image/jpeg',
-        });
-      };
-      img.onerror = () => resolve(null);
-      img.src = typeof reader.result === 'string' ? reader.result : '';
-    };
-    reader.onerror = () => resolve(null);
-    reader.readAsDataURL(file);
-  });
-}
-
 export function InboxView({
   threads,
   scheduledMessages,
@@ -208,6 +215,11 @@ export function InboxView({
   onTogglePinThread,
   onToggleMuteThread,
   onToggleArchiveThread,
+  onToggleUnreadThread,
+  onBulkAction,
+  onDeleteSingleMessage,
+  onForwardToThread,
+  onForwardToPhone,
   onCleanupExpiredOtps,
   onTypingChange,
   onMoveCategory,
@@ -215,9 +227,19 @@ export function InboxView({
   onDeleteThread,
   onOpenSimulator,
   onOpenNewMessage,
+  onOpenContacts,
+  onOpenRecycleBin,
+  onNotify,
   onStartCall,
   privacySettings,
   otpRetention,
+  trashCount,
+  quickResponses,
+  activeSims,
+  defaultSimId,
+  stripImageLocation,
+  linkPreviewsEnabled,
+  linkPreviewsContactsOnly,
   unlockedCategories,
   onOpenPrivacyModal,
   onRequestUnlockCategory,
@@ -230,12 +252,27 @@ export function InboxView({
   const [searchQuery, setSearchQuery] = useState('');
   const [draftsByThread, setDraftsByThread] = useState<Record<string, string>>({});
   const [replyChannel, setReplyChannel] = useState<MessageChannel>('chat');
+  const [selectedSimId, setSelectedSimId] = useState<number | null>(defaultSimId);
   const [replyingTo, setReplyingTo] = useState<MessageReplyRef | null>(null);
   const [pendingAttachment, setPendingAttachment] = useState<MessageAttachment | null>(null);
   const [reactPickerMsgId, setReactPickerMsgId] = useState<string | null>(null);
   const [selectedMsgId, setSelectedMsgId] = useState<string | null>(null);
   const [showScheduleMenu, setShowScheduleMenu] = useState(false);
   const [showThreadMenu, setShowThreadMenu] = useState(false);
+  const [showAttachmentSheet, setShowAttachmentSheet] = useState(false);
+  const [showQuickResponses, setShowQuickResponses] = useState(false);
+  const [showContactSharePicker, setShowContactSharePicker] = useState(false);
+  const [bulkMode, setBulkMode] = useState(false);
+  const [selectedBulkIds, setSelectedBulkIds] = useState<string[]>([]);
+  const [swipeOpenThreadId, setSwipeOpenThreadId] = useState<string | null>(null);
+  const [forwardTarget, setForwardTarget] = useState<{
+    message: ChatMessage;
+    senderName: string;
+  } | null>(null);
+  const [infoTarget, setInfoTarget] = useState<{
+    message: ChatMessage;
+    thread: MessageThread;
+  } | null>(null);
   const [moveGroupTarget, setMoveGroupTarget] = useState<{
     thread: MessageThread;
     messageText?: string;
@@ -249,6 +286,9 @@ export function InboxView({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const docInputRef = useRef<HTMLInputElement>(null);
+  const swipeStartRef = useRef<{ id: string; x: number; y: number } | null>(null);
   const typingTimerRef = useRef<number | null>(null);
   const isTypingSentRef = useRef(false);
 
@@ -352,6 +392,10 @@ export function InboxView({
   };
 
   useEffect(() => {
+    setSelectedSimId(defaultSimId);
+  }, [defaultSimId]);
+
+  useEffect(() => {
     if (activeThread) {
       setReplyChannel(isActivePeerOnline ? 'chat' : activeThread.channel);
       setReplyingTo(null);
@@ -360,8 +404,16 @@ export function InboxView({
       setSelectedMsgId(null);
       setShowScheduleMenu(false);
       setShowThreadMenu(false);
+      setShowAttachmentSheet(false);
+      setShowQuickResponses(false);
+      setShowContactSharePicker(false);
       setSummaryExpanded(false);
       setVisibleMessageCount(120);
+      if (typeof activeThread.simSubscriptionId === 'number' && activeSims.length > 0) {
+        setSelectedSimId(activeThread.simSubscriptionId);
+      } else {
+        setSelectedSimId(defaultSimId);
+      }
     }
   }, [activeThread?.id]);
 
@@ -372,12 +424,32 @@ export function InboxView({
         setLightboxImage(null);
         return true;
       }
+      if (forwardTarget) {
+        setForwardTarget(null);
+        return true;
+      }
+      if (infoTarget) {
+        setInfoTarget(null);
+        return true;
+      }
+      if (showContactSharePicker) {
+        setShowContactSharePicker(false);
+        return true;
+      }
       if (moveGroupTarget) {
         setMoveGroupTarget(null);
         return true;
       }
       if (showThreadMenu) {
         setShowThreadMenu(false);
+        return true;
+      }
+      if (showAttachmentSheet) {
+        if (showQuickResponses) {
+          setShowQuickResponses(false);
+        } else {
+          setShowAttachmentSheet(false);
+        }
         return true;
       }
       if (showScheduleMenu) {
@@ -392,10 +464,34 @@ export function InboxView({
         setSelectedMsgId(null);
         return true;
       }
+      if (bulkMode) {
+        setBulkMode(false);
+        setSelectedBulkIds([]);
+        return true;
+      }
+      if (swipeOpenThreadId) {
+        setSwipeOpenThreadId(null);
+        return true;
+      }
       return false;
     });
     return () => onRegisterOverlayCloser(null);
-  }, [onRegisterOverlayCloser, lightboxImage, moveGroupTarget, showThreadMenu, showScheduleMenu, reactPickerMsgId, selectedMsgId]);
+  }, [
+    onRegisterOverlayCloser,
+    lightboxImage,
+    forwardTarget,
+    infoTarget,
+    showContactSharePicker,
+    moveGroupTarget,
+    showThreadMenu,
+    showAttachmentSheet,
+    showQuickResponses,
+    showScheduleMenu,
+    reactPickerMsgId,
+    selectedMsgId,
+    bulkMode,
+    swipeOpenThreadId,
+  ]);
 
   useEffect(() => {
     setVisibleThreadCount(100);
@@ -453,21 +549,131 @@ export function InboxView({
     onSendReply(activeThread.id, text, replyChannel, {
       replyTo: replyingTo ?? undefined,
       attachment: pendingAttachment ?? undefined,
+      subscriptionId: replyChannel === 'sms' ? selectedSimId : undefined,
     });
     setReplyText('');
     setReplyingTo(null);
     setPendingAttachment(null);
     setShowScheduleMenu(false);
+    setShowAttachmentSheet(false);
+    setShowQuickResponses(false);
   };
 
   const handlePickImage = async (ev: React.ChangeEvent<HTMLInputElement>) => {
     const file = ev.target.files?.[0];
     ev.target.value = '';
     if (!file) return;
-    const compressed = await compressImageFile(file);
-    if (compressed) {
-      setPendingAttachment(compressed);
+    const processed = await processImageAttachment(file, { stripMetadata: stripImageLocation });
+    if (processed) {
+      setPendingAttachment(processed);
+      setShowAttachmentSheet(false);
+      if (stripImageLocation) {
+        onNotify('Photo ready (location metadata stripped)');
+      }
+    } else {
+      onNotify('Could not read selected image');
     }
+  };
+
+  const handlePickDocument = async (ev: React.ChangeEvent<HTMLInputElement>) => {
+    const file = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!file) return;
+    const result = await readFileAsAttachment(file);
+    if (!result.ok) {
+      onNotify(result.error);
+      return;
+    }
+    setPendingAttachment(result.attachment);
+    setShowAttachmentSheet(false);
+  };
+
+  const handleShareLocation = () => {
+    setShowAttachmentSheet(false);
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      onNotify('Location sharing is not supported on this device');
+      return;
+    }
+    onNotify('Getting your current location…');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        const mapsUrl = buildMapsLink(latitude, longitude);
+        setPendingAttachment({
+          type: 'location',
+          url: mapsUrl,
+          name: `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`,
+          latitude,
+          longitude,
+        });
+      },
+      () => {
+        onNotify('Could not access location — check permission');
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
+  const handleAttachmentAction = (action: AttachmentAction) => {
+    if (action === 'gallery') {
+      fileInputRef.current?.click();
+      return;
+    }
+    if (action === 'camera') {
+      cameraInputRef.current?.click();
+      return;
+    }
+    if (action === 'file') {
+      docInputRef.current?.click();
+      return;
+    }
+    if (action === 'location') {
+      handleShareLocation();
+      return;
+    }
+    if (action === 'contact') {
+      setShowAttachmentSheet(false);
+      setShowContactSharePicker(true);
+      return;
+    }
+    if (action === 'voice') {
+      setShowAttachmentSheet(false);
+      void handleToggleVoiceNote();
+      return;
+    }
+    if (action === 'schedule') {
+      setShowAttachmentSheet(false);
+      if (!replyText.trim()) {
+        onNotify('Type a message first to schedule it');
+        return;
+      }
+      setShowScheduleMenu(true);
+    }
+  };
+
+  const handleCopyMessageText = async (msg: ChatMessage) => {
+    const content = msg.text.trim() || formatAttachmentSummary(msg.attachment);
+    if (!content) return;
+    try {
+      await navigator.clipboard.writeText(content);
+      onNotify('Copied to clipboard');
+    } catch {
+      onNotify('Unable to copy text');
+    }
+    setSelectedMsgId(null);
+  };
+
+  const toggleBulkSelectId = (id: string) => {
+    setSelectedBulkIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkRun = (action: 'read' | 'unread' | 'archive' | 'delete') => {
+    if (selectedBulkIds.length === 0) return;
+    onBulkAction(selectedBulkIds, action);
+    setSelectedBulkIds([]);
+    setBulkMode(false);
   };
 
   const handleSchedulePreset = (preset: SchedulePreset) => {
@@ -492,6 +698,7 @@ export function InboxView({
             mimeType: result.mimeType,
             transcript: result.transcript,
           },
+          subscriptionId: replyChannel === 'sms' ? selectedSimId : undefined,
         });
         setReplyingTo(null);
       }
@@ -504,11 +711,7 @@ export function InboxView({
     if (!activeThread) return;
     const snippet = msg.text.trim()
       ? msg.text.trim().slice(0, 120)
-      : msg.attachment?.type === 'image'
-      ? 'Photo'
-      : msg.attachment?.type === 'audio'
-      ? 'Voice note'
-      : '';
+      : formatAttachmentSummary(msg.attachment);
     setReplyingTo({
       id: msg.id,
       senderName: msg.direction === 'outgoing' ? 'You' : activeThread.senderName,
@@ -520,6 +723,34 @@ export function InboxView({
   const latestActiveIncoming = activeThread
     ? [...activeThread.messages].reverse().find((m) => m.direction === 'incoming')
     : undefined;
+
+  const smartReplies = useMemo(
+    () => buildSmartReplies(latestActiveIncoming?.text, activeThread?.category),
+    [latestActiveIncoming?.text, activeThread?.category]
+  );
+
+  const shareableContacts = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{ id: string; name: string; phone: string }> = [];
+    for (const t of threads) {
+      if (t.category === 'spam' || !isValidPhoneNumber(t.senderHandle)) continue;
+      const key = digitsOnly(t.senderHandle).slice(-10);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      list.push({ id: t.id, name: t.senderName, phone: t.senderHandle });
+    }
+    return list.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 40);
+  }, [threads]);
+
+  const getSimBadge = (subId?: number, slot?: number): string | null => {
+    if (typeof subId === 'number') {
+      const match = activeSims.find((s) => s.subscriptionId === subId);
+      if (match) return `SIM ${match.slotIndex + 1}`;
+      if (activeSims.length > 1) return `SIM`;
+    }
+    if (typeof slot === 'number') return `SIM ${slot + 1}`;
+    return null;
+  };
 
   const activeTravelCard = useMemo(() => {
     if (!activeThread) return null;
@@ -563,6 +794,14 @@ export function InboxView({
           >
             <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
             New message / call
+          </button>
+          <button
+            type="button"
+            onClick={onOpenContacts}
+            className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <Users className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+            Contacts
           </button>
           <button
             type="button"
@@ -666,6 +905,18 @@ export function InboxView({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            onClick={onOpenRecycleBin}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 font-medium transition-colors cursor-pointer"
+          >
+            <span className="flex items-center gap-2.5 truncate">
+              <Trash2 className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+              <span className="truncate">Recycle Bin</span>
+            </span>
+            <span className="text-xs font-mono tabular-nums text-slate-500">{trashCount}</span>
+          </button>
         </div>
 
         <div className="pt-3 mt-3 border-t border-slate-200 space-y-2">
@@ -687,7 +938,7 @@ export function InboxView({
             )}
           </button>
           <p className="px-1 text-[11px] text-slate-500 leading-relaxed">
-            Pin, star, quote, react, schedule, or send E2EE live Chat &amp; SMS.
+            Pin, star, forward, quick-reply, schedule, or send E2EE Chat &amp; SMS.
           </p>
         </div>
       </aside>
@@ -704,12 +955,40 @@ export function InboxView({
             <h1 className="text-base font-bold text-slate-900 tracking-tight truncate">
               {activeCategoryLabel}
             </h1>
-            <div className="lg:hidden flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setBulkMode((prev) => !prev);
+                  setSelectedBulkIds([]);
+                  setSwipeOpenThreadId(null);
+                }}
+                aria-pressed={bulkMode}
+                aria-label="Select multiple conversations"
+                title={bulkMode ? 'Exit selection' : 'Select'}
+                className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                  bulkMode
+                    ? 'bg-teal-50 border-teal-300 text-teal-800'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">{bulkMode ? 'Done' : 'Select'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenContacts}
+                aria-label="Open contacts directory"
+                title="Contacts"
+                className="lg:hidden h-8 w-8 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 cursor-pointer"
+              >
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 onClick={onOpenPrivacyModal}
                 aria-label="Privacy and incognito settings"
-                className={`h-8 w-8 flex items-center justify-center rounded-lg border cursor-pointer ${
+                className={`lg:hidden h-8 w-8 flex items-center justify-center rounded-lg border cursor-pointer ${
                   privacyActive
                     ? 'bg-teal-50 border-teal-300 text-teal-800'
                     : 'bg-white border-slate-200 text-slate-600'
@@ -721,7 +1000,7 @@ export function InboxView({
                 type="button"
                 onClick={onOpenNewMessage}
                 aria-label="New message or call"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
               >
                 <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
                 New
@@ -729,7 +1008,7 @@ export function InboxView({
               <button
                 type="button"
                 onClick={onOpenSimulator}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Test
@@ -792,6 +1071,15 @@ export function InboxView({
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={onOpenRecycleBin}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
+            >
+              <Trash2 className="h-3 w-3" aria-hidden="true" />
+              <span>Bin</span>
+              <span className="font-mono tabular-nums opacity-80">{trashCount}</span>
+            </button>
           </div>
 
           {/* Channel filter segmented control */}
@@ -901,115 +1189,207 @@ export function InboxView({
             <>
               {visibleThreads.map((thread) => {
                 const latest = getLatestMessage(thread);
-              const isSelected = activeThread?.id === thread.id;
-              const digits = digitsOnly(thread.senderHandle);
-              const peerOnline = Boolean(digits && onlineDigitsSet.has(digits));
-              const peerTyping = Boolean(digits && typingByPhone[digits]);
-              const threadScheduledCount = scheduledMessages.filter((s) => s.threadId === thread.id).length;
-              const previewText = latest
-                ? latest.text.trim()
-                  ? latest.text
-                  : latest.attachment?.type === 'image'
-                  ? 'Photo'
-                  : latest.attachment?.type === 'audio'
-                  ? 'Voice note'
-                  : ''
-                : 'No messages yet';
+                const isSelected = activeThread?.id === thread.id;
+                const isBulkChecked = selectedBulkIds.includes(thread.id);
+                const isSwipeOpen = !bulkMode && swipeOpenThreadId === thread.id;
+                const digits = digitsOnly(thread.senderHandle);
+                const peerOnline = Boolean(digits && onlineDigitsSet.has(digits));
+                const peerTyping = Boolean(digits && typingByPhone[digits]);
+                const threadScheduledCount = scheduledMessages.filter((s) => s.threadId === thread.id).length;
+                const previewText = latest
+                  ? latest.text.trim()
+                    ? latest.text
+                    : formatAttachmentSummary(latest.attachment)
+                  : 'No messages yet';
 
-              return (
-                <button
-                  key={thread.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectThread(thread.id);
-                    onChangeMobileShowDetail(true);
-                  }}
-                  className={`w-full text-left px-4 py-3.5 flex items-start gap-3 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 ${
-                    isSelected ? 'bg-teal-50/70' : 'hover:bg-slate-50'
-                  }`}
-                >
-                  <Avatar name={thread.senderName} category={thread.category} src={thread.avatarUrl} size="md" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="flex items-center gap-1.5 min-w-0">
-                        <span
-                          className={`text-sm truncate ${
-                            thread.unreadCount > 0 ? 'font-bold text-slate-950' : 'font-semibold text-slate-900'
-                          }`}
+                return (
+                  <div
+                    key={thread.id}
+                    className="relative overflow-hidden bg-white"
+                    onTouchStart={(e) => {
+                      if (bulkMode) return;
+                      const touch = e.touches[0];
+                      if (!touch) return;
+                      swipeStartRef.current = { id: thread.id, x: touch.clientX, y: touch.clientY };
+                    }}
+                    onTouchMove={(e) => {
+                      const start = swipeStartRef.current;
+                      if (!start || start.id !== thread.id) return;
+                      const touch = e.touches[0];
+                      if (!touch) return;
+                      const dx = touch.clientX - start.x;
+                      const dy = touch.clientY - start.y;
+                      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 36) {
+                        if (dx < -36) setSwipeOpenThreadId(thread.id);
+                        if (dx > 36 && swipeOpenThreadId === thread.id) setSwipeOpenThreadId(null);
+                      }
+                    }}
+                    onTouchEnd={() => {
+                      swipeStartRef.current = null;
+                    }}
+                  >
+                    {/* Swipe-revealed quick actions tray (mobile) */}
+                    {isSwipeOpen && (
+                      <div className="absolute inset-y-0 right-0 flex items-stretch z-10 md:hidden">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onToggleUnreadThread(thread.id);
+                            setSwipeOpenThreadId(null);
+                          }}
+                          aria-label={thread.unreadCount > 0 ? 'Mark read' : 'Mark unread'}
+                          className="w-16 bg-slate-700 text-white text-[10px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer"
                         >
-                          {thread.senderName}
-                        </span>
-                        {thread.muted && (
-                          <BellOff className="h-3 w-3 text-slate-400 shrink-0" aria-label="Muted" />
-                        )}
-                      </span>
-                      <span className="flex items-center gap-1 text-[11px] font-mono tabular-nums text-slate-500 shrink-0">
-                        {thread.pinned && <Pin className="h-3 w-3 text-teal-700" aria-label="Pinned" />}
-                        {latest ? formatRelativeTime(latest.timestamp) : ''}
-                      </span>
-                    </div>
+                          {thread.unreadCount > 0 ? (
+                            <MailOpen className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <Mail className="h-4 w-4" aria-hidden="true" />
+                          )}
+                          <span>{thread.unreadCount > 0 ? 'Read' : 'Unread'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onToggleArchiveThread(thread.id);
+                            setSwipeOpenThreadId(null);
+                          }}
+                          aria-label="Archive"
+                          className="w-16 bg-teal-700 text-white text-[10px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <Archive className="h-4 w-4" aria-hidden="true" />
+                          <span>Archive</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeleteThread(thread.id);
+                            setSwipeOpenThreadId(null);
+                          }}
+                          aria-label="Delete"
+                          className="w-16 bg-rose-600 text-white text-[10px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    )}
 
-                    <p
-                      className={`text-[13px] truncate mt-0.5 leading-snug ${
-                        peerTyping ? 'text-teal-700 font-medium' : 'text-slate-600'
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (bulkMode) {
+                          toggleBulkSelectId(thread.id);
+                          return;
+                        }
+                        if (isSwipeOpen) {
+                          setSwipeOpenThreadId(null);
+                          return;
+                        }
+                        onSelectThread(thread.id);
+                        onChangeMobileShowDetail(true);
+                      }}
+                      className={`w-full text-left px-4 py-3.5 flex items-start gap-3 transition-transform duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 ${
+                        isSwipeOpen ? '-translate-x-48' : 'translate-x-0'
+                      } ${
+                        isBulkChecked
+                          ? 'bg-teal-50'
+                          : isSelected && !bulkMode
+                          ? 'bg-teal-50/70'
+                          : 'bg-white hover:bg-slate-50'
                       }`}
                     >
-                      {peerTyping
-                        ? 'typing...'
-                        : `${latest?.direction === 'outgoing' ? 'You: ' : ''}${previewText}`}
-                    </p>
+                      {bulkMode && (
+                        <input
+                          type="checkbox"
+                          checked={isBulkChecked}
+                          onChange={() => {}}
+                          aria-label={`Select ${thread.senderName}`}
+                          className="mt-2 h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-700 shrink-0 pointer-events-none"
+                        />
+                      )}
+                      <Avatar name={thread.senderName} category={thread.category} src={thread.avatarUrl} size="md" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className={`text-sm truncate ${
+                                thread.unreadCount > 0 ? 'font-bold text-slate-950' : 'font-semibold text-slate-900'
+                              }`}
+                            >
+                              {thread.senderName}
+                            </span>
+                            {thread.muted && (
+                              <BellOff className="h-3 w-3 text-slate-400 shrink-0" aria-label="Muted" />
+                            )}
+                          </span>
+                          <span className="flex items-center gap-1 text-[11px] font-mono tabular-nums text-slate-500 shrink-0">
+                            {thread.pinned && <Pin className="h-3 w-3 text-teal-700" aria-label="Pinned" />}
+                            {latest ? formatRelativeTime(latest.timestamp) : ''}
+                          </span>
+                        </div>
 
-                    <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-slate-500 truncate">
-                      <span className={thread.channel === 'chat' ? 'text-teal-800 font-medium' : 'font-medium'}>
-                        {thread.channel === 'chat' ? 'Chat' : 'SMS'}
-                      </span>
-                      {peerOnline && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-teal-700 font-medium">Online</span>
-                        </>
-                      )}
-                      <span aria-hidden="true">·</span>
-                      <span className={thread.category === 'spam' ? 'text-rose-700 font-medium' : ''}>
-                        {CATEGORY_LABELS[thread.category]}
-                      </span>
-                      {latest?.meta?.otpCode && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono font-medium text-slate-800 tabular-nums">
-                            {latest.meta.otpCode}
+                        <p
+                          className={`text-[13px] truncate mt-0.5 leading-snug ${
+                            peerTyping ? 'text-teal-700 font-medium' : 'text-slate-600'
+                          }`}
+                        >
+                          {peerTyping
+                            ? 'typing...'
+                            : `${latest?.direction === 'outgoing' ? 'You: ' : ''}${previewText}`}
+                        </p>
+
+                        <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-slate-500 truncate">
+                          <span className={thread.channel === 'chat' ? 'text-teal-800 font-medium' : 'font-medium'}>
+                            {thread.channel === 'chat' ? 'Chat' : 'SMS'}
                           </span>
-                        </>
-                      )}
-                      {latest?.meta?.amount && (
-                        <>
+                          {peerOnline && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-teal-700 font-medium">Online</span>
+                            </>
+                          )}
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono font-medium text-slate-800 tabular-nums">
-                            {latest.meta.amount}
+                          <span className={thread.category === 'spam' ? 'text-rose-700 font-medium' : ''}>
+                            {CATEGORY_LABELS[thread.category]}
                           </span>
-                        </>
-                      )}
-                      {threadScheduledCount > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-amber-700 font-medium tabular-nums">
-                            {threadScheduledCount} scheduled
-                          </span>
-                        </>
-                      )}
-                      {thread.unreadCount > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-semibold text-teal-800 tabular-nums">
-                            {thread.unreadCount} new
-                          </span>
-                        </>
-                      )}
-                    </div>
+                          {latest?.meta?.otpCode && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono font-medium text-slate-800 tabular-nums">
+                                {latest.meta.otpCode}
+                              </span>
+                            </>
+                          )}
+                          {latest?.meta?.amount && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono font-medium text-slate-800 tabular-nums">
+                                {latest.meta.amount}
+                              </span>
+                            </>
+                          )}
+                          {threadScheduledCount > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-amber-700 font-medium tabular-nums">
+                                {threadScheduledCount} scheduled
+                              </span>
+                            </>
+                          )}
+                          {thread.unreadCount > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-semibold text-teal-800 tabular-nums">
+                                {thread.unreadCount} new
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </button>
                   </div>
-                </button>
-              );
-            })}
+                );
+              })}
             {filteredThreads.length > visibleThreads.length && (
               <div className="p-3 text-center">
                 <button
@@ -1024,6 +1404,49 @@ export function InboxView({
             </>
           )}
         </div>
+
+        {/* Sticky Bulk Selection Action Bar */}
+        {bulkMode && (
+          <div className="border-t border-slate-200 bg-slate-900 text-white px-3 py-2.5 flex items-center justify-between gap-2 shrink-0 pb-16 md:pb-2.5">
+            <span className="text-xs font-semibold tabular-nums shrink-0">
+              {selectedBulkIds.length} selected
+            </span>
+            <div className="flex items-center gap-1 overflow-x-auto slim-scroll">
+              <button
+                type="button"
+                disabled={selectedBulkIds.length === 0}
+                onClick={() => handleBulkRun('read')}
+                className="px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-40 text-[11px] font-medium cursor-pointer whitespace-nowrap"
+              >
+                Read
+              </button>
+              <button
+                type="button"
+                disabled={selectedBulkIds.length === 0}
+                onClick={() => handleBulkRun('unread')}
+                className="px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-40 text-[11px] font-medium cursor-pointer whitespace-nowrap"
+              >
+                Unread
+              </button>
+              <button
+                type="button"
+                disabled={selectedBulkIds.length === 0}
+                onClick={() => handleBulkRun('archive')}
+                className="px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-40 text-[11px] font-medium cursor-pointer whitespace-nowrap"
+              >
+                Archive
+              </button>
+              <button
+                type="button"
+                disabled={selectedBulkIds.length === 0}
+                onClick={() => handleBulkRun('delete')}
+                className="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Column 3: Active Conversation Pane */}
@@ -1131,6 +1554,20 @@ export function InboxView({
                   }`}
                 >
                   {activeThread.pinned ? <PinOff className="h-4 w-4" aria-hidden="true" /> : <Pin className="h-4 w-4" aria-hidden="true" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onToggleUnreadThread(activeThread.id)}
+                  aria-label={activeThread.unreadCount > 0 ? 'Mark as read' : 'Mark as unread'}
+                  title={activeThread.unreadCount > 0 ? 'Mark read' : 'Mark unread'}
+                  className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer"
+                >
+                  {activeThread.unreadCount > 0 ? (
+                    <MailOpen className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                  )}
                 </button>
 
                 <button
@@ -1243,6 +1680,22 @@ export function InboxView({
                         >
                           <FolderInput className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
                           <span>Move to group…</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setShowThreadMenu(false);
+                            onToggleUnreadThread(activeThread.id);
+                          }}
+                          className="w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left text-slate-800 hover:bg-slate-50 cursor-pointer"
+                        >
+                          {activeThread.unreadCount > 0 ? (
+                            <MailOpen className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <Mail className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>{activeThread.unreadCount > 0 ? 'Mark as read' : 'Mark as unread'}</span>
                         </button>
                         <button
                           type="button"
@@ -1581,7 +2034,102 @@ export function InboxView({
                           </div>
                         )}
 
+                        {msg.attachment?.type === 'file' && (
+                          <a
+                            href={msg.attachment.url}
+                            download={msg.attachment.name || 'attachment'}
+                            className={`mb-2 flex items-center gap-2.5 px-3 py-2 rounded-xl border ${
+                              isOut
+                                ? 'bg-black/15 border-white/25 text-white'
+                                : 'bg-slate-50 border-slate-200 text-slate-900'
+                            }`}
+                          >
+                            <FileText className="h-5 w-5 shrink-0" aria-hidden="true" />
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-semibold truncate">
+                                {msg.attachment.name || 'Shared file'}
+                              </div>
+                              {msg.attachment.sizeBytes !== undefined && (
+                                <div className="text-[11px] opacity-75 font-mono">
+                                  {formatFileSize(msg.attachment.sizeBytes)}
+                                </div>
+                              )}
+                            </div>
+                            <Download className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
+                          </a>
+                        )}
+
+                        {msg.attachment?.type === 'location' && (
+                          <a
+                            href={extractSafePreviewUrl(msg.attachment.url) ?? '#'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`mb-2 flex items-center gap-2.5 px-3 py-2 rounded-xl border ${
+                              isOut
+                                ? 'bg-black/15 border-white/25 text-white'
+                                : 'bg-slate-50 border-slate-200 text-slate-900'
+                            }`}
+                          >
+                            <MapPin className={`h-5 w-5 shrink-0 ${isOut ? 'text-rose-200' : 'text-rose-600'}`} aria-hidden="true" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold">Shared location</div>
+                              <div className="text-[11px] opacity-80 font-mono truncate">
+                                {msg.attachment.name || 'Open in Maps'}
+                              </div>
+                            </div>
+                          </a>
+                        )}
+
+                        {msg.attachment?.type === 'contact' && (
+                          <div
+                            className={`mb-2 flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border ${
+                              isOut
+                                ? 'bg-black/15 border-white/25 text-white'
+                                : 'bg-slate-50 border-slate-200 text-slate-900'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <UserSquare2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold truncate">
+                                  {msg.attachment.contactName || 'Contact card'}
+                                </div>
+                                {msg.attachment.contactPhone && (
+                                  <div className="text-[11px] opacity-80 font-mono truncate">
+                                    {msg.attachment.contactPhone}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <a
+                              href={msg.attachment.url}
+                              download={`${(msg.attachment.contactName || 'contact').replace(/[^a-z0-9-_ ]/gi, '')}.vcf`}
+                              className={`text-[11px] font-semibold underline underline-offset-2 shrink-0 ${
+                                isOut ? 'text-white' : 'text-teal-700'
+                              }`}
+                            >
+                              Save
+                            </a>
+                          </div>
+                        )}
+
                         {msg.text && <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
+
+                        {(() => {
+                          if (!linkPreviewsEnabled || suspiciousLinks.length > 0 || activeThread.category === 'spam' || activeThread.category === 'otp') {
+                            return null;
+                          }
+                          if (
+                            linkPreviewsContactsOnly &&
+                            activeThread.category !== 'family' &&
+                            activeThread.category !== 'friends' &&
+                            !isOut
+                          ) {
+                            return null;
+                          }
+                          const firstUrl = extractFirstUrl(msg.text);
+                          return firstUrl ? <LinkPreviewCard url={firstUrl} isOutgoing={isOut} /> : null;
+                        })()}
 
                         {suspiciousLinks.length > 0 && (
                           <div className="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-xs text-amber-900 flex items-start gap-1.5">
@@ -1609,6 +2157,15 @@ export function InboxView({
                               aria-label="End-to-end encrypted"
                             />
                           )}
+                          {(() => {
+                            const badge = msg.channel === 'sms' ? getSimBadge(msg.simSubscriptionId, msg.simSlot) : null;
+                            return badge ? (
+                              <>
+                                <span>{badge}</span>
+                                <span aria-hidden="true">·</span>
+                              </>
+                            ) : null;
+                          })()}
                           <span>{msg.channel === 'chat' ? 'Chat' : 'SMS'}</span>
                           <span aria-hidden="true">·</span>
                           <span>{formatMessageTime(msg.timestamp)}</span>
@@ -1625,7 +2182,7 @@ export function InboxView({
 
                       {/* Subtle per-message quick actions (hover on desktop, tap bubble on mobile) */}
                       <div
-                        className={`flex items-center gap-0.5 transition-opacity ${
+                        className={`flex flex-wrap items-center gap-0.5 max-w-[140px] sm:max-w-none transition-opacity ${
                           actionsOpen
                             ? 'opacity-100'
                             : 'opacity-0 pointer-events-none sm:pointer-events-auto group-hover:opacity-100 focus-within:opacity-100'
@@ -1648,6 +2205,27 @@ export function InboxView({
                           className="h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
                         >
                           <Reply className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyMessageText(msg)}
+                          aria-label="Copy message"
+                          title="Copy"
+                          className="h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
+                        >
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedMsgId(null);
+                            setForwardTarget({ message: msg, senderName: isOut ? 'You' : activeThread.senderName });
+                          }}
+                          aria-label="Forward message"
+                          title="Forward"
+                          className="h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
+                        >
+                          <Forward className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -1677,6 +2255,30 @@ export function InboxView({
                           className="h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-teal-700 hover:bg-teal-50 cursor-pointer"
                         >
                           <FolderInput className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedMsgId(null);
+                            setInfoTarget({ message: msg, thread: activeThread });
+                          }}
+                          aria-label="Message info"
+                          title="Info"
+                          className="h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
+                        >
+                          <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedMsgId(null);
+                            onDeleteSingleMessage(activeThread.id, msg.id);
+                          }}
+                          aria-label="Delete message"
+                          title="Delete"
+                          className="h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -1796,21 +2398,50 @@ export function InboxView({
                 </div>
               )}
 
-              {pendingAttachment?.type === 'image' && (
-                <div className="mb-2 flex items-center gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-200 w-fit">
-                  <img
-                    src={pendingAttachment.url}
-                    alt="Attachment preview"
-                    className="h-12 w-12 rounded-md object-cover"
-                  />
-                  <span className="text-xs text-slate-700 max-w-[160px] truncate">
-                    {pendingAttachment.name || 'Photo ready to send'}
+              {/* Local Smart Reply Suggestions */}
+              {smartReplies.length > 0 && !replyText.trim() && !voiceRecorder.isRecording && (
+                <div
+                  role="group"
+                  aria-label="Smart replies"
+                  className="mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 slim-scroll"
+                >
+                  {smartReplies.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      onClick={() => setReplyText(suggestion)}
+                      className="px-3 py-1 rounded-full border border-teal-200 bg-teal-50/70 hover:bg-teal-100 text-teal-900 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {pendingAttachment && (
+                <div className="mb-2 flex items-center gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-200 w-fit max-w-full">
+                  {pendingAttachment.type === 'image' ? (
+                    <img
+                      src={pendingAttachment.url}
+                      alt="Attachment preview"
+                      className="h-12 w-12 rounded-md object-cover shrink-0"
+                    />
+                  ) : pendingAttachment.type === 'file' ? (
+                    <FileText className="h-5 w-5 text-indigo-700 shrink-0" aria-hidden="true" />
+                  ) : pendingAttachment.type === 'location' ? (
+                    <MapPin className="h-5 w-5 text-rose-600 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <UserSquare2 className="h-5 w-5 text-amber-700 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="text-xs text-slate-700 max-w-[200px] truncate">
+                    {formatAttachmentSummary(pendingAttachment)}
+                    {pendingAttachment.sizeBytes ? ` (${formatFileSize(pendingAttachment.sizeBytes)})` : ''}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPendingAttachment(null)}
                     aria-label="Remove attachment"
-                    className="h-6 w-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-700 cursor-pointer"
+                    className="h-6 w-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -1832,7 +2463,7 @@ export function InboxView({
               )}
 
               <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-1 text-xs">
+                <div className="flex items-center gap-1 text-xs flex-wrap">
                   <span className="text-slate-500 mr-1">Send via</span>
                   <button
                     type="button"
@@ -1854,8 +2485,22 @@ export function InboxView({
                   >
                     SMS
                   </button>
+                  {replyChannel === 'sms' && activeSims.length > 1 && (
+                    <select
+                      aria-label="Select SIM card for SMS"
+                      value={selectedSimId ?? ''}
+                      onChange={(e) => setSelectedSimId(e.target.value ? Number(e.target.value) : null)}
+                      className="ml-1 px-1.5 py-0.5 rounded-md border border-slate-300 bg-white text-[11px] font-medium text-slate-700 cursor-pointer"
+                    >
+                      {activeSims.map((sim) => (
+                        <option key={sim.subscriptionId} value={sim.subscriptionId}>
+                          SIM {sim.slotIndex + 1} · {sim.carrierName || sim.displayName}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
-                <span className="text-[11px] text-slate-400 truncate">
+                <span className="hidden sm:inline text-[11px] text-slate-400 truncate">
                   {replyChannel === 'chat'
                     ? isActivePeerOnline
                       ? isActivePeerE2ee
@@ -1865,6 +2510,24 @@ export function InboxView({
                     : 'Carrier SMS (Android default SMS bridge)'}
                 </span>
               </div>
+
+              {/* Expanded Attachment & Quick Responses Sheet */}
+              <AttachmentSheet
+                open={showAttachmentSheet}
+                quickResponses={quickResponses}
+                showQuickResponses={showQuickResponses}
+                onToggleQuickResponses={setShowQuickResponses}
+                onAction={handleAttachmentAction}
+                onSelectQuickResponse={(text) => {
+                  setReplyText(replyText ? `${replyText} ${text}` : text);
+                  setShowAttachmentSheet(false);
+                  setShowQuickResponses(false);
+                }}
+                onClose={() => {
+                  setShowAttachmentSheet(false);
+                  setShowQuickResponses(false);
+                }}
+              />
 
               {/* Schedule popover */}
               {showScheduleMenu && (
@@ -1903,6 +2566,21 @@ export function InboxView({
                   onChange={handlePickImage}
                   className="hidden"
                 />
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handlePickImage}
+                  className="hidden"
+                />
+                <input
+                  ref={docInputRef}
+                  type="file"
+                  accept=".pdf,.doc,.docx,.txt,.csv,.zip,.json,application/pdf,text/plain"
+                  onChange={handlePickDocument}
+                  className="hidden"
+                />
 
                 {voiceRecorder.isRecording ? (
                   <div className="flex-1 flex flex-col gap-1 px-3.5 py-2 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-900 min-w-0">
@@ -1932,12 +2610,21 @@ export function InboxView({
                   <>
                     <button
                       type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      aria-label="Attach photo"
-                      title="Attach photo"
-                      className="h-10 w-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-teal-800 transition-colors cursor-pointer shrink-0"
+                      onClick={() => {
+                        setShowAttachmentSheet((prev) => !prev);
+                        setShowQuickResponses(false);
+                        setShowScheduleMenu(false);
+                      }}
+                      aria-label="Open attachments and quick responses"
+                      aria-expanded={showAttachmentSheet}
+                      title="Attach or quick reply"
+                      className={`h-10 w-10 flex items-center justify-center rounded-lg border transition-colors cursor-pointer shrink-0 ${
+                        showAttachmentSheet
+                          ? 'bg-teal-50 border-teal-300 text-teal-800'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-teal-800'
+                      }`}
                     >
-                      <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                      <Paperclip className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <input
                       type="text"
@@ -2038,6 +2725,83 @@ export function InboxView({
           });
         }}
       />
+
+      <ForwardMessageModal
+        open={forwardTarget !== null}
+        message={forwardTarget?.message ?? null}
+        sourceSenderName={forwardTarget?.senderName}
+        threads={threads}
+        onClose={() => setForwardTarget(null)}
+        onForwardToThread={onForwardToThread}
+        onForwardToPhone={onForwardToPhone}
+      />
+
+      <MessageInfoModal
+        open={infoTarget !== null}
+        message={infoTarget?.message ?? null}
+        thread={infoTarget?.thread ?? null}
+        activeSims={activeSims}
+        onClose={() => setInfoTarget(null)}
+      />
+
+      {/* Quick Contact Card Picker */}
+      {showContactSharePicker && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share a contact card"
+          onClick={() => setShowContactSharePicker(false)}
+          className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm max-h-[75vh] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden"
+          >
+            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">Share contact card</h3>
+              <button
+                type="button"
+                onClick={() => setShowContactSharePicker(false)}
+                aria-label="Close contact share picker"
+                className="h-7 w-7 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto slim-scroll divide-y divide-slate-100">
+              {shareableContacts.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-500">
+                  No saved phone contacts found yet.
+                </div>
+              ) : (
+                shareableContacts.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      const vcard = buildVCardText(c.name, c.phone);
+                      setPendingAttachment({
+                        type: 'contact',
+                        url: `data:text/vcard;charset=utf-8,${encodeURIComponent(vcard)}`,
+                        contactName: c.name,
+                        contactPhone: c.phone,
+                      });
+                      setShowContactSharePicker(false);
+                    }}
+                    className="w-full px-4 py-3 text-left hover:bg-teal-50/60 flex items-center justify-between gap-2 cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-slate-900 truncate">{c.name}</div>
+                      <div className="text-xs font-mono text-slate-500 truncate">{c.phone}</div>
+                    </div>
+                    <span className="text-xs font-semibold text-teal-700 shrink-0">Attach</span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -4,7 +4,13 @@ import {
   Clock,
   Download,
   EyeOff,
+  Image as ImageIcon,
+  Info,
+  Link2,
   Lock,
+  MessageSquareText,
+  Pencil,
+  Plus,
   RefreshCw,
   ShieldCheck,
   Smartphone,
@@ -23,7 +29,10 @@ import type {
   AppSettings,
   MessageThread,
   PrivacySettings,
+  QuickResponse,
   RetentionWindow,
+  SimSubscription,
+  TrashRetentionDays,
   UserProfile,
 } from '../types';
 
@@ -31,6 +40,9 @@ interface SettingsViewProps {
   settings: AppSettings;
   privacySettings: PrivacySettings;
   threads: MessageThread[];
+  trashCount: number;
+  quickResponses: QuickResponse[];
+  activeSims: SimSubscription[];
   profile: UserProfile | null;
   nativeAndroid: boolean;
   smsPermissionGranted: boolean;
@@ -39,6 +51,10 @@ interface SettingsViewProps {
   isInstalled: boolean;
   isInstallable: boolean;
   onUpdateSettings: (next: AppSettings) => void;
+  onOpenRecycleBin: () => void;
+  onAddQuickResponse: (title: string, text: string) => void;
+  onUpdateQuickResponse: (id: string, title: string, text: string) => void;
+  onDeleteQuickResponse: (id: string) => void;
   onRunCleanupNow: () => void;
   onToggleIncognito: () => void;
   onToggleAutoBlock: () => void;
@@ -52,11 +68,44 @@ interface SettingsViewProps {
 
 const OTP_OPTIONS: RetentionWindow[] = ['off', '15m', '1h', '24h', '7d'];
 const BULK_OPTIONS: RetentionWindow[] = ['off', '7d', '30d'];
+const TRASH_DAYS_OPTIONS: TrashRetentionDays[] = [7, 14, 30];
+
+function ToggleSwitch({
+  checked,
+  label,
+  onClick,
+}: {
+  checked: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onClick}
+      className={`relative inline-flex items-center h-6 w-11 rounded-full transition-colors cursor-pointer shrink-0 ${
+        checked ? 'bg-teal-700' : 'bg-slate-300'
+      }`}
+    >
+      <span
+        className={`block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+          checked ? 'translate-x-5.5' : 'translate-x-0.5'
+        }`}
+      />
+    </button>
+  );
+}
 
 export function SettingsView({
   settings,
   privacySettings,
   threads,
+  trashCount,
+  quickResponses,
+  activeSims,
   profile,
   nativeAndroid,
   smsPermissionGranted,
@@ -65,6 +114,10 @@ export function SettingsView({
   isInstalled,
   isInstallable,
   onUpdateSettings,
+  onOpenRecycleBin,
+  onAddQuickResponse,
+  onUpdateQuickResponse,
+  onDeleteQuickResponse,
   onRunCleanupNow,
   onToggleIncognito,
   onToggleAutoBlock,
@@ -76,6 +129,10 @@ export function SettingsView({
   onRequestDefaultSms,
 }: SettingsViewProps) {
   const [notifPermission, setNotifPermission] = useState(() => getNotificationPermissionState());
+  const [editingQrId, setEditingQrId] = useState<string | null>(null);
+  const [qrTitle, setQrTitle] = useState('');
+  const [qrText, setQrText] = useState('');
+  const [showQrForm, setShowQrForm] = useState(false);
 
   const expiredOtpCount = countMessagesOlderThan(threads, 'otp', settings.otpAutoDelete);
   const expiredPromoCount = countMessagesOlderThan(threads, 'promo', settings.promoAutoDelete);
@@ -88,13 +145,41 @@ export function SettingsView({
     setNotifPermission(next);
   };
 
+  const resetQrForm = () => {
+    setEditingQrId(null);
+    setQrTitle('');
+    setQrText('');
+    setShowQrForm(false);
+  };
+
+  const handleSaveQr = (e: React.FormEvent) => {
+    e.preventDefault();
+    const t = qrTitle.trim();
+    const body = qrText.trim();
+    if (!t || !body) return;
+    if (editingQrId) {
+      onUpdateQuickResponse(editingQrId, t, body);
+    } else {
+      onAddQuickResponse(t, body);
+    }
+    resetQrForm();
+  };
+
+  const toggleMutedSim = (subscriptionId: number) => {
+    const isMuted = settings.mutedSimIds.includes(subscriptionId);
+    const mutedSimIds = isMuted
+      ? settings.mutedSimIds.filter((id) => id !== subscriptionId)
+      : [...settings.mutedSimIds, subscriptionId];
+    onUpdateSettings({ ...settings, mutedSimIds });
+  };
+
   return (
     <main className="flex-1 overflow-y-auto slim-scroll bg-[#f6f7f9] pb-20 md:pb-8">
       <div className="max-w-2xl mx-auto px-4 lg:px-6 py-6 space-y-6">
         <header>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">Settings</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Control automatic cleanup, privacy, notifications, and SMS sync.
+            Control automatic cleanup, Recycle Bin, quick responses, privacy, Dual-SIM, and SMS sync.
           </p>
         </header>
 
@@ -191,11 +276,167 @@ export function SettingsView({
           </div>
         </section>
 
-        {/* Privacy & Notifications */}
+        {/* Recycle Bin */}
+        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Trash2 className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
+              <h2 className="text-sm font-semibold text-slate-900">Recycle Bin</h2>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenRecycleBin}
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer"
+            >
+              Open bin{trashCount > 0 ? ` (${trashCount})` : ''}
+            </button>
+          </div>
+          <div className="divide-y divide-slate-100">
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-slate-900">Keep deleted messages</div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Deleted conversations and messages move to the Recycle Bin before permanent removal.
+                </div>
+              </div>
+              <ToggleSwitch
+                checked={settings.trashEnabled}
+                label="Keep deleted messages in Recycle Bin"
+                onClick={() => onUpdateSettings({ ...settings, trashEnabled: !settings.trashEnabled })}
+              />
+            </div>
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-slate-900">Keep items for</div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Items older than this are automatically cleared.
+                </div>
+              </div>
+              <select
+                aria-label="Keep Recycle Bin items for"
+                value={settings.trashRetentionDays}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    ...settings,
+                    trashRetentionDays: Number(e.target.value) as TrashRetentionDays,
+                  })
+                }
+                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer shrink-0"
+              >
+                {TRASH_DAYS_OPTIONS.map((days) => (
+                  <option key={days} value={days}>
+                    {days} days
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </section>
+
+        {/* Quick Responses */}
+        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <MessageSquareText className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
+              <h2 className="text-sm font-semibold text-slate-900">Quick responses</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingQrId(null);
+                setQrTitle('');
+                setQrText('');
+                setShowQrForm((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Add template
+            </button>
+          </div>
+
+          {showQrForm && (
+            <form onSubmit={handleSaveQr} className="px-4 py-3.5 bg-slate-50 border-b border-slate-200 space-y-2.5">
+              <input
+                type="text"
+                value={qrTitle}
+                onChange={(e) => setQrTitle(e.target.value)}
+                placeholder="Short label (e.g. Running late)"
+                aria-label="Quick response label"
+                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-700"
+              />
+              <textarea
+                rows={2}
+                value={qrText}
+                onChange={(e) => setQrText(e.target.value)}
+                placeholder="Message text to insert when tapped..."
+                aria-label="Quick response message text"
+                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-700 resize-none"
+              />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={resetQrForm}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer"
+                >
+                  {editingQrId ? 'Save changes' : 'Save template'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="divide-y divide-slate-100">
+            {quickResponses.length === 0 ? (
+              <div className="px-4 py-6 text-center text-xs text-slate-500">
+                No templates yet. Add reusable phrases for one-tap replies.
+              </div>
+            ) : (
+              quickResponses.map((qr) => (
+                <div key={qr.id} className="px-4 py-3 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-slate-900 truncate">{qr.title}</div>
+                    <div className="text-xs text-slate-500 mt-0.5 break-words">{qr.text}</div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingQrId(qr.id);
+                        setQrTitle(qr.title);
+                        setQrText(qr.text);
+                        setShowQrForm(true);
+                      }}
+                      aria-label={`Edit ${qr.title}`}
+                      className="h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteQuickResponse(qr.id)}
+                      aria-label={`Delete ${qr.title}`}
+                      className="h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        {/* Privacy, Media & Notifications */}
         <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="px-4 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
             <ShieldCheck className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-slate-900">Privacy &amp; notifications</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Privacy, media &amp; notifications</h2>
           </div>
 
           <div className="divide-y divide-slate-100">
@@ -209,22 +450,74 @@ export function SettingsView({
                   </div>
                 </div>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={privacySettings.incognitoRead}
+              <ToggleSwitch
+                checked={privacySettings.incognitoRead}
+                label="Incognito read receipts"
                 onClick={onToggleIncognito}
-                className={`relative inline-flex items-center h-6 w-11 rounded-full transition-colors cursor-pointer shrink-0 ${
-                  privacySettings.incognitoRead ? 'bg-teal-700' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
-                    privacySettings.incognitoRead ? 'translate-x-5.5' : 'translate-x-0.5'
-                  }`}
-                />
-              </button>
+              />
             </div>
+
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+              <div className="min-w-0 flex items-start gap-2.5">
+                <ImageIcon className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <div className="text-sm font-medium text-slate-900">Strip photo location data</div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    Remove embedded GPS and camera details before sending photos.
+                  </div>
+                </div>
+              </div>
+              <ToggleSwitch
+                checked={settings.stripImageLocation}
+                label="Strip photo location data"
+                onClick={() =>
+                  onUpdateSettings({ ...settings, stripImageLocation: !settings.stripImageLocation })
+                }
+              />
+            </div>
+
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+              <div className="min-w-0 flex items-start gap-2.5">
+                <Link2 className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <div className="text-sm font-medium text-slate-900">Show link previews</div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    Fetch title and thumbnail cards for safe web links inside messages.
+                  </div>
+                </div>
+              </div>
+              <ToggleSwitch
+                checked={settings.linkPreviewsEnabled}
+                label="Show link previews"
+                onClick={() =>
+                  onUpdateSettings({
+                    ...settings,
+                    linkPreviewsEnabled: !settings.linkPreviewsEnabled,
+                  })
+                }
+              />
+            </div>
+
+            {settings.linkPreviewsEnabled && (
+              <div className="px-4 py-3.5 flex items-center justify-between gap-4 pl-10">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-slate-900">Contacts only</div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    Skip automatic link previews for unknown senders and promo/spam tabs.
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={settings.linkPreviewsContactsOnly}
+                  label="Link previews for contacts only"
+                  onClick={() =>
+                    onUpdateSettings({
+                      ...settings,
+                      linkPreviewsContactsOnly: !settings.linkPreviewsContactsOnly,
+                    })
+                  }
+                />
+              </div>
+            )}
 
             <div className="px-4 py-3.5 flex items-center justify-between gap-4">
               <div className="min-w-0 flex items-start gap-2.5">
@@ -236,21 +529,11 @@ export function SettingsView({
                   </div>
                 </div>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={privacySettings.autoBlockSpammers}
+              <ToggleSwitch
+                checked={privacySettings.autoBlockSpammers}
+                label="Auto-block spam callers"
                 onClick={onToggleAutoBlock}
-                className={`relative inline-flex items-center h-6 w-11 rounded-full transition-colors cursor-pointer shrink-0 ${
-                  privacySettings.autoBlockSpammers ? 'bg-teal-700' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
-                    privacySettings.autoBlockSpammers ? 'translate-x-5.5' : 'translate-x-0.5'
-                  }`}
-                />
-              </button>
+              />
             </div>
 
             <div className="px-4 py-3.5 flex items-center justify-between gap-4">
@@ -307,12 +590,12 @@ export function SettingsView({
           </div>
         </section>
 
-        {/* Android SMS & Sync (native Android only) */}
+        {/* Android Dual-SIM & SMS Sync (native Android only) */}
         {nativeAndroid && (
           <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
             <div className="px-4 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
               <Smartphone className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
-              <h2 className="text-sm font-semibold text-slate-900">Android SMS sync</h2>
+              <h2 className="text-sm font-semibold text-slate-900">Dual-SIM &amp; Android SMS sync</h2>
             </div>
             <div className="divide-y divide-slate-100">
               <div className="px-4 py-3.5 flex items-center justify-between gap-4">
@@ -334,12 +617,13 @@ export function SettingsView({
                   {smsSyncing ? 'Syncing…' : 'Sync now'}
                 </button>
               </div>
+
               {!isDefaultSms && (
                 <div className="px-4 py-3.5 flex items-center justify-between gap-4">
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-slate-900">Default SMS app</div>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      Set Postline as default so incoming texts are saved directly to your inbox.
+                      Set Postline as default so incoming texts save directly and deletions can sync to Android.
                     </div>
                   </div>
                   <button
@@ -351,9 +635,128 @@ export function SettingsView({
                   </button>
                 </div>
               )}
+
+              <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-slate-900">Also delete from carrier SMS</div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    {isDefaultSms
+                      ? 'When permanently deleting a message or thread, remove it from Android SMS storage too.'
+                      : 'Requires Postline to be set as your Default SMS app.'}
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={settings.deleteFromCarrierSms}
+                  label="Also delete from carrier SMS"
+                  onClick={() =>
+                    onUpdateSettings({
+                      ...settings,
+                      deleteFromCarrierSms: !settings.deleteFromCarrierSms,
+                    })
+                  }
+                />
+              </div>
+
+              {activeSims.length > 0 && (
+                <>
+                  <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-slate-900">Default SIM for SMS</div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        Choose which SIM card sends replies unless overridden inside a chat.
+                      </div>
+                    </div>
+                    <select
+                      aria-label="Default SIM for SMS"
+                      value={settings.defaultSimId ?? ''}
+                      onChange={(e) =>
+                        onUpdateSettings({
+                          ...settings,
+                          defaultSimId: e.target.value ? Number(e.target.value) : null,
+                        })
+                      }
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 cursor-pointer shrink-0"
+                    >
+                      <option value="">System default</option>
+                      {activeSims.map((sim) => (
+                        <option key={sim.subscriptionId} value={sim.subscriptionId}>
+                          SIM {sim.slotIndex + 1} · {sim.carrierName || sim.displayName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {activeSims.map((sim) => {
+                    const muted = settings.mutedSimIds.includes(sim.subscriptionId);
+                    return (
+                      <div key={`mute-${sim.subscriptionId}`} className="px-4 py-3.5 flex items-center justify-between gap-4">
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-slate-900">
+                            Mute alerts for SIM {sim.slotIndex + 1}
+                          </div>
+                          <div className="text-xs text-slate-500 mt-0.5 truncate">
+                            {sim.carrierName || sim.displayName}
+                            {sim.phoneNumber ? ` · ${sim.phoneNumber}` : ''}
+                          </div>
+                        </div>
+                        <ToggleSwitch
+                          checked={muted}
+                          label={`Mute SIM ${sim.slotIndex + 1}`}
+                          onClick={() => toggleMutedSim(sim.subscriptionId)}
+                        />
+                      </div>
+                    );
+                  })}
+                </>
+              )}
             </div>
           </section>
         )}
+
+        {/* Permissions Guide */}
+        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-4 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
+            <Lock className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-slate-900">Permissions guide</h2>
+          </div>
+          <div className="divide-y divide-slate-100 text-xs">
+            <div className="px-4 py-3 flex items-start justify-between gap-3">
+              <div>
+                <div className="font-semibold text-slate-900">SMS (Read, Receive, Send)</div>
+                <div className="text-slate-500 mt-0.5">Syncs carrier text messages and lets you reply from Postline.</div>
+              </div>
+              <span className="text-[11px] font-semibold text-teal-700 shrink-0">Core</span>
+            </div>
+            <div className="px-4 py-3 flex items-start justify-between gap-3">
+              <div>
+                <div className="font-semibold text-slate-900">Contacts</div>
+                <div className="text-slate-500 mt-0.5">Matches sender names, builds Favorites, and enables quick lookup.</div>
+              </div>
+              <span className="text-[11px] font-medium text-slate-500 shrink-0">Optional</span>
+            </div>
+            <div className="px-4 py-3 flex items-start justify-between gap-3">
+              <div>
+                <div className="font-semibold text-slate-900">Camera &amp; Microphone</div>
+                <div className="text-slate-500 mt-0.5">Used only for voice notes, taking photos, and live audio/video calls.</div>
+              </div>
+              <span className="text-[11px] font-medium text-slate-500 shrink-0">Optional</span>
+            </div>
+            <div className="px-4 py-3 flex items-start justify-between gap-3">
+              <div>
+                <div className="font-semibold text-slate-900">Location</div>
+                <div className="text-slate-500 mt-0.5">Used strictly when you tap Location inside the attachment menu.</div>
+              </div>
+              <span className="text-[11px] font-medium text-slate-500 shrink-0">Optional</span>
+            </div>
+            <div className="px-4 py-3 flex items-start justify-between gap-3">
+              <div>
+                <div className="font-semibold text-slate-900">Phone State &amp; Call Log</div>
+                <div className="text-slate-500 mt-0.5">Detects Dual-SIM cards and displays recent device call history.</div>
+              </div>
+              <span className="text-[11px] font-medium text-slate-500 shrink-0">Optional</span>
+            </div>
+          </div>
+        </section>
 
         {/* Account & App */}
         <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
@@ -398,6 +801,26 @@ export function SettingsView({
                 </button>
               </div>
             )}
+          </div>
+        </section>
+
+        {/* About Postline */}
+        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-4 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
+            <Info className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-slate-900">About Postline</h2>
+          </div>
+          <div className="px-4 py-3.5 space-y-1.5 text-xs text-slate-600">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-slate-900">Version</span>
+              <span className="font-mono tabular-nums text-slate-500">1.3.0</span>
+            </div>
+            <p className="leading-relaxed pt-1">
+              Postline keeps your messages, rules, Recycle Bin, quick responses, and contacts stored locally on your device. Live internet chats support end-to-end encryption, and photo location metadata is stripped before sharing by default.
+            </p>
+            <p className="text-[11px] text-slate-400 pt-1">
+              Built with React, TypeScript, Tailwind CSS, Capacitor, Lucide Icons, and WebRTC.
+            </p>
           </div>
         </section>
       </div>

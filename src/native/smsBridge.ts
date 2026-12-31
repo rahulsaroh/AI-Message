@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
 import type { NativeSmsRecord } from './smsMapper';
+import type { SimSubscription } from '../types';
 
 export interface SmsPermissionStatus {
   sms: 'granted' | 'denied' | 'prompt' | 'prompt-with-rationale';
@@ -26,10 +27,13 @@ interface PostlineSmsNativePlugin {
   requestSmsPermissions(): Promise<SmsPermissionStatus>;
   requestContactsPermission(): Promise<{ granted: boolean }>;
   readContacts(): Promise<{ contacts: DeviceContact[] }>;
+  getSimSubscriptions(): Promise<{ sims: SimSubscription[] }>;
   isDefaultSmsApp(): Promise<{ isDefault: boolean }>;
   requestDefaultSmsRole(): Promise<{ isDefault: boolean }>;
   readInbox(options?: { limit?: number; offset?: number }): Promise<SmsInboxPage>;
-  sendSms(options: { phoneNumber: string; text: string }): Promise<{ sent: boolean }>;
+  sendSms(options: { phoneNumber: string; text: string; subscriptionId?: number }): Promise<{ sent: boolean }>;
+  deleteSmsThread(options: { address: string }): Promise<{ deleted: number }>;
+  deleteSmsMessage(options: { id: string }): Promise<{ deleted: number }>;
   addListener(
     eventName: 'smsReceived',
     listenerFunc: (sms: NativeSmsRecord) => void
@@ -66,6 +70,16 @@ export async function readNativeContacts(): Promise<DeviceContact[]> {
   if (!isNativeAndroid()) return [];
   const res = await PostlineSms.readContacts();
   return res.contacts ?? [];
+}
+
+export async function getActiveSims(): Promise<SimSubscription[]> {
+  if (!isNativeAndroid() || !Capacitor.isPluginAvailable('PostlineSms')) return [];
+  try {
+    const res = await PostlineSms.getSimSubscriptions();
+    return Array.isArray(res?.sims) ? res.sims : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function requestDefaultSmsRole(): Promise<boolean> {
@@ -118,10 +132,40 @@ export async function readAllNativeSmsInbox(options?: {
   return allMessages;
 }
 
-export async function sendNativeSms(phoneNumber: string, text: string): Promise<boolean> {
+export async function sendNativeSms(
+  phoneNumber: string,
+  text: string,
+  subscriptionId?: number | null
+): Promise<boolean> {
   if (!isNativeAndroid()) return false;
-  const res = await PostlineSms.sendSms({ phoneNumber, text });
+  const res = await PostlineSms.sendSms({
+    phoneNumber,
+    text,
+    ...(typeof subscriptionId === 'number' ? { subscriptionId } : {}),
+  });
   return res.sent;
+}
+
+export async function deleteNativeSmsThread(address: string): Promise<number> {
+  if (!isNativeAndroid() || !address.trim()) return 0;
+  try {
+    const res = await PostlineSms.deleteSmsThread({ address: address.trim() });
+    return typeof res?.deleted === 'number' ? res.deleted : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function deleteNativeSmsMessage(messageId: string): Promise<number> {
+  if (!isNativeAndroid() || !messageId.startsWith('sms-')) return 0;
+  const rawId = messageId.slice(4).trim();
+  if (!/^\d+$/.test(rawId)) return 0;
+  try {
+    const res = await PostlineSms.deleteSmsMessage({ id: rawId });
+    return typeof res?.deleted === 'number' ? res.deleted : 0;
+  } catch {
+    return 0;
+  }
 }
 
 export async function listenForIncomingSms(

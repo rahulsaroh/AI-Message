@@ -11555,6 +11555,26 @@ var EllipsisVertical = createLucideIcon("ellipsis-vertical", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ExternalLink = createLucideIcon("external-link", [
+	["path", {
+		d: "M15 3h6v6",
+		key: "1q9fwt"
+	}],
+	["path", {
+		d: "M10 14 21 3",
+		key: "gplh6r"
+	}],
+	["path", {
+		d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6",
+		key: "a6xqqp"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var EyeOff = createLucideIcon("eye-off", [
 	["path", {
 		d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49",
@@ -11588,6 +11608,34 @@ var Eye = createLucideIcon("eye", [["path", {
 	r: "3",
 	key: "1v7zrd"
 }]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var FileText = createLucideIcon("file-text", [
+	["path", {
+		d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+		key: "1rqfz7"
+	}],
+	["path", {
+		d: "M14 2v4a2 2 0 0 0 2 2h4",
+		key: "tnqrlb"
+	}],
+	["path", {
+		d: "M10 9H8",
+		key: "b1mrlr"
+	}],
+	["path", {
+		d: "M16 13H8",
+		key: "t4e002"
+	}],
+	["path", {
+		d: "M16 17H8",
+		key: "z1uh3a"
+	}]
+]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -11644,6 +11692,19 @@ var FolderInput = createLucideIcon("folder-input", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Forward = createLucideIcon("forward", [["path", {
+	d: "m15 17 5-5-5-5",
+	key: "nf172w"
+}], ["path", {
+	d: "M4 18v-2a4 4 0 0 1 4-4h12",
+	key: "jmiej9"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Image$1 = createLucideIcon("image", [
 	["rect", {
 		width: "18",
@@ -11678,6 +11739,28 @@ var Inbox = createLucideIcon("inbox", [["polyline", {
 	d: "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z",
 	key: "oot6mr"
 }]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Info = createLucideIcon("info", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}],
+	["path", {
+		d: "M12 16v-4",
+		key: "1dtifu"
+	}],
+	["path", {
+		d: "M12 8h.01",
+		key: "e9boi3"
+	}]
+]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -11724,6 +11807,29 @@ var Landmark = createLucideIcon("landmark", [
 	["path", {
 		d: "M6 18v-7",
 		key: "1ivflk"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Link2 = createLucideIcon("link-2", [
+	["path", {
+		d: "M9 17H7A5 5 0 0 1 7 7h2",
+		key: "8i5ue5"
+	}],
+	["path", {
+		d: "M15 7h2a5 5 0 1 1 0 10h-2",
+		key: "1b9ql8"
+	}],
+	["line", {
+		x1: "8",
+		x2: "16",
+		y1: "12",
+		y2: "12",
+		key: "1jonct"
 	}]
 ]);
 /**
@@ -11798,6 +11904,51 @@ var LogOut = createLucideIcon("log-out", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var MailOpen = createLucideIcon("mail-open", [["path", {
+	d: "M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z",
+	key: "1jhwl8"
+}], ["path", {
+	d: "m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10",
+	key: "1qfld7"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Mail = createLucideIcon("mail", [["path", {
+	d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7",
+	key: "132q7q"
+}], ["rect", {
+	x: "2",
+	y: "4",
+	width: "20",
+	height: "16",
+	rx: "2",
+	key: "izxlao"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var MapPin = createLucideIcon("map-pin", [["path", {
+	d: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",
+	key: "1r0f0z"
+}], ["circle", {
+	cx: "12",
+	cy: "10",
+	r: "3",
+	key: "ilqhr7"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Maximize2 = createLucideIcon("maximize-2", [
 	["path", {
 		d: "M15 3h6v6",
@@ -11834,6 +11985,30 @@ var MessageSquarePlus = createLucideIcon("message-square-plus", [
 	["path", {
 		d: "M9 11h6",
 		key: "1fldmi"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var MessageSquareText = createLucideIcon("message-square-text", [
+	["path", {
+		d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+		key: "18887p"
+	}],
+	["path", {
+		d: "M7 11h10",
+		key: "1twpyw"
+	}],
+	["path", {
+		d: "M7 15h6",
+		key: "d9of3u"
+	}],
+	["path", {
+		d: "M7 7h8",
+		key: "af5zfr"
 	}]
 ]);
 /**
@@ -12012,6 +12187,16 @@ var Package = createLucideIcon("package", [
 		key: "1c824w"
 	}]
 ]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Paperclip = createLucideIcon("paperclip", [["path", {
+	d: "m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551",
+	key: "1miecu"
+}]]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -12506,6 +12691,45 @@ var Sparkles = createLucideIcon("sparkles", [
 		cy: "20",
 		r: "2",
 		key: "6kqj1y"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var SquareCheckBig = createLucideIcon("square-check-big", [["path", {
+	d: "M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344",
+	key: "2acyp4"
+}], ["path", {
+	d: "m9 11 3 3L22 4",
+	key: "1pflzl"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var SquareUserRound = createLucideIcon("square-user-round", [
+	["path", {
+		d: "M18 21a6 6 0 0 0-12 0",
+		key: "kaz2du"
+	}],
+	["circle", {
+		cx: "12",
+		cy: "11",
+		r: "4",
+		key: "1gt34v"
+	}],
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "3",
+		rx: "2",
+		key: "afitv7"
 	}]
 ]);
 /**
@@ -13119,6 +13343,604 @@ function Avatar({ name, category, src, size = "md" }) {
 		})
 	});
 }
+// src/components/AttachmentSheet.tsx
+var SHEET_ITEMS = [
+	{
+		id: "gallery",
+		label: "Gallery",
+		icon: Image$1,
+		accent: "bg-teal-50 text-teal-700"
+	},
+	{
+		id: "camera",
+		label: "Camera",
+		icon: Camera,
+		accent: "bg-sky-50 text-sky-700"
+	},
+	{
+		id: "file",
+		label: "File",
+		icon: FileText,
+		accent: "bg-indigo-50 text-indigo-700"
+	},
+	{
+		id: "location",
+		label: "Location",
+		icon: MapPin,
+		accent: "bg-rose-50 text-rose-700"
+	},
+	{
+		id: "contact",
+		label: "Contact",
+		icon: SquareUserRound,
+		accent: "bg-amber-50 text-amber-700"
+	},
+	{
+		id: "voice",
+		label: "Voice note",
+		icon: Mic,
+		accent: "bg-emerald-50 text-emerald-700"
+	},
+	{
+		id: "schedule",
+		label: "Schedule",
+		icon: Clock,
+		accent: "bg-slate-100 text-slate-700"
+	},
+	{
+		id: "quick-response",
+		label: "Quick reply",
+		icon: MessageSquareText,
+		accent: "bg-teal-50 text-teal-800"
+	}
+];
+function AttachmentSheet({ open, quickResponses, showQuickResponses, onToggleQuickResponses, onAction, onSelectQuickResponse, onClose }) {
+	if (!open) return null;
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		role: "dialog",
+		"aria-label": "Attachments and quick tools",
+		className: "mb-2.5 rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5",
+		children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "flex items-center justify-between gap-2",
+			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "text-xs font-semibold text-slate-700",
+				children: showQuickResponses ? "Quick responses" : "Share & attach"
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center gap-2",
+				children: [showQuickResponses && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: () => onToggleQuickResponses(false),
+					className: "text-xs font-medium text-teal-700 hover:underline cursor-pointer",
+					children: "Back"
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: onClose,
+					"aria-label": "Close attachment menu",
+					className: "h-6 w-6 flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-200 cursor-pointer",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+						className: "h-3.5 w-3.5",
+						"aria-hidden": "true"
+					})
+				})]
+			})]
+		}), showQuickResponses ? quickResponses.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+			className: "text-xs text-slate-500 py-2",
+			children: "No quick responses saved yet. Add templates in Settings."
+		}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			className: "grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto slim-scroll",
+			children: quickResponses.map((qr) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+				type: "button",
+				onClick: () => onSelectQuickResponse(qr.text),
+				className: "text-left px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50/60 transition-colors cursor-pointer",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "text-xs font-semibold text-slate-900 truncate",
+					children: qr.title
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "text-[11px] text-slate-500 truncate mt-0.5",
+					children: qr.text
+				})]
+			}, qr.id))
+		}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			className: "grid grid-cols-4 sm:grid-cols-8 gap-2",
+			children: SHEET_ITEMS.map((item) => {
+				const Icon = item.icon;
+				return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					onClick: () => item.id === "quick-response" ? onToggleQuickResponses(true) : onAction(item.id),
+					className: "flex flex-col items-center gap-1.5 p-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 transition-colors cursor-pointer",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: `h-8 w-8 rounded-lg flex items-center justify-center ${item.accent}`,
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "text-[11px] font-medium text-slate-700 leading-tight text-center",
+						children: item.label
+					})]
+				}, item.id);
+			})
+		})]
+	});
+}
+// src/utils/samsungFeatures.ts
+var DEFAULT_QUICK_RESPONSES = [
+	{
+		id: "qr-on-way",
+		title: "On my way",
+		text: "I'm on my way! Be there shortly."
+	},
+	{
+		id: "qr-call-later",
+		title: "Call you later",
+		text: "I can't talk right now. I'll call you back soon."
+	},
+	{
+		id: "qr-thanks",
+		title: "Thanks!",
+		text: "Thank you so much! Really appreciate it."
+	},
+	{
+		id: "qr-got-it",
+		title: "Got it",
+		text: "Got it, thanks for letting me know."
+	},
+	{
+		id: "qr-busy",
+		title: "In a meeting",
+		text: "I'm in a meeting right now — please text me if it's urgent."
+	}
+];
+function buildSmartReplies(latestIncomingText, category) {
+	if (!latestIncomingText || category === "spam" || category === "otp") return [];
+	const text = latestIncomingText.trim();
+	if (!text) return [];
+	const lower = text.toLowerCase();
+	if (/\b(call|ring|talk)\b/.test(lower) && /\?/.test(text)) return [
+		"Sure, calling now",
+		"Give me 10 min",
+		"Can you text instead?"
+	];
+	if (/\b(where are you|eta|reached|arrived|on your way|coming)\b/.test(lower)) return [
+		"On my way!",
+		"Almost there",
+		"Running 10 min late"
+	];
+	if (/\b(dinner|lunch|coffee|meet|movie|plan|tomorrow|tonight|weekend)\b/.test(lower)) return [
+		"Sounds great!",
+		"I'm in!",
+		"Let me check and confirm"
+	];
+	if (/\b(thank|thanks|thx|appreciate)\b/.test(lower)) return [
+		"You're welcome!",
+		"Anytime!",
+		"Happy to help"
+	];
+	if (/\b(how are you|how's it going|what's up|sup|wyd)\b/.test(lower)) return [
+		"Doing great, thanks!",
+		"All good here, you?",
+		"Pretty busy today"
+	];
+	if (/\b(ok|okay|noted|received|confirmed|booked|delivered|shipped)\b/.test(lower)) return [
+		"Thanks!",
+		"Got it",
+		"Perfect"
+	];
+	if (/\b(sorry|my bad|apologies|missed)\b/.test(lower)) return [
+		"No worries at all",
+		"It's okay!",
+		"All good"
+	];
+	if (/\b(send|share|photo|pic|file|document|location|address)\b/.test(lower)) return [
+		"Sending shortly",
+		"Sure, one moment",
+		"Will share later"
+	];
+	if (text.endsWith("?")) return [
+		"Yes, sounds good",
+		"Not sure yet",
+		"I'll get back to you"
+	];
+	return [];
+}
+function extractFirstUrl(text) {
+	if (!text) return null;
+	const match = text.match(/https?:\/\/[^\s<>)"']+/i);
+	if (!match) return null;
+	const candidate = match[0].replace(/[.,;:!?]+$/, "");
+	try {
+		const parsed = new URL(candidate);
+		if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+		if (!parsed.hostname || !parsed.hostname.includes(".")) return null;
+		return parsed.toString();
+	} catch {
+		return null;
+	}
+}
+function pruneExpiredTrash(entries, retentionDays, now = Date.now()) {
+	const maxAgeMs = Math.max(1, retentionDays) * 24 * 60 * 60 * 1e3;
+	return entries.filter((entry) => now - entry.deletedAt < maxAgeMs);
+}
+function getTrashDaysRemaining(deletedAt, retentionDays, now = Date.now()) {
+	const expiresAt = deletedAt + Math.max(1, retentionDays) * 24 * 60 * 60 * 1e3;
+	return Math.max(0, Math.ceil((expiresAt - now) / 864e5));
+}
+function formatFileSize(bytes) {
+	if (bytes === void 0 || !Number.isFinite(bytes) || bytes < 0) return "";
+	if (bytes < 1024) return `${Math.round(bytes)} B`;
+	if (bytes < 1048576) return `${(bytes / 1024).toFixed(1).replace(/\.0$/, "")} KB`;
+	return `${(bytes / 1048576).toFixed(1).replace(/\.0$/, "")} MB`;
+}
+function buildVCardText(name, phone) {
+	const safeName = (name || phone || "Contact").replace(/[\r\n;]/g, " ").replace(/\s+/g, " ").trim();
+	const safePhone = (phone || "").replace(/[\r\n]/g, "").trim();
+	return [
+		"BEGIN:VCARD",
+		"VERSION:3.0",
+		`FN:${safeName}`,
+		`TEL;TYPE=CELL:${safePhone}`,
+		"END:VCARD"
+	].join("\n");
+}
+function buildMapsLink(latitude, longitude) {
+	const lat = Number(latitude.toFixed(6));
+	const lng = Number(longitude.toFixed(6));
+	return `https://maps.google.com/?q=${encodeURIComponent(`${lat},${lng}`)}`;
+}
+function formatAttachmentSummary(attachment) {
+	if (!attachment) return "";
+	switch (attachment.type) {
+		case "image": return "Photo";
+		case "audio": return "Voice note";
+		case "file": return attachment.name ? `File: ${attachment.name}` : "File";
+		case "location": return "Shared location";
+		case "contact": return attachment.contactName ? `Contact: ${attachment.contactName}` : "Contact card";
+		default: return "Attachment";
+	}
+}
+function groupContactsByInitial(contacts) {
+	const sorted = [...contacts].sort((a, b) => (a.name || a.phone).localeCompare(b.name || b.phone, void 0, { sensitivity: "base" }));
+	const buckets = /* @__PURE__ */ new Map();
+	for (const contact of sorted) {
+		const first = (contact.name || contact.phone || "").trim().charAt(0).toUpperCase();
+		const letter = /[A-Z]/.test(first) ? first : "#";
+		const list = buckets.get(letter);
+		if (list) list.push(contact);
+		else buckets.set(letter, [contact]);
+	}
+	return Array.from(buckets.entries()).sort(([a], [b]) => {
+		if (a === "#") return 1;
+		if (b === "#") return -1;
+		return a.localeCompare(b);
+	}).map(([letter, items]) => ({
+		letter,
+		items
+	}));
+}
+async function processImageAttachment(file, options) {
+	if (!file.type.startsWith("image/")) return null;
+	return new Promise((resolve) => {
+		const reader = new FileReader();
+		reader.onload = () => {
+			const dataStr = typeof reader.result === "string" ? reader.result : "";
+			if (!dataStr) {
+				resolve(null);
+				return;
+			}
+			if (!options.stripMetadata && file.size <= 716800) {
+				resolve({
+					type: "image",
+					url: dataStr,
+					name: file.name,
+					sizeBytes: file.size,
+					mimeType: file.type || "image/jpeg"
+				});
+				return;
+			}
+			const img = new Image();
+			img.onload = () => {
+				const maxSide = 960;
+				let { width, height } = img;
+				if (width > maxSide || height > maxSide) {
+					const ratio = Math.min(maxSide / width, maxSide / height);
+					width = Math.round(width * ratio);
+					height = Math.round(height * ratio);
+				}
+				const canvas = document.createElement("canvas");
+				canvas.width = width;
+				canvas.height = height;
+				const ctx = canvas.getContext("2d");
+				if (!ctx) {
+					resolve(null);
+					return;
+				}
+				ctx.drawImage(img, 0, 0, width, height);
+				resolve({
+					type: "image",
+					url: canvas.toDataURL("image/jpeg", .78),
+					name: file.name,
+					mimeType: "image/jpeg"
+				});
+			};
+			img.onerror = () => resolve(null);
+			img.src = dataStr;
+		};
+		reader.onerror = () => resolve(null);
+		reader.readAsDataURL(file);
+	});
+}
+async function readFileAsAttachment(file) {
+	if (file.size > 4194304) return {
+		ok: false,
+		error: `File is too large (${formatFileSize(file.size)}). Max size is 4 MB.`
+	};
+	return new Promise((resolve) => {
+		const reader = new FileReader();
+		reader.onload = () => {
+			const url = typeof reader.result === "string" ? reader.result : "";
+			if (!url) {
+				resolve({
+					ok: false,
+					error: "Could not read selected file."
+				});
+				return;
+			}
+			resolve({
+				ok: true,
+				attachment: {
+					type: "file",
+					url,
+					name: file.name,
+					sizeBytes: file.size,
+					mimeType: file.type || "application/octet-stream"
+				}
+			});
+		};
+		reader.onerror = () => resolve({
+			ok: false,
+			error: "Failed to read file."
+		});
+		reader.readAsDataURL(file);
+	});
+}
+function extractSafePreviewUrl(raw) {
+	if (!raw) return null;
+	try {
+		const parsed = new URL(raw);
+		if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.toString();
+		return null;
+	} catch {
+		return null;
+	}
+}
+// src/utils/phoneHelpers.ts
+function normalizePhoneNumber(raw) {
+	const trimmed = String(raw ?? "").trim();
+	const hasPlus = trimmed.startsWith("+");
+	const digits = trimmed.replace(/\D/g, "");
+	if (!digits) return "";
+	return hasPlus ? `+${digits}` : digits;
+}
+function extractPhoneDigits(raw) {
+	return String(raw ?? "").replace(/\D/g, "");
+}
+function isValidPhoneNumber(raw) {
+	const digits = extractPhoneDigits(raw);
+	return digits.length >= 7 && digits.length <= 15;
+}
+function buildCallRoomFromPhone(raw) {
+	return `postline-tel-${extractPhoneDigits(raw).slice(-15) || "call"}`;
+}
+function formatPhoneDisplay(raw) {
+	const text = String(raw ?? "");
+	const normalized = normalizePhoneNumber(text);
+	if (!normalized) return text.trim();
+	return normalized;
+}
+// src/components/ForwardMessageModal.tsx
+function ForwardMessageModal({ open, message, sourceSenderName, threads, onClose, onForwardToThread, onForwardToPhone }) {
+	const [query, setQuery] = import_react.useState("");
+	const [error, setError] = import_react.useState("");
+	const filteredThreads = import_react.useMemo(() => {
+		const q = query.trim().toLowerCase();
+		const active = threads.filter((t) => t.category !== "spam");
+		if (!q) return active.slice(0, 30);
+		return active.filter((t) => t.senderName.toLowerCase().includes(q) || t.senderHandle.toLowerCase().includes(q)).slice(0, 30);
+	}, [threads, query]);
+	if (!open || !message) return null;
+	const previewText = message.text.trim() || formatAttachmentSummary(message.attachment) || "Empty message";
+	const normalizedQueryPhone = normalizePhoneNumber(query);
+	const canSendToTypedPhone = isValidPhoneNumber(normalizedQueryPhone);
+	const resetAndClose = () => {
+		setQuery("");
+		setError("");
+		onClose();
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-labelledby": "forward-message-title",
+		onClick: resetAndClose,
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden",
+			onClick: (e) => e.stopPropagation(),
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h2", {
+						id: "forward-message-title",
+						className: "text-base font-bold text-slate-900 flex items-center gap-2",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Forward, {
+							className: "h-4 w-4 text-teal-700",
+							"aria-hidden": "true"
+						}), "Forward message"]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: resetAndClose,
+						"aria-label": "Close forward dialog",
+						className: "h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "p-4 space-y-3 border-b border-slate-100 shrink-0",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "rounded-lg bg-slate-50 border-l-2 border-teal-700 px-3 py-2 text-xs text-slate-700",
+							children: [sourceSenderName && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "font-semibold text-teal-800 mb-0.5",
+								children: ["From ", sourceSenderName]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "line-clamp-3 whitespace-pre-wrap break-words",
+								children: previewText
+							})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "relative",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Search, {
+								className: "h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+								type: "search",
+								value: query,
+								onChange: (e) => {
+									setQuery(e.target.value);
+									setError("");
+								},
+								placeholder: "Search conversations or type a phone number",
+								"aria-label": "Search forward recipient",
+								className: "w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-teal-700 focus:ring-1 focus:ring-teal-700"
+							})]
+						}),
+						canSendToTypedPhone && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							type: "button",
+							onClick: () => {
+								onForwardToPhone(normalizedQueryPhone, message);
+								resetAndClose();
+							},
+							className: "w-full px-3 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx(Send, {
+									className: "h-3.5 w-3.5",
+									"aria-hidden": "true"
+								}),
+								"Forward to ",
+								normalizedQueryPhone
+							]
+						}),
+						error && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs text-rose-700 font-medium",
+							children: error
+						})
+					]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "flex-1 overflow-y-auto slim-scroll divide-y divide-slate-100",
+					children: filteredThreads.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "p-6 text-center text-xs text-slate-500",
+						children: "No matching conversations. Enter a full phone number above to forward."
+					}) : filteredThreads.map((t) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: () => {
+							onForwardToThread(t.id, message);
+							resetAndClose();
+						},
+						className: "w-full px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-teal-50/60 transition-colors cursor-pointer",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-3 min-w-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
+								name: t.senderName,
+								category: t.category,
+								src: t.avatarUrl,
+								size: "sm"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-sm font-semibold text-slate-900 truncate",
+									children: t.senderName
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-xs font-mono text-slate-500 truncate",
+									children: t.senderHandle
+								})]
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "text-xs font-semibold text-teal-700 shrink-0",
+							children: "Send"
+						})]
+					}, t.id))
+				})
+			]
+		})
+	});
+}
+// src/components/LinkPreviewCard.tsx
+var clientPreviewCache = /* @__PURE__ */ new Map();
+function LinkPreviewCard({ url, isOutgoing }) {
+	const safeUrl = extractSafePreviewUrl(url);
+	const [data, setData] = import_react.useState(() => safeUrl ? clientPreviewCache.get(safeUrl) ?? null : null);
+	import_react.useEffect(() => {
+		if (!safeUrl) return;
+		if (clientPreviewCache.has(safeUrl)) {
+			setData(clientPreviewCache.get(safeUrl) ?? null);
+			return;
+		}
+		let active = true;
+		const controller = new AbortController();
+		fetch(`/api/link-preview?url=${encodeURIComponent(safeUrl)}`, { signal: controller.signal }).then((res) => res.ok ? res.json() : null).then((payload) => {
+			if (!payload || !payload.title) {
+				clientPreviewCache.set(safeUrl, null);
+				return;
+			}
+			clientPreviewCache.set(safeUrl, payload);
+			if (active) setData(payload);
+		}).catch(() => {});
+		return () => {
+			active = false;
+			controller.abort();
+		};
+	}, [safeUrl]);
+	if (!safeUrl || !data) return null;
+	const safeHref = extractSafePreviewUrl(data.url) ?? safeUrl;
+	const safeImg = data.image ? extractSafePreviewUrl(data.image) : null;
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+		href: safeHref,
+		target: "_blank",
+		rel: "noopener noreferrer",
+		className: `mt-2 block rounded-xl overflow-hidden border transition-opacity hover:opacity-95 ${isOutgoing ? "bg-black/15 border-white/25 text-white" : "bg-slate-50 border-slate-200 text-slate-900"}`,
+		children: [safeImg && /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+			src: safeImg,
+			alt: data.title,
+			loading: "lazy",
+			className: "w-full max-h-36 object-cover bg-slate-200"
+		}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "px-3 py-2 space-y-0.5",
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: `text-[11px] flex items-center gap-1 truncate ${isOutgoing ? "text-white/75" : "text-slate-500"}`,
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "truncate",
+						children: data.siteName || data.hostname
+					}), /* @__PURE__ */ import_jsx_runtime.jsx(ExternalLink, {
+						className: "h-3 w-3 shrink-0",
+						"aria-hidden": "true"
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "text-xs font-semibold line-clamp-2 leading-snug",
+					children: data.title
+				}),
+				data.description && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: `text-[11px] line-clamp-2 leading-snug ${isOutgoing ? "text-white/80" : "text-slate-600"}`,
+					children: data.description
+				})
+			]
+		})]
+	});
+}
 // src/utils/classifier.ts
 var CATEGORY_LABELS = {
 	otp: "OTP",
@@ -13362,6 +14184,128 @@ function extractSuggestedKeyword(text) {
 	}
 	return tokens.slice(0, 2).join(" ").toLowerCase();
 }
+// src/components/MessageInfoModal.tsx
+function MessageInfoModal({ open, message, thread, activeSims, onClose }) {
+	if (!open || !message || !thread) return null;
+	const matchedSim = typeof message.simSubscriptionId === "number" ? activeSims.find((s) => s.subscriptionId === message.simSubscriptionId) : void 0;
+	const simLabel = matchedSim ? `SIM ${matchedSim.slotIndex + 1} · ${matchedSim.carrierName || matchedSim.displayName}` : typeof message.simSlot === "number" ? `SIM ${message.simSlot + 1}${message.simCarrier ? ` · ${message.simCarrier}` : ""}` : typeof message.simSubscriptionId === "number" ? `SIM ID ${message.simSubscriptionId}` : void 0;
+	const exactDate = new Date(message.timestamp).toLocaleString(void 0, {
+		dateStyle: "medium",
+		timeStyle: "medium"
+	});
+	const rows = [
+		{
+			label: "Conversation",
+			value: thread.senderName
+		},
+		{
+			label: "Address",
+			value: thread.senderHandle,
+			mono: true
+		},
+		{
+			label: "Direction",
+			value: message.direction === "outgoing" ? "Sent by you" : "Received"
+		},
+		{
+			label: "Channel",
+			value: message.channel === "chat" ? "Internet chat (Postline)" : "Carrier SMS"
+		},
+		{
+			label: "Timestamp",
+			value: exactDate,
+			mono: true
+		},
+		{
+			label: "Group",
+			value: CATEGORY_LABELS[thread.category]
+		}
+	];
+	if (message.direction === "outgoing" && message.status) rows.push({
+		label: "Delivery status",
+		value: message.status === "read" ? "Read" : message.status === "delivered" ? "Delivered" : "Sent"
+	});
+	if (simLabel) rows.push({
+		label: "SIM card",
+		value: simLabel
+	});
+	if (message.attachment) rows.push({
+		label: "Attachment",
+		value: [formatAttachmentSummary(message.attachment), message.attachment.sizeBytes ? formatFileSize(message.attachment.sizeBytes) : ""].filter(Boolean).join(" · ")
+	});
+	if (message.meta?.reason || thread.classificationReason) rows.push({
+		label: "Auto-sort reason",
+		value: message.meta?.reason || thread.classificationReason
+	});
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-labelledby": "message-info-title",
+		onClick: onClose,
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden",
+			onClick: (e) => e.stopPropagation(),
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "px-5 py-4 border-b border-slate-200 flex items-center justify-between",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h2", {
+					id: "message-info-title",
+					className: "text-base font-bold text-slate-900 flex items-center gap-2",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Info, {
+						className: "h-4 w-4 text-teal-700",
+						"aria-hidden": "true"
+					}), "Message info"]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: onClose,
+					"aria-label": "Close message info",
+					className: "h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+						className: "h-4 w-4",
+						"aria-hidden": "true"
+					})
+				})]
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "p-5 space-y-4",
+				children: [
+					message.text && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 max-h-32 overflow-y-auto slim-scroll whitespace-pre-wrap break-words",
+						children: message.text
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("dl", {
+						className: "divide-y divide-slate-100 text-xs",
+						children: rows.map((row) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "py-2.5 flex items-start justify-between gap-4",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("dt", {
+								className: "text-slate-500 shrink-0",
+								children: row.label
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("dd", {
+								className: `text-right text-slate-900 font-medium break-words ${row.mono ? "font-mono tabular-nums" : ""}`,
+								children: row.value
+							})]
+						}, row.label))
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex flex-wrap items-center gap-2 text-xs",
+						children: [message.e2ee && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-teal-50 text-teal-800 font-medium",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
+								className: "h-3.5 w-3.5",
+								"aria-hidden": "true"
+							}), "End-to-end encrypted"]
+						}), simLabel && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 font-medium",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Smartphone, {
+								className: "h-3.5 w-3.5",
+								"aria-hidden": "true"
+							}), simLabel]
+						})]
+					})
+				]
+			})]
+		})
+	});
+}
 // src/components/MoveToGroupModal.tsx
 var GROUP_OPTIONS = [
 	{
@@ -13589,30 +14533,6 @@ function MoveToGroupModal({ open, thread, threads, messageText = "", initialScop
 		})
 	});
 }
-// src/utils/phoneHelpers.ts
-function normalizePhoneNumber(raw) {
-	const trimmed = String(raw ?? "").trim();
-	const hasPlus = trimmed.startsWith("+");
-	const digits = trimmed.replace(/\D/g, "");
-	if (!digits) return "";
-	return hasPlus ? `+${digits}` : digits;
-}
-function extractPhoneDigits(raw) {
-	return String(raw ?? "").replace(/\D/g, "");
-}
-function isValidPhoneNumber(raw) {
-	const digits = extractPhoneDigits(raw);
-	return digits.length >= 7 && digits.length <= 15;
-}
-function buildCallRoomFromPhone(raw) {
-	return `postline-tel-${extractPhoneDigits(raw).slice(-15) || "call"}`;
-}
-function formatPhoneDisplay(raw) {
-	const text = String(raw ?? "");
-	const normalized = normalizePhoneNumber(text);
-	if (!normalized) return text.trim();
-	return normalized;
-}
 // src/utils/messagingHelpers.ts
 var QUICK_REACTION_EMOJIS = [
 	"👍",
@@ -13641,7 +14561,15 @@ var RETENTION_WINDOW_LABELS = {
 var DEFAULT_APP_SETTINGS = {
 	otpAutoDelete: "24h",
 	promoAutoDelete: "off",
-	spamAutoDelete: "off"
+	spamAutoDelete: "off",
+	trashEnabled: true,
+	trashRetentionDays: 30,
+	stripImageLocation: true,
+	linkPreviewsEnabled: true,
+	linkPreviewsContactsOnly: true,
+	deleteFromCarrierSms: false,
+	defaultSimId: null,
+	mutedSimIds: []
 };
 function parseCurrencyAmount(raw) {
 	if (!raw) return null;
@@ -14296,54 +15224,26 @@ var SCHEDULE_PRESETS = [
 function digitsOnly(input) {
 	return input.replace(/\D/g, "");
 }
-async function compressImageFile(file) {
-	if (!file.type.startsWith("image/")) return null;
-	return new Promise((resolve) => {
-		const reader = new FileReader();
-		reader.onload = () => {
-			const img = new Image();
-			img.onload = () => {
-				const maxSide = 960;
-				let { width, height } = img;
-				if (width > maxSide || height > maxSide) {
-					const ratio = Math.min(maxSide / width, maxSide / height);
-					width = Math.round(width * ratio);
-					height = Math.round(height * ratio);
-				}
-				const canvas = document.createElement("canvas");
-				canvas.width = width;
-				canvas.height = height;
-				const ctx = canvas.getContext("2d");
-				if (!ctx) {
-					resolve(null);
-					return;
-				}
-				ctx.drawImage(img, 0, 0, width, height);
-				resolve({
-					type: "image",
-					url: canvas.toDataURL("image/jpeg", .78),
-					name: file.name,
-					mimeType: "image/jpeg"
-				});
-			};
-			img.onerror = () => resolve(null);
-			img.src = typeof reader.result === "string" ? reader.result : "";
-		};
-		reader.onerror = () => resolve(null);
-		reader.readAsDataURL(file);
-	});
-}
-function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, currentActorId, categoryFilter, onChangeCategoryFilter, selectedThreadId, onSelectThread, onSendReply, onScheduleReply, onSendScheduledNow, onCancelScheduled, onToggleReaction, onToggleStarMessage, onTogglePinThread, onToggleMuteThread, onToggleArchiveThread, onCleanupExpiredOtps, onTypingChange, onMoveCategory, onAddRule, onDeleteThread, onOpenSimulator, onOpenNewMessage, onStartCall, privacySettings, otpRetention, unlockedCategories, onOpenPrivacyModal, onRequestUnlockCategory, onOpenSafetyNumber, mobileShowDetail, onChangeMobileShowDetail, onRegisterOverlayCloser }) {
+function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, currentActorId, categoryFilter, onChangeCategoryFilter, selectedThreadId, onSelectThread, onSendReply, onScheduleReply, onSendScheduledNow, onCancelScheduled, onToggleReaction, onToggleStarMessage, onTogglePinThread, onToggleMuteThread, onToggleArchiveThread, onToggleUnreadThread, onBulkAction, onDeleteSingleMessage, onForwardToThread, onForwardToPhone, onCleanupExpiredOtps, onTypingChange, onMoveCategory, onAddRule, onDeleteThread, onOpenSimulator, onOpenNewMessage, onOpenContacts, onOpenRecycleBin, onNotify, onStartCall, privacySettings, otpRetention, trashCount, quickResponses, activeSims, defaultSimId, stripImageLocation, linkPreviewsEnabled, linkPreviewsContactsOnly, unlockedCategories, onOpenPrivacyModal, onRequestUnlockCategory, onOpenSafetyNumber, mobileShowDetail, onChangeMobileShowDetail, onRegisterOverlayCloser }) {
 	const [channelFilter, setChannelFilter] = import_react.useState("all");
 	const [searchQuery, setSearchQuery] = import_react.useState("");
 	const [draftsByThread, setDraftsByThread] = import_react.useState({});
 	const [replyChannel, setReplyChannel] = import_react.useState("chat");
+	const [selectedSimId, setSelectedSimId] = import_react.useState(defaultSimId);
 	const [replyingTo, setReplyingTo] = import_react.useState(null);
 	const [pendingAttachment, setPendingAttachment] = import_react.useState(null);
 	const [reactPickerMsgId, setReactPickerMsgId] = import_react.useState(null);
 	const [selectedMsgId, setSelectedMsgId] = import_react.useState(null);
 	const [showScheduleMenu, setShowScheduleMenu] = import_react.useState(false);
 	const [showThreadMenu, setShowThreadMenu] = import_react.useState(false);
+	const [showAttachmentSheet, setShowAttachmentSheet] = import_react.useState(false);
+	const [showQuickResponses, setShowQuickResponses] = import_react.useState(false);
+	const [showContactSharePicker, setShowContactSharePicker] = import_react.useState(false);
+	const [bulkMode, setBulkMode] = import_react.useState(false);
+	const [selectedBulkIds, setSelectedBulkIds] = import_react.useState([]);
+	const [swipeOpenThreadId, setSwipeOpenThreadId] = import_react.useState(null);
+	const [forwardTarget, setForwardTarget] = import_react.useState(null);
+	const [infoTarget, setInfoTarget] = import_react.useState(null);
 	const [moveGroupTarget, setMoveGroupTarget] = import_react.useState(null);
 	const [lightboxImage, setLightboxImage] = import_react.useState(null);
 	const [copiedCode, setCopiedCode] = import_react.useState(null);
@@ -14352,6 +15252,9 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 	const [visibleMessageCount, setVisibleMessageCount] = import_react.useState(120);
 	const messagesEndRef = import_react.useRef(null);
 	const fileInputRef = import_react.useRef(null);
+	const cameraInputRef = import_react.useRef(null);
+	const docInputRef = import_react.useRef(null);
+	const swipeStartRef = import_react.useRef(null);
 	const typingTimerRef = import_react.useRef(null);
 	const isTypingSentRef = import_react.useRef(false);
 	const voiceRecorder = useVoiceNoteRecorder();
@@ -14422,6 +15325,9 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 		return Boolean(privacySettings.pinHash) && privacySettings.lockedCategories.includes(id) && !unlockedCategories.includes(id);
 	};
 	import_react.useEffect(() => {
+		setSelectedSimId(defaultSimId);
+	}, [defaultSimId]);
+	import_react.useEffect(() => {
 		if (activeThread) {
 			setReplyChannel(isActivePeerOnline ? "chat" : activeThread.channel);
 			setReplyingTo(null);
@@ -14430,8 +15336,13 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 			setSelectedMsgId(null);
 			setShowScheduleMenu(false);
 			setShowThreadMenu(false);
+			setShowAttachmentSheet(false);
+			setShowQuickResponses(false);
+			setShowContactSharePicker(false);
 			setSummaryExpanded(false);
 			setVisibleMessageCount(120);
+			if (typeof activeThread.simSubscriptionId === "number" && activeSims.length > 0) setSelectedSimId(activeThread.simSubscriptionId);
+			else setSelectedSimId(defaultSimId);
 		}
 	}, [activeThread?.id]);
 	import_react.useEffect(() => {
@@ -14441,12 +15352,29 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 				setLightboxImage(null);
 				return true;
 			}
+			if (forwardTarget) {
+				setForwardTarget(null);
+				return true;
+			}
+			if (infoTarget) {
+				setInfoTarget(null);
+				return true;
+			}
+			if (showContactSharePicker) {
+				setShowContactSharePicker(false);
+				return true;
+			}
 			if (moveGroupTarget) {
 				setMoveGroupTarget(null);
 				return true;
 			}
 			if (showThreadMenu) {
 				setShowThreadMenu(false);
+				return true;
+			}
+			if (showAttachmentSheet) {
+				if (showQuickResponses) setShowQuickResponses(false);
+				else setShowAttachmentSheet(false);
 				return true;
 			}
 			if (showScheduleMenu) {
@@ -14461,17 +15389,33 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 				setSelectedMsgId(null);
 				return true;
 			}
+			if (bulkMode) {
+				setBulkMode(false);
+				setSelectedBulkIds([]);
+				return true;
+			}
+			if (swipeOpenThreadId) {
+				setSwipeOpenThreadId(null);
+				return true;
+			}
 			return false;
 		});
 		return () => onRegisterOverlayCloser(null);
 	}, [
 		onRegisterOverlayCloser,
 		lightboxImage,
+		forwardTarget,
+		infoTarget,
+		showContactSharePicker,
 		moveGroupTarget,
 		showThreadMenu,
+		showAttachmentSheet,
+		showQuickResponses,
 		showScheduleMenu,
 		reactPickerMsgId,
-		selectedMsgId
+		selectedMsgId,
+		bulkMode,
+		swipeOpenThreadId
 	]);
 	import_react.useEffect(() => {
 		setVisibleThreadCount(100);
@@ -14529,19 +15473,118 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 		}
 		onSendReply(activeThread.id, text, replyChannel, {
 			replyTo: replyingTo ?? void 0,
-			attachment: pendingAttachment ?? void 0
+			attachment: pendingAttachment ?? void 0,
+			subscriptionId: replyChannel === "sms" ? selectedSimId : void 0
 		});
 		setReplyText("");
 		setReplyingTo(null);
 		setPendingAttachment(null);
 		setShowScheduleMenu(false);
+		setShowAttachmentSheet(false);
+		setShowQuickResponses(false);
 	};
 	const handlePickImage = async (ev) => {
 		const file = ev.target.files?.[0];
 		ev.target.value = "";
 		if (!file) return;
-		const compressed = await compressImageFile(file);
-		if (compressed) setPendingAttachment(compressed);
+		const processed = await processImageAttachment(file, { stripMetadata: stripImageLocation });
+		if (processed) {
+			setPendingAttachment(processed);
+			setShowAttachmentSheet(false);
+			if (stripImageLocation) onNotify("Photo ready (location metadata stripped)");
+		} else onNotify("Could not read selected image");
+	};
+	const handlePickDocument = async (ev) => {
+		const file = ev.target.files?.[0];
+		ev.target.value = "";
+		if (!file) return;
+		const result = await readFileAsAttachment(file);
+		if (!result.ok) {
+			onNotify(result.error);
+			return;
+		}
+		setPendingAttachment(result.attachment);
+		setShowAttachmentSheet(false);
+	};
+	const handleShareLocation = () => {
+		setShowAttachmentSheet(false);
+		if (typeof navigator === "undefined" || !navigator.geolocation) {
+			onNotify("Location sharing is not supported on this device");
+			return;
+		}
+		onNotify("Getting your current location…");
+		navigator.geolocation.getCurrentPosition((pos) => {
+			const { latitude, longitude } = pos.coords;
+			const mapsUrl = buildMapsLink(latitude, longitude);
+			setPendingAttachment({
+				type: "location",
+				url: mapsUrl,
+				name: `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`,
+				latitude,
+				longitude
+			});
+		}, () => {
+			onNotify("Could not access location — check permission");
+		}, {
+			enableHighAccuracy: true,
+			timeout: 8e3
+		});
+	};
+	const handleAttachmentAction = (action) => {
+		if (action === "gallery") {
+			fileInputRef.current?.click();
+			return;
+		}
+		if (action === "camera") {
+			cameraInputRef.current?.click();
+			return;
+		}
+		if (action === "file") {
+			docInputRef.current?.click();
+			return;
+		}
+		if (action === "location") {
+			handleShareLocation();
+			return;
+		}
+		if (action === "contact") {
+			setShowAttachmentSheet(false);
+			setShowContactSharePicker(true);
+			return;
+		}
+		if (action === "voice") {
+			setShowAttachmentSheet(false);
+			handleToggleVoiceNote();
+			return;
+		}
+		if (action === "schedule") {
+			setShowAttachmentSheet(false);
+			if (!replyText.trim()) {
+				onNotify("Type a message first to schedule it");
+				return;
+			}
+			setShowScheduleMenu(true);
+		}
+	};
+	const handleCopyMessageText = async (msg) => {
+		const content = msg.text.trim() || formatAttachmentSummary(msg.attachment);
+		if (!content) return;
+		try {
+			await navigator.clipboard.writeText(content);
+			onNotify("Copied to clipboard");
+		} catch {
+			onNotify("Unable to copy text");
+		}
+		setSelectedMsgId(null);
+	};
+	const toggleBulkSelectId = (id) => {
+		setSelectedBulkIds((prev) => prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]);
+	};
+	const handleBulkRun = (action) => {
+		if (selectedBulkIds.length === 0) return;
+		onBulkAction(selectedBulkIds, action);
+		setSelectedBulkIds([]);
+		setBulkMode(false);
 	};
 	const handleSchedulePreset = (preset) => {
 		if (!activeThread || !replyText.trim()) return;
@@ -14563,7 +15606,8 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 						durationSec: result.durationSec,
 						mimeType: result.mimeType,
 						transcript: result.transcript
-					}
+					},
+					subscriptionId: replyChannel === "sms" ? selectedSimId : void 0
 				});
 				setReplyingTo(null);
 			}
@@ -14571,7 +15615,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 	};
 	const startReplyTo = (msg) => {
 		if (!activeThread) return;
-		const snippet = msg.text.trim() ? msg.text.trim().slice(0, 120) : msg.attachment?.type === "image" ? "Photo" : msg.attachment?.type === "audio" ? "Voice note" : "";
+		const snippet = msg.text.trim() ? msg.text.trim().slice(0, 120) : formatAttachmentSummary(msg.attachment);
 		setReplyingTo({
 			id: msg.id,
 			senderName: msg.direction === "outgoing" ? "You" : activeThread.senderName,
@@ -14580,6 +15624,32 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 		setReactPickerMsgId(null);
 	};
 	const latestActiveIncoming = activeThread ? [...activeThread.messages].reverse().find((m) => m.direction === "incoming") : void 0;
+	const smartReplies = import_react.useMemo(() => buildSmartReplies(latestActiveIncoming?.text, activeThread?.category), [latestActiveIncoming?.text, activeThread?.category]);
+	const shareableContacts = import_react.useMemo(() => {
+		const seen = /* @__PURE__ */ new Set();
+		const list = [];
+		for (const t of threads) {
+			if (t.category === "spam" || !isValidPhoneNumber(t.senderHandle)) continue;
+			const key = digitsOnly(t.senderHandle).slice(-10);
+			if (!key || seen.has(key)) continue;
+			seen.add(key);
+			list.push({
+				id: t.id,
+				name: t.senderName,
+				phone: t.senderHandle
+			});
+		}
+		return list.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 40);
+	}, [threads]);
+	const getSimBadge = (subId, slot) => {
+		if (typeof subId === "number") {
+			const match = activeSims.find((s) => s.subscriptionId === subId);
+			if (match) return `SIM ${match.slotIndex + 1}`;
+			if (activeSims.length > 1) return `SIM`;
+		}
+		if (typeof slot === "number") return `SIM ${slot + 1}`;
+		return null;
+	};
 	const activeTravelCard = import_react.useMemo(() => {
 		if (!activeThread) return null;
 		for (let i = activeThread.messages.length - 1; i >= 0; i--) {
@@ -14607,23 +15677,35 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "space-y-2 mb-4",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: onOpenNewMessage,
-							className: "w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(MessageSquarePlus, {
-								className: "h-3.5 w-3.5",
-								"aria-hidden": "true"
-							}), "New message / call"]
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: onOpenSimulator,
-							className: "w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
-								className: "h-3.5 w-3.5",
-								"aria-hidden": "true"
-							}), "Test auto-sort"]
-						})]
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: onOpenNewMessage,
+								className: "w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(MessageSquarePlus, {
+									className: "h-3.5 w-3.5",
+									"aria-hidden": "true"
+								}), "New message / call"]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: onOpenContacts,
+								className: "w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Users, {
+									className: "h-3.5 w-3.5 text-teal-700",
+									"aria-hidden": "true"
+								}), "Contacts"]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: onOpenSimulator,
+								className: "w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
+									className: "h-3.5 w-3.5",
+									"aria-hidden": "true"
+								}), "Test auto-sort"]
+							})
+						]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "space-y-0.5 flex-1 overflow-y-auto slim-scroll",
@@ -14694,6 +15776,24 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 										children: count
 									})]
 								}, item.id);
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: onOpenRecycleBin,
+								className: "w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 font-medium transition-colors cursor-pointer",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+									className: "flex items-center gap-2.5 truncate",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
+										className: "h-4 w-4 shrink-0 text-slate-500",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "truncate",
+										children: "Recycle Bin"
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-xs font-mono tabular-nums text-slate-500",
+									children: trashCount
+								})]
 							})
 						]
 					}),
@@ -14718,7 +15818,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 							})]
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 							className: "px-1 text-[11px] text-slate-500 leading-relaxed",
-							children: "Pin, star, quote, react, schedule, or send E2EE live Chat & SMS."
+							children: "Pin, star, forward, quick-reply, schedule, or send E2EE Chat & SMS."
 						})]
 					})
 				]
@@ -14726,325 +15826,506 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 			/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
 				"aria-label": "Conversations",
 				className: `${mobileShowDetail ? "hidden md:flex" : "flex"} w-full md:w-[340px] lg:w-[360px] xl:w-[390px] shrink-0 flex-col border-r border-slate-200 bg-white min-h-0`,
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "p-3.5 border-b border-slate-200 space-y-3 shrink-0",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center justify-between gap-2",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
-								className: "text-base font-bold text-slate-900 tracking-tight truncate",
-								children: activeCategoryLabel
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "lg:hidden flex items-center gap-1.5 shrink-0",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "p-3.5 border-b border-slate-200 space-y-3 shrink-0",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between gap-2",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+									className: "text-base font-bold text-slate-900 tracking-tight truncate",
+									children: activeCategoryLabel
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-1.5 shrink-0",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => {
+												setBulkMode((prev) => !prev);
+												setSelectedBulkIds([]);
+												setSwipeOpenThreadId(null);
+											},
+											"aria-pressed": bulkMode,
+											"aria-label": "Select multiple conversations",
+											title: bulkMode ? "Exit selection" : "Select",
+											className: `inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${bulkMode ? "bg-teal-50 border-teal-300 text-teal-800" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"}`,
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(SquareCheckBig, {
+												className: "h-3.5 w-3.5",
+												"aria-hidden": "true"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "hidden sm:inline",
+												children: bulkMode ? "Done" : "Select"
+											})]
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "button",
+											onClick: onOpenContacts,
+											"aria-label": "Open contacts directory",
+											title: "Contacts",
+											className: "lg:hidden h-8 w-8 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 cursor-pointer",
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(Users, {
+												className: "h-3.5 w-3.5",
+												"aria-hidden": "true"
+											})
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "button",
+											onClick: onOpenPrivacyModal,
+											"aria-label": "Privacy and incognito settings",
+											className: `lg:hidden h-8 w-8 flex items-center justify-center rounded-lg border cursor-pointer ${privacyActive ? "bg-teal-50 border-teal-300 text-teal-800" : "bg-white border-slate-200 text-slate-600"}`,
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, {
+												className: "h-3.5 w-3.5",
+												"aria-hidden": "true"
+											})
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: onOpenNewMessage,
+											"aria-label": "New message or call",
+											className: "lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(MessageSquarePlus, {
+												className: "h-3.5 w-3.5",
+												"aria-hidden": "true"
+											}), "New"]
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: onOpenSimulator,
+											className: "lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
+												className: "h-3.5 w-3.5",
+												"aria-hidden": "true"
+											}), "Test"]
+										})
+									]
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative",
 								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									/* @__PURE__ */ import_jsx_runtime.jsx(Search, {
+										className: "h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
+										"aria-hidden": "true"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+										type: "search",
+										value: searchQuery,
+										onChange: (e) => setSearchQuery(e.target.value),
+										placeholder: "Search senders, codes, or amounts",
+										"aria-label": "Search conversations",
+										className: "w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-teal-700 focus:ring-1 focus:ring-teal-700"
+									}),
+									searchQuery && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
-										onClick: onOpenPrivacyModal,
-										"aria-label": "Privacy and incognito settings",
-										className: `h-8 w-8 flex items-center justify-center rounded-lg border cursor-pointer ${privacyActive ? "bg-teal-50 border-teal-300 text-teal-800" : "bg-white border-slate-200 text-slate-600"}`,
-										children: /* @__PURE__ */ import_jsx_runtime.jsx(EyeOff, {
+										onClick: () => setSearchQuery(""),
+										"aria-label": "Clear search",
+										className: "h-6 w-6 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
 											className: "h-3.5 w-3.5",
 											"aria-hidden": "true"
 										})
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-										type: "button",
-										onClick: onOpenNewMessage,
-										"aria-label": "New message or call",
-										className: "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx(MessageSquarePlus, {
-											className: "h-3.5 w-3.5",
-											"aria-hidden": "true"
-										}), "New"]
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-										type: "button",
-										onClick: onOpenSimulator,
-										className: "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
-											className: "h-3.5 w-3.5",
-											"aria-hidden": "true"
-										}), "Test"]
 									})
 								]
-							})]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "relative",
-							children: [
-								/* @__PURE__ */ import_jsx_runtime.jsx(Search, {
-									className: "h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
-									"aria-hidden": "true"
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-									type: "search",
-									value: searchQuery,
-									onChange: (e) => setSearchQuery(e.target.value),
-									placeholder: "Search senders, codes, or amounts",
-									"aria-label": "Search conversations",
-									className: "w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-teal-700 focus:ring-1 focus:ring-teal-700"
-								}),
-								searchQuery && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "lg:hidden flex items-center gap-1.5 overflow-x-auto pb-0.5 slim-scroll",
+								children: [[...CATEGORY_ITEMS, ...UTILITY_ITEMS].map((item) => {
+									const active = categoryFilter === item.id;
+									const locked = isCategoryLocked(item.id);
+									return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => {
+											if (locked) {
+												onRequestUnlockCategory(item.id);
+												return;
+											}
+											onChangeCategoryFilter(item.id);
+										},
+										"aria-pressed": active,
+										className: `inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${active ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`,
+										children: [
+											locked && /* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
+												className: "h-3 w-3 opacity-80",
+												"aria-label": "Locked"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: item.label }),
+											" ",
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "font-mono tabular-nums opacity-80",
+												children: getCountForFilter(item.id)
+											})
+										]
+									}, item.id);
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
-									onClick: () => setSearchQuery(""),
-									"aria-label": "Clear search",
-									className: "h-6 w-6 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
-										className: "h-3.5 w-3.5",
-										"aria-hidden": "true"
-									})
-								})
-							]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "lg:hidden flex items-center gap-1.5 overflow-x-auto pb-0.5 slim-scroll",
-							children: [...CATEGORY_ITEMS, ...UTILITY_ITEMS].map((item) => {
-								const active = categoryFilter === item.id;
-								const locked = isCategoryLocked(item.id);
-								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: () => {
-										if (locked) {
-											onRequestUnlockCategory(item.id);
-											return;
-										}
-										onChangeCategoryFilter(item.id);
-									},
-									"aria-pressed": active,
-									className: `inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${active ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`,
+									onClick: onOpenRecycleBin,
+									className: "inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer",
 									children: [
-										locked && /* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
-											className: "h-3 w-3 opacity-80",
-											"aria-label": "Locked"
+										/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
+											className: "h-3 w-3",
+											"aria-hidden": "true"
 										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: item.label }),
-										" ",
+										/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Bin" }),
 										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "font-mono tabular-nums opacity-80",
-											children: getCountForFilter(item.id)
+											children: trashCount
 										})
 									]
-								}, item.id);
-							})
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "flex items-center gap-1 p-1 rounded-lg bg-slate-100",
-							children: [
-								"all",
-								"sms",
-								"chat"
-							].map((ch) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: () => setChannelFilter(ch),
-								"aria-pressed": channelFilter === ch,
-								className: `flex-1 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${channelFilter === ch ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`,
-								children: ch === "all" ? "All channels" : ch === "sms" ? "SMS" : "Chat"
-							}, ch))
-						}),
-						categoryFilter === "bank" && bankSummary.byCurrency.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-2.5",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center justify-between text-xs",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "font-semibold text-slate-900",
-									children: "Local Expense Passbook"
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-									className: "font-mono text-[11px] text-slate-500 tabular-nums",
-									children: [bankSummary.transactionCount, " alerts"]
 								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "space-y-2 divide-y divide-slate-200/80",
-								children: bankSummary.byCurrency.map((bucket, idx) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: `grid grid-cols-3 gap-2 text-xs ${idx > 0 ? "pt-2" : ""}`,
-									children: [
-										/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-											className: "text-[11px] text-slate-500",
-											children: [
-												"In (",
-												bucket.currency,
-												")"
-											]
-										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-											className: "font-mono font-semibold text-teal-800 tabular-nums",
-											children: ["+", formatCurrency(bucket.totalCredit, bucket.currency)]
-										})] }),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-											className: "text-[11px] text-slate-500",
-											children: [
-												"Out (",
-												bucket.currency,
-												")"
-											]
-										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-											className: "font-mono font-semibold text-slate-900 tabular-nums",
-											children: ["-", formatCurrency(bucket.totalDebit, bucket.currency)]
-										})] }),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-											className: "text-[11px] text-slate-500",
-											children: "Net"
-										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-											className: `font-mono font-semibold tabular-nums ${bucket.netFlow >= 0 ? "text-teal-800" : "text-rose-700"}`,
-											children: [bucket.netFlow >= 0 ? "+" : "", formatCurrency(bucket.netFlow, bucket.currency)]
-										})] })
-									]
-								}, bucket.currency))
-							})]
-						}),
-						categoryFilter === "otp" && expiredOtpCount > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "rounded-lg bg-teal-50 border border-teal-200 px-3 py-2 flex items-center justify-between gap-2 text-xs",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-								className: "text-teal-900",
-								children: [
-									expiredOtpCount,
-									" expired OTP",
-									expiredOtpCount === 1 ? "" : "s",
-									" (>",
-									RETENTION_WINDOW_LABELS[otpRetention === "off" ? "24h" : otpRetention],
-									")"
-								]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: onCleanupExpiredOtps,
-								className: "font-semibold text-teal-800 hover:text-teal-950 underline underline-offset-2 whitespace-nowrap cursor-pointer",
-								children: "Clean up"
-							})]
-						})
-					]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "flex-1 overflow-y-auto slim-scroll divide-y divide-slate-100 pb-14 md:pb-0",
-					children: filteredThreads.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "p-8 text-center",
-						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-sm font-medium text-slate-800",
-								children: "No messages match this view"
 							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-xs text-slate-500 mt-1",
-								children: categoryFilter === "starred" ? "Star any message inside a chat to bookmark it here." : categoryFilter === "archived" ? "Archived conversations will appear here." : "Try switching categories or test the auto-grouping engine with a sample message."
-							}),
-							categoryFilter !== "starred" && categoryFilter !== "archived" && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: onOpenSimulator,
-								className: "mt-4 px-3.5 py-2 rounded-lg text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 transition-colors cursor-pointer",
-								children: "Simulate a message"
-							})
-						]
-					}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [visibleThreads.map((thread) => {
-						const latest = getLatestMessage(thread);
-						const isSelected = activeThread?.id === thread.id;
-						const digits = digitsOnly(thread.senderHandle);
-						const peerOnline = Boolean(digits && onlineDigitsSet.has(digits));
-						const peerTyping = Boolean(digits && typingByPhone[digits]);
-						const threadScheduledCount = scheduledMessages.filter((s) => s.threadId === thread.id).length;
-						const previewText = latest ? latest.text.trim() ? latest.text : latest.attachment?.type === "image" ? "Photo" : latest.attachment?.type === "audio" ? "Voice note" : "" : "No messages yet";
-						return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: () => {
-								onSelectThread(thread.id);
-								onChangeMobileShowDetail(true);
-							},
-							className: `w-full text-left px-4 py-3.5 flex items-start gap-3 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 ${isSelected ? "bg-teal-50/70" : "hover:bg-slate-50"}`,
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
-								name: thread.senderName,
-								category: thread.category,
-								src: thread.avatarUrl,
-								size: "md"
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "min-w-0 flex-1",
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "flex items-center gap-1 p-1 rounded-lg bg-slate-100",
 								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "flex items-baseline justify-between gap-2",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-											className: "flex items-center gap-1.5 min-w-0",
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: `text-sm truncate ${thread.unreadCount > 0 ? "font-bold text-slate-950" : "font-semibold text-slate-900"}`,
-												children: thread.senderName
-											}), thread.muted && /* @__PURE__ */ import_jsx_runtime.jsx(BellOff, {
-												className: "h-3 w-3 text-slate-400 shrink-0",
-												"aria-label": "Muted"
-											})]
-										}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-											className: "flex items-center gap-1 text-[11px] font-mono tabular-nums text-slate-500 shrink-0",
-											children: [thread.pinned && /* @__PURE__ */ import_jsx_runtime.jsx(Pin, {
-												className: "h-3 w-3 text-teal-700",
-												"aria-label": "Pinned"
-											}), latest ? formatRelativeTime(latest.timestamp) : ""]
-										})]
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-										className: `text-[13px] truncate mt-0.5 leading-snug ${peerTyping ? "text-teal-700 font-medium" : "text-slate-600"}`,
-										children: peerTyping ? "typing..." : `${latest?.direction === "outgoing" ? "You: " : ""}${previewText}`
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "flex items-center gap-1.5 mt-1.5 text-[11px] text-slate-500 truncate",
+									"all",
+									"sms",
+									"chat"
+								].map((ch) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => setChannelFilter(ch),
+									"aria-pressed": channelFilter === ch,
+									className: `flex-1 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${channelFilter === ch ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`,
+									children: ch === "all" ? "All channels" : ch === "sms" ? "SMS" : "Chat"
+								}, ch))
+							}),
+							categoryFilter === "bank" && bankSummary.byCurrency.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-2.5",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center justify-between text-xs",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "font-semibold text-slate-900",
+										children: "Local Expense Passbook"
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+										className: "font-mono text-[11px] text-slate-500 tabular-nums",
+										children: [bankSummary.transactionCount, " alerts"]
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "space-y-2 divide-y divide-slate-200/80",
+									children: bankSummary.byCurrency.map((bucket, idx) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: `grid grid-cols-3 gap-2 text-xs ${idx > 0 ? "pt-2" : ""}`,
 										children: [
-											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: thread.channel === "chat" ? "text-teal-800 font-medium" : "font-medium",
-												children: thread.channel === "chat" ? "Chat" : "SMS"
-											}),
-											peerOnline && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "text-teal-700 font-medium",
-												children: "Online"
+											/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "text-[11px] text-slate-500",
+												children: [
+													"In (",
+													bucket.currency,
+													")"
+												]
+											}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "font-mono font-semibold text-teal-800 tabular-nums",
+												children: ["+", formatCurrency(bucket.totalCredit, bucket.currency)]
 											})] }),
-											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}),
-											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: thread.category === "spam" ? "text-rose-700 font-medium" : "",
-												children: CATEGORY_LABELS[thread.category]
-											}),
-											latest?.meta?.otpCode && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "font-mono font-medium text-slate-800 tabular-nums",
-												children: latest.meta.otpCode
+											/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "text-[11px] text-slate-500",
+												children: [
+													"Out (",
+													bucket.currency,
+													")"
+												]
+											}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "font-mono font-semibold text-slate-900 tabular-nums",
+												children: ["-", formatCurrency(bucket.totalDebit, bucket.currency)]
 											})] }),
-											latest?.meta?.amount && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "font-mono font-medium text-slate-800 tabular-nums",
-												children: latest.meta.amount
-											})] }),
-											threadScheduledCount > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-												className: "text-amber-700 font-medium tabular-nums",
-												children: [threadScheduledCount, " scheduled"]
-											})] }),
-											thread.unreadCount > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												"aria-hidden": "true",
-												children: "·"
-											}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-												className: "font-semibold text-teal-800 tabular-nums",
-												children: [thread.unreadCount, " new"]
+											/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "text-[11px] text-slate-500",
+												children: "Net"
+											}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: `font-mono font-semibold tabular-nums ${bucket.netFlow >= 0 ? "text-teal-800" : "text-rose-700"}`,
+												children: [bucket.netFlow >= 0 ? "+" : "", formatCurrency(bucket.netFlow, bucket.currency)]
 											})] })
 										]
-									})
-								]
-							})]
-						}, thread.id);
-					}), filteredThreads.length > visibleThreads.length && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "p-3 text-center",
-						children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: () => setVisibleThreadCount((prev) => prev + 100),
-							className: "px-3.5 py-2 rounded-lg text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 transition-colors cursor-pointer",
+									}, bucket.currency))
+								})]
+							}),
+							categoryFilter === "otp" && expiredOtpCount > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "rounded-lg bg-teal-50 border border-teal-200 px-3 py-2 flex items-center justify-between gap-2 text-xs",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+									className: "text-teal-900",
+									children: [
+										expiredOtpCount,
+										" expired OTP",
+										expiredOtpCount === 1 ? "" : "s",
+										" (>",
+										RETENTION_WINDOW_LABELS[otpRetention === "off" ? "24h" : otpRetention],
+										")"
+									]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: onCleanupExpiredOtps,
+									className: "font-semibold text-teal-800 hover:text-teal-950 underline underline-offset-2 whitespace-nowrap cursor-pointer",
+									children: "Clean up"
+								})]
+							})
+						]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "flex-1 overflow-y-auto slim-scroll divide-y divide-slate-100 pb-14 md:pb-0",
+						children: filteredThreads.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "p-8 text-center",
 							children: [
-								"Show more conversations (",
-								filteredThreads.length - visibleThreads.length,
-								" remaining)"
+								/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-sm font-medium text-slate-800",
+									children: "No messages match this view"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-xs text-slate-500 mt-1",
+									children: categoryFilter === "starred" ? "Star any message inside a chat to bookmark it here." : categoryFilter === "archived" ? "Archived conversations will appear here." : "Try switching categories or test the auto-grouping engine with a sample message."
+								}),
+								categoryFilter !== "starred" && categoryFilter !== "archived" && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: onOpenSimulator,
+									className: "mt-4 px-3.5 py-2 rounded-lg text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 transition-colors cursor-pointer",
+									children: "Simulate a message"
+								})
 							]
-						})
-					})] })
-				})]
+						}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [visibleThreads.map((thread) => {
+							const latest = getLatestMessage(thread);
+							const isSelected = activeThread?.id === thread.id;
+							const isBulkChecked = selectedBulkIds.includes(thread.id);
+							const isSwipeOpen = !bulkMode && swipeOpenThreadId === thread.id;
+							const digits = digitsOnly(thread.senderHandle);
+							const peerOnline = Boolean(digits && onlineDigitsSet.has(digits));
+							const peerTyping = Boolean(digits && typingByPhone[digits]);
+							const threadScheduledCount = scheduledMessages.filter((s) => s.threadId === thread.id).length;
+							const previewText = latest ? latest.text.trim() ? latest.text : formatAttachmentSummary(latest.attachment) : "No messages yet";
+							return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative overflow-hidden bg-white",
+								onTouchStart: (e) => {
+									if (bulkMode) return;
+									const touch = e.touches[0];
+									if (!touch) return;
+									swipeStartRef.current = {
+										id: thread.id,
+										x: touch.clientX,
+										y: touch.clientY
+									};
+								},
+								onTouchMove: (e) => {
+									const start = swipeStartRef.current;
+									if (!start || start.id !== thread.id) return;
+									const touch = e.touches[0];
+									if (!touch) return;
+									const dx = touch.clientX - start.x;
+									const dy = touch.clientY - start.y;
+									if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 36) {
+										if (dx < -36) setSwipeOpenThreadId(thread.id);
+										if (dx > 36 && swipeOpenThreadId === thread.id) setSwipeOpenThreadId(null);
+									}
+								},
+								onTouchEnd: () => {
+									swipeStartRef.current = null;
+								},
+								children: [isSwipeOpen && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "absolute inset-y-0 right-0 flex items-stretch z-10 md:hidden",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => {
+												onToggleUnreadThread(thread.id);
+												setSwipeOpenThreadId(null);
+											},
+											"aria-label": thread.unreadCount > 0 ? "Mark read" : "Mark unread",
+											className: "w-16 bg-slate-700 text-white text-[10px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer",
+											children: [thread.unreadCount > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(MailOpen, {
+												className: "h-4 w-4",
+												"aria-hidden": "true"
+											}) : /* @__PURE__ */ import_jsx_runtime.jsx(Mail, {
+												className: "h-4 w-4",
+												"aria-hidden": "true"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: thread.unreadCount > 0 ? "Read" : "Unread" })]
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => {
+												onToggleArchiveThread(thread.id);
+												setSwipeOpenThreadId(null);
+											},
+											"aria-label": "Archive",
+											className: "w-16 bg-teal-700 text-white text-[10px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Archive, {
+												className: "h-4 w-4",
+												"aria-hidden": "true"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Archive" })]
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => {
+												onDeleteThread(thread.id);
+												setSwipeOpenThreadId(null);
+											},
+											"aria-label": "Delete",
+											className: "w-16 bg-rose-600 text-white text-[10px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
+												className: "h-4 w-4",
+												"aria-hidden": "true"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Delete" })]
+										})
+									]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => {
+										if (bulkMode) {
+											toggleBulkSelectId(thread.id);
+											return;
+										}
+										if (isSwipeOpen) {
+											setSwipeOpenThreadId(null);
+											return;
+										}
+										onSelectThread(thread.id);
+										onChangeMobileShowDetail(true);
+									},
+									className: `w-full text-left px-4 py-3.5 flex items-start gap-3 transition-transform duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 ${isSwipeOpen ? "-translate-x-48" : "translate-x-0"} ${isBulkChecked ? "bg-teal-50" : isSelected && !bulkMode ? "bg-teal-50/70" : "bg-white hover:bg-slate-50"}`,
+									children: [
+										bulkMode && /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+											type: "checkbox",
+											checked: isBulkChecked,
+											onChange: () => {},
+											"aria-label": `Select ${thread.senderName}`,
+											className: "mt-2 h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-700 shrink-0 pointer-events-none"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
+											name: thread.senderName,
+											category: thread.category,
+											src: thread.avatarUrl,
+											size: "md"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "min-w-0 flex-1",
+											children: [
+												/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+													className: "flex items-baseline justify-between gap-2",
+													children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+														className: "flex items-center gap-1.5 min-w-0",
+														children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															className: `text-sm truncate ${thread.unreadCount > 0 ? "font-bold text-slate-950" : "font-semibold text-slate-900"}`,
+															children: thread.senderName
+														}), thread.muted && /* @__PURE__ */ import_jsx_runtime.jsx(BellOff, {
+															className: "h-3 w-3 text-slate-400 shrink-0",
+															"aria-label": "Muted"
+														})]
+													}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+														className: "flex items-center gap-1 text-[11px] font-mono tabular-nums text-slate-500 shrink-0",
+														children: [thread.pinned && /* @__PURE__ */ import_jsx_runtime.jsx(Pin, {
+															className: "h-3 w-3 text-teal-700",
+															"aria-label": "Pinned"
+														}), latest ? formatRelativeTime(latest.timestamp) : ""]
+													})]
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+													className: `text-[13px] truncate mt-0.5 leading-snug ${peerTyping ? "text-teal-700 font-medium" : "text-slate-600"}`,
+													children: peerTyping ? "typing..." : `${latest?.direction === "outgoing" ? "You: " : ""}${previewText}`
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+													className: "flex items-center gap-1.5 mt-1.5 text-[11px] text-slate-500 truncate",
+													children: [
+														/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															className: thread.channel === "chat" ? "text-teal-800 font-medium" : "font-medium",
+															children: thread.channel === "chat" ? "Chat" : "SMS"
+														}),
+														peerOnline && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															"aria-hidden": "true",
+															children: "·"
+														}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															className: "text-teal-700 font-medium",
+															children: "Online"
+														})] }),
+														/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															"aria-hidden": "true",
+															children: "·"
+														}),
+														/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															className: thread.category === "spam" ? "text-rose-700 font-medium" : "",
+															children: CATEGORY_LABELS[thread.category]
+														}),
+														latest?.meta?.otpCode && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															"aria-hidden": "true",
+															children: "·"
+														}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															className: "font-mono font-medium text-slate-800 tabular-nums",
+															children: latest.meta.otpCode
+														})] }),
+														latest?.meta?.amount && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															"aria-hidden": "true",
+															children: "·"
+														}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															className: "font-mono font-medium text-slate-800 tabular-nums",
+															children: latest.meta.amount
+														})] }),
+														threadScheduledCount > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															"aria-hidden": "true",
+															children: "·"
+														}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+															className: "text-amber-700 font-medium tabular-nums",
+															children: [threadScheduledCount, " scheduled"]
+														})] }),
+														thread.unreadCount > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+															"aria-hidden": "true",
+															children: "·"
+														}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+															className: "font-semibold text-teal-800 tabular-nums",
+															children: [thread.unreadCount, " new"]
+														})] })
+													]
+												})
+											]
+										})
+									]
+								})]
+							}, thread.id);
+						}), filteredThreads.length > visibleThreads.length && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "p-3 text-center",
+							children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => setVisibleThreadCount((prev) => prev + 100),
+								className: "px-3.5 py-2 rounded-lg text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 transition-colors cursor-pointer",
+								children: [
+									"Show more conversations (",
+									filteredThreads.length - visibleThreads.length,
+									" remaining)"
+								]
+							})
+						})] })
+					}),
+					bulkMode && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "border-t border-slate-200 bg-slate-900 text-white px-3 py-2.5 flex items-center justify-between gap-2 shrink-0 pb-16 md:pb-2.5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "text-xs font-semibold tabular-nums shrink-0",
+							children: [selectedBulkIds.length, " selected"]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-1 overflow-x-auto slim-scroll",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									disabled: selectedBulkIds.length === 0,
+									onClick: () => handleBulkRun("read"),
+									className: "px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-40 text-[11px] font-medium cursor-pointer whitespace-nowrap",
+									children: "Read"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									disabled: selectedBulkIds.length === 0,
+									onClick: () => handleBulkRun("unread"),
+									className: "px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-40 text-[11px] font-medium cursor-pointer whitespace-nowrap",
+									children: "Unread"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									disabled: selectedBulkIds.length === 0,
+									onClick: () => handleBulkRun("archive"),
+									className: "px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-40 text-[11px] font-medium cursor-pointer whitespace-nowrap",
+									children: "Archive"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									disabled: selectedBulkIds.length === 0,
+									onClick: () => handleBulkRun("delete"),
+									className: "px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-[11px] font-semibold cursor-pointer whitespace-nowrap",
+									children: "Delete"
+								})
+							]
+						})]
+					})
+				]
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("main", {
 				"aria-label": "Conversation detail",
@@ -15168,6 +16449,20 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
+									onClick: () => onToggleUnreadThread(activeThread.id),
+									"aria-label": activeThread.unreadCount > 0 ? "Mark as read" : "Mark as unread",
+									title: activeThread.unreadCount > 0 ? "Mark read" : "Mark unread",
+									className: "hidden sm:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer",
+									children: activeThread.unreadCount > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(MailOpen, {
+										className: "h-4 w-4",
+										"aria-hidden": "true"
+									}) : /* @__PURE__ */ import_jsx_runtime.jsx(Mail, {
+										className: "h-4 w-4",
+										"aria-hidden": "true"
+									})
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
 									onClick: () => onToggleMuteThread(activeThread.id),
 									"aria-label": activeThread.muted ? "Unmute notifications" : "Mute notifications",
 									title: activeThread.muted ? "Unmute" : "Mute",
@@ -15276,6 +16571,22 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 													className: "h-4 w-4 text-teal-700 shrink-0",
 													"aria-hidden": "true"
 												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Move to group…" })]
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												role: "menuitem",
+												onClick: () => {
+													setShowThreadMenu(false);
+													onToggleUnreadThread(activeThread.id);
+												},
+												className: "w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left text-slate-800 hover:bg-slate-50 cursor-pointer",
+												children: [activeThread.unreadCount > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(MailOpen, {
+													className: "h-4 w-4 text-slate-500 shrink-0",
+													"aria-hidden": "true"
+												}) : /* @__PURE__ */ import_jsx_runtime.jsx(Mail, {
+													className: "h-4 w-4 text-slate-500 shrink-0",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: activeThread.unreadCount > 0 ? "Mark as read" : "Mark as unread" })]
 											}),
 											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 												type: "button",
@@ -15592,10 +16903,87 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 															})
 														]
 													}),
+													msg.attachment?.type === "file" && /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+														href: msg.attachment.url,
+														download: msg.attachment.name || "attachment",
+														className: `mb-2 flex items-center gap-2.5 px-3 py-2 rounded-xl border ${isOut ? "bg-black/15 border-white/25 text-white" : "bg-slate-50 border-slate-200 text-slate-900"}`,
+														children: [
+															/* @__PURE__ */ import_jsx_runtime.jsx(FileText, {
+																className: "h-5 w-5 shrink-0",
+																"aria-hidden": "true"
+															}),
+															/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+																className: "min-w-0 flex-1",
+																children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+																	className: "text-xs font-semibold truncate",
+																	children: msg.attachment.name || "Shared file"
+																}), msg.attachment.sizeBytes !== void 0 && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+																	className: "text-[11px] opacity-75 font-mono",
+																	children: formatFileSize(msg.attachment.sizeBytes)
+																})]
+															}),
+															/* @__PURE__ */ import_jsx_runtime.jsx(Download, {
+																className: "h-4 w-4 shrink-0 opacity-80",
+																"aria-hidden": "true"
+															})
+														]
+													}),
+													msg.attachment?.type === "location" && /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+														href: extractSafePreviewUrl(msg.attachment.url) ?? "#",
+														target: "_blank",
+														rel: "noopener noreferrer",
+														className: `mb-2 flex items-center gap-2.5 px-3 py-2 rounded-xl border ${isOut ? "bg-black/15 border-white/25 text-white" : "bg-slate-50 border-slate-200 text-slate-900"}`,
+														children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
+															className: `h-5 w-5 shrink-0 ${isOut ? "text-rose-200" : "text-rose-600"}`,
+															"aria-hidden": "true"
+														}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+															className: "min-w-0",
+															children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+																className: "text-xs font-semibold",
+																children: "Shared location"
+															}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+																className: "text-[11px] opacity-80 font-mono truncate",
+																children: msg.attachment.name || "Open in Maps"
+															})]
+														})]
+													}),
+													msg.attachment?.type === "contact" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+														className: `mb-2 flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border ${isOut ? "bg-black/15 border-white/25 text-white" : "bg-slate-50 border-slate-200 text-slate-900"}`,
+														children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+															className: "flex items-center gap-2.5 min-w-0",
+															children: [/* @__PURE__ */ import_jsx_runtime.jsx(SquareUserRound, {
+																className: "h-5 w-5 shrink-0",
+																"aria-hidden": "true"
+															}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+																className: "min-w-0",
+																children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+																	className: "text-xs font-semibold truncate",
+																	children: msg.attachment.contactName || "Contact card"
+																}), msg.attachment.contactPhone && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+																	className: "text-[11px] opacity-80 font-mono truncate",
+																	children: msg.attachment.contactPhone
+																})]
+															})]
+														}), /* @__PURE__ */ import_jsx_runtime.jsx("a", {
+															href: msg.attachment.url,
+															download: `${(msg.attachment.contactName || "contact").replace(/[^a-z0-9-_ ]/gi, "")}.vcf`,
+															className: `text-[11px] font-semibold underline underline-offset-2 shrink-0 ${isOut ? "text-white" : "text-teal-700"}`,
+															children: "Save"
+														})]
+													}),
 													msg.text && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 														className: "whitespace-pre-wrap break-words",
 														children: msg.text
 													}),
+													(() => {
+														if (!linkPreviewsEnabled || suspiciousLinks.length > 0 || activeThread.category === "spam" || activeThread.category === "otp") return null;
+														if (linkPreviewsContactsOnly && activeThread.category !== "family" && activeThread.category !== "friends" && !isOut) return null;
+														const firstUrl = extractFirstUrl(msg.text);
+														return firstUrl ? /* @__PURE__ */ import_jsx_runtime.jsx(LinkPreviewCard, {
+															url: firstUrl,
+															isOutgoing: isOut
+														}) : null;
+													})(),
 													suspiciousLinks.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 														className: "mt-2 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-xs text-amber-900 flex items-start gap-1.5",
 														children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldAlert, {
@@ -15618,6 +17006,13 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 																className: `h-3 w-3 ${isOut ? "text-teal-200" : "text-teal-700"}`,
 																"aria-label": "End-to-end encrypted"
 															}),
+															(() => {
+																const badge = msg.channel === "sms" ? getSimBadge(msg.simSubscriptionId, msg.simSlot) : null;
+																return badge ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: badge }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+																	"aria-hidden": "true",
+																	children: "·"
+																})] }) : null;
+															})(),
 															/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: msg.channel === "chat" ? "Chat" : "SMS" }),
 															/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 																"aria-hidden": "true",
@@ -15638,7 +17033,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 													})
 												]
 											}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-												className: `flex items-center gap-0.5 transition-opacity ${actionsOpen ? "opacity-100" : "opacity-0 pointer-events-none sm:pointer-events-auto group-hover:opacity-100 focus-within:opacity-100"}`,
+												className: `flex flex-wrap items-center gap-0.5 max-w-[140px] sm:max-w-none transition-opacity ${actionsOpen ? "opacity-100" : "opacity-0 pointer-events-none sm:pointer-events-auto group-hover:opacity-100 focus-within:opacity-100"}`,
 												children: [
 													/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 														type: "button",
@@ -15658,6 +17053,34 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 														title: "Reply",
 														className: "h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer",
 														children: /* @__PURE__ */ import_jsx_runtime.jsx(Reply, {
+															className: "h-3.5 w-3.5",
+															"aria-hidden": "true"
+														})
+													}),
+													/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+														type: "button",
+														onClick: () => void handleCopyMessageText(msg),
+														"aria-label": "Copy message",
+														title: "Copy",
+														className: "h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer",
+														children: /* @__PURE__ */ import_jsx_runtime.jsx(Copy, {
+															className: "h-3.5 w-3.5",
+															"aria-hidden": "true"
+														})
+													}),
+													/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+														type: "button",
+														onClick: () => {
+															setSelectedMsgId(null);
+															setForwardTarget({
+																message: msg,
+																senderName: isOut ? "You" : activeThread.senderName
+															});
+														},
+														"aria-label": "Forward message",
+														title: "Forward",
+														className: "h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-teal-700 hover:bg-teal-50 cursor-pointer",
+														children: /* @__PURE__ */ import_jsx_runtime.jsx(Forward, {
 															className: "h-3.5 w-3.5",
 															"aria-hidden": "true"
 														})
@@ -15687,6 +17110,37 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 														title: "Move to group",
 														className: "h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-teal-700 hover:bg-teal-50 cursor-pointer",
 														children: /* @__PURE__ */ import_jsx_runtime.jsx(FolderInput, {
+															className: "h-3.5 w-3.5",
+															"aria-hidden": "true"
+														})
+													}),
+													/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+														type: "button",
+														onClick: () => {
+															setSelectedMsgId(null);
+															setInfoTarget({
+																message: msg,
+																thread: activeThread
+															});
+														},
+														"aria-label": "Message info",
+														title: "Info",
+														className: "h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer",
+														children: /* @__PURE__ */ import_jsx_runtime.jsx(Info, {
+															className: "h-3.5 w-3.5",
+															"aria-hidden": "true"
+														})
+													}),
+													/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+														type: "button",
+														onClick: () => {
+															setSelectedMsgId(null);
+															onDeleteSingleMessage(activeThread.id, msg.id);
+														},
+														"aria-label": "Delete message",
+														title: "Delete",
+														className: "h-7 w-7 flex items-center justify-center rounded-md text-slate-400 hover:text-rose-700 hover:bg-rose-50 cursor-pointer",
+														children: /* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
 															className: "h-3.5 w-3.5",
 															"aria-hidden": "true"
 														})
@@ -15812,23 +17266,43 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 									})
 								})]
 							}),
-							pendingAttachment?.type === "image" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "mb-2 flex items-center gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-200 w-fit",
+							smartReplies.length > 0 && !replyText.trim() && !voiceRecorder.isRecording && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								role: "group",
+								"aria-label": "Smart replies",
+								className: "mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 slim-scroll",
+								children: smartReplies.map((suggestion) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => setReplyText(suggestion),
+									className: "px-3 py-1 rounded-full border border-teal-200 bg-teal-50/70 hover:bg-teal-100 text-teal-900 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors",
+									children: suggestion
+								}, suggestion))
+							}),
+							pendingAttachment && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "mb-2 flex items-center gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-200 w-fit max-w-full",
 								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx("img", {
+									pendingAttachment.type === "image" ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 										src: pendingAttachment.url,
 										alt: "Attachment preview",
-										className: "h-12 w-12 rounded-md object-cover"
+										className: "h-12 w-12 rounded-md object-cover shrink-0"
+									}) : pendingAttachment.type === "file" ? /* @__PURE__ */ import_jsx_runtime.jsx(FileText, {
+										className: "h-5 w-5 text-indigo-700 shrink-0",
+										"aria-hidden": "true"
+									}) : pendingAttachment.type === "location" ? /* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
+										className: "h-5 w-5 text-rose-600 shrink-0",
+										"aria-hidden": "true"
+									}) : /* @__PURE__ */ import_jsx_runtime.jsx(SquareUserRound, {
+										className: "h-5 w-5 text-amber-700 shrink-0",
+										"aria-hidden": "true"
 									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "text-xs text-slate-700 max-w-[160px] truncate",
-										children: pendingAttachment.name || "Photo ready to send"
+									/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+										className: "text-xs text-slate-700 max-w-[200px] truncate",
+										children: [formatAttachmentSummary(pendingAttachment), pendingAttachment.sizeBytes ? ` (${formatFileSize(pendingAttachment.sizeBytes)})` : ""]
 									}),
 									/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => setPendingAttachment(null),
 										"aria-label": "Remove attachment",
-										className: "h-6 w-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-700 cursor-pointer",
+										className: "h-6 w-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-700 cursor-pointer shrink-0",
 										children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
 											className: "h-3.5 w-3.5",
 											"aria-hidden": "true"
@@ -15849,7 +17323,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex items-center justify-between gap-2 mb-2",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex items-center gap-1 text-xs",
+									className: "flex items-center gap-1 text-xs flex-wrap",
 									children: [
 										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "text-slate-500 mr-1",
@@ -15868,12 +17342,43 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 											"aria-pressed": replyChannel === "sms",
 											className: `px-2 py-0.5 rounded-md font-medium transition-colors cursor-pointer ${replyChannel === "sms" ? "bg-slate-200 text-slate-900" : "text-slate-500 hover:text-slate-800"}`,
 											children: "SMS"
+										}),
+										replyChannel === "sms" && activeSims.length > 1 && /* @__PURE__ */ import_jsx_runtime.jsx("select", {
+											"aria-label": "Select SIM card for SMS",
+											value: selectedSimId ?? "",
+											onChange: (e) => setSelectedSimId(e.target.value ? Number(e.target.value) : null),
+											className: "ml-1 px-1.5 py-0.5 rounded-md border border-slate-300 bg-white text-[11px] font-medium text-slate-700 cursor-pointer",
+											children: activeSims.map((sim) => /* @__PURE__ */ import_jsx_runtime.jsxs("option", {
+												value: sim.subscriptionId,
+												children: [
+													"SIM ",
+													sim.slotIndex + 1,
+													" · ",
+													sim.carrierName || sim.displayName
+												]
+											}, sim.subscriptionId))
 										})
 									]
 								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "text-[11px] text-slate-400 truncate",
+									className: "hidden sm:inline text-[11px] text-slate-400 truncate",
 									children: replyChannel === "chat" ? isActivePeerOnline ? isActivePeerE2ee ? `E2EE live delivery${privacySettings.incognitoRead ? " · incognito read on" : ""}` : `Live internet delivery${privacySettings.incognitoRead ? " · incognito read on" : " · typing & read receipts on"}` : "Internet chat (peer offline — saved locally)" : "Carrier SMS (Android default SMS bridge)"
 								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx(AttachmentSheet, {
+								open: showAttachmentSheet,
+								quickResponses,
+								showQuickResponses,
+								onToggleQuickResponses: setShowQuickResponses,
+								onAction: handleAttachmentAction,
+								onSelectQuickResponse: (text) => {
+									setReplyText(replyText ? `${replyText} ${text}` : text);
+									setShowAttachmentSheet(false);
+									setShowQuickResponses(false);
+								},
+								onClose: () => {
+									setShowAttachmentSheet(false);
+									setShowQuickResponses(false);
+								}
 							}),
 							showScheduleMenu && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								role: "dialog",
@@ -15907,6 +17412,21 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 										type: "file",
 										accept: "image/*",
 										onChange: handlePickImage,
+										className: "hidden"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+										ref: cameraInputRef,
+										type: "file",
+										accept: "image/*",
+										capture: "environment",
+										onChange: handlePickImage,
+										className: "hidden"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+										ref: docInputRef,
+										type: "file",
+										accept: ".pdf,.doc,.docx,.txt,.csv,.zip,.json,application/pdf,text/plain",
+										onChange: handlePickDocument,
 										className: "hidden"
 									}),
 									voiceRecorder.isRecording ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -15943,11 +17463,16 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 									}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
 										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 											type: "button",
-											onClick: () => fileInputRef.current?.click(),
-											"aria-label": "Attach photo",
-											title: "Attach photo",
-											className: "h-10 w-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-teal-800 transition-colors cursor-pointer shrink-0",
-											children: /* @__PURE__ */ import_jsx_runtime.jsx(Image$1, {
+											onClick: () => {
+												setShowAttachmentSheet((prev) => !prev);
+												setShowQuickResponses(false);
+												setShowScheduleMenu(false);
+											},
+											"aria-label": "Open attachments and quick responses",
+											"aria-expanded": showAttachmentSheet,
+											title: "Attach or quick reply",
+											className: `h-10 w-10 flex items-center justify-center rounded-lg border transition-colors cursor-pointer shrink-0 ${showAttachmentSheet ? "bg-teal-50 border-teal-300 text-teal-800" : "border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-teal-800"}`,
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(Paperclip, {
 												className: "h-4 w-4",
 												"aria-hidden": "true"
 											})
@@ -16045,6 +17570,81 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 						enabled: true
 					});
 				}
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(ForwardMessageModal, {
+				open: forwardTarget !== null,
+				message: forwardTarget?.message ?? null,
+				sourceSenderName: forwardTarget?.senderName,
+				threads,
+				onClose: () => setForwardTarget(null),
+				onForwardToThread,
+				onForwardToPhone
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(MessageInfoModal, {
+				open: infoTarget !== null,
+				message: infoTarget?.message ?? null,
+				thread: infoTarget?.thread ?? null,
+				activeSims,
+				onClose: () => setInfoTarget(null)
+			}),
+			showContactSharePicker && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				role: "dialog",
+				"aria-modal": "true",
+				"aria-label": "Share a contact card",
+				onClick: () => setShowContactSharePicker(false),
+				className: "fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					onClick: (e) => e.stopPropagation(),
+					className: "w-full max-w-sm max-h-[75vh] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "px-5 py-3.5 border-b border-slate-200 flex items-center justify-between",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+							className: "text-sm font-bold text-slate-900",
+							children: "Share contact card"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: () => setShowContactSharePicker(false),
+							"aria-label": "Close contact share picker",
+							className: "h-7 w-7 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+								className: "h-4 w-4",
+								"aria-hidden": "true"
+							})
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "flex-1 overflow-y-auto slim-scroll divide-y divide-slate-100",
+						children: shareableContacts.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "p-6 text-center text-xs text-slate-500",
+							children: "No saved phone contacts found yet."
+						}) : shareableContacts.map((c) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							type: "button",
+							onClick: () => {
+								const vcard = buildVCardText(c.name, c.phone);
+								setPendingAttachment({
+									type: "contact",
+									url: `data:text/vcard;charset=utf-8,${encodeURIComponent(vcard)}`,
+									contactName: c.name,
+									contactPhone: c.phone
+								});
+								setShowContactSharePicker(false);
+							},
+							className: "w-full px-4 py-3 text-left hover:bg-teal-50/60 flex items-center justify-between gap-2 cursor-pointer",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-sm font-semibold text-slate-900 truncate",
+									children: c.name
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-xs font-mono text-slate-500 truncate",
+									children: c.phone
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "text-xs font-semibold text-teal-700 shrink-0",
+								children: "Attach"
+							})]
+						}, c.id))
+					})]
+				})
 			})
 		]
 	});
@@ -22127,8 +23727,28 @@ var BULK_OPTIONS = [
 	"7d",
 	"30d"
 ];
-function SettingsView({ settings, privacySettings, threads, profile, nativeAndroid, smsPermissionGranted, smsSyncing, isDefaultSms, isInstalled, isInstallable, onUpdateSettings, onRunCleanupNow, onToggleIncognito, onToggleAutoBlock, onOpenPrivacyModal, onOpenAccount, onOpenInstall, onQuickInstall, onSyncAllSms, onRequestDefaultSms }) {
+var TRASH_DAYS_OPTIONS = [
+	7,
+	14,
+	30
+];
+function ToggleSwitch({ checked, label, onClick }) {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+		type: "button",
+		role: "switch",
+		"aria-checked": checked,
+		"aria-label": label,
+		onClick,
+		className: `relative inline-flex items-center h-6 w-11 rounded-full transition-colors cursor-pointer shrink-0 ${checked ? "bg-teal-700" : "bg-slate-300"}`,
+		children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { className: `block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${checked ? "translate-x-5.5" : "translate-x-0.5"}` })
+	});
+}
+function SettingsView({ settings, privacySettings, threads, trashCount, quickResponses, activeSims, profile, nativeAndroid, smsPermissionGranted, smsSyncing, isDefaultSms, isInstalled, isInstallable, onUpdateSettings, onOpenRecycleBin, onAddQuickResponse, onUpdateQuickResponse, onDeleteQuickResponse, onRunCleanupNow, onToggleIncognito, onToggleAutoBlock, onOpenPrivacyModal, onOpenAccount, onOpenInstall, onQuickInstall, onSyncAllSms, onRequestDefaultSms }) {
 	const [notifPermission, setNotifPermission] = import_react.useState(() => getNotificationPermissionState());
+	const [editingQrId, setEditingQrId] = import_react.useState(null);
+	const [qrTitle, setQrTitle] = import_react.useState("");
+	const [qrText, setQrText] = import_react.useState("");
+	const [showQrForm, setShowQrForm] = import_react.useState(false);
 	const expiredOtpCount = countMessagesOlderThan(threads, "otp", settings.otpAutoDelete);
 	const expiredPromoCount = countMessagesOlderThan(threads, "promo", settings.promoAutoDelete);
 	const expiredSpamCount = countMessagesOlderThan(threads, "spam", settings.spamAutoDelete);
@@ -22137,6 +23757,28 @@ function SettingsView({ settings, privacySettings, threads, profile, nativeAndro
 	const handleEnableNotifications = async () => {
 		const next = await requestNotificationPermission();
 		setNotifPermission(next);
+	};
+	const resetQrForm = () => {
+		setEditingQrId(null);
+		setQrTitle("");
+		setQrText("");
+		setShowQrForm(false);
+	};
+	const handleSaveQr = (e) => {
+		e.preventDefault();
+		const t = qrTitle.trim();
+		const body = qrText.trim();
+		if (!t || !body) return;
+		if (editingQrId) onUpdateQuickResponse(editingQrId, t, body);
+		else onAddQuickResponse(t, body);
+		resetQrForm();
+	};
+	const toggleMutedSim = (subscriptionId) => {
+		const mutedSimIds = settings.mutedSimIds.includes(subscriptionId) ? settings.mutedSimIds.filter((id) => id !== subscriptionId) : [...settings.mutedSimIds, subscriptionId];
+		onUpdateSettings({
+			...settings,
+			mutedSimIds
+		});
 	};
 	return /* @__PURE__ */ import_jsx_runtime.jsx("main", {
 		className: "flex-1 overflow-y-auto slim-scroll bg-[#f6f7f9] pb-20 md:pb-8",
@@ -22148,7 +23790,7 @@ function SettingsView({ settings, privacySettings, threads, profile, nativeAndro
 					children: "Settings"
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 					className: "text-sm text-slate-500 mt-0.5",
-					children: "Control automatic cleanup, privacy, notifications, and SMS sync."
+					children: "Control automatic cleanup, Recycle Bin, quick responses, privacy, Dual-SIM, and SMS sync."
 				})] }),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
 					className: "bg-white border border-slate-200 rounded-xl overflow-hidden",
@@ -22267,13 +23909,191 @@ function SettingsView({ settings, privacySettings, threads, profile, nativeAndro
 				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
 					className: "bg-white border border-slate-200 rounded-xl overflow-hidden",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-2.5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
+								className: "h-4 w-4 text-teal-700 shrink-0",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+								className: "text-sm font-semibold text-slate-900",
+								children: "Recycle Bin"
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							type: "button",
+							onClick: onOpenRecycleBin,
+							className: "px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer",
+							children: ["Open bin", trashCount > 0 ? ` (${trashCount})` : ""]
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "divide-y divide-slate-100",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "px-4 py-3.5 flex items-center justify-between gap-4",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-sm font-medium text-slate-900",
+									children: "Keep deleted messages"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-xs text-slate-500 mt-0.5",
+									children: "Deleted conversations and messages move to the Recycle Bin before permanent removal."
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx(ToggleSwitch, {
+								checked: settings.trashEnabled,
+								label: "Keep deleted messages in Recycle Bin",
+								onClick: () => onUpdateSettings({
+									...settings,
+									trashEnabled: !settings.trashEnabled
+								})
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "px-4 py-3.5 flex items-center justify-between gap-4",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-sm font-medium text-slate-900",
+									children: "Keep items for"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-xs text-slate-500 mt-0.5",
+									children: "Items older than this are automatically cleared."
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("select", {
+								"aria-label": "Keep Recycle Bin items for",
+								value: settings.trashRetentionDays,
+								onChange: (e) => onUpdateSettings({
+									...settings,
+									trashRetentionDays: Number(e.target.value)
+								}),
+								className: "px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer shrink-0",
+								children: TRASH_DAYS_OPTIONS.map((days) => /* @__PURE__ */ import_jsx_runtime.jsxs("option", {
+									value: days,
+									children: [days, " days"]
+								}, days))
+							})]
+						})]
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "bg-white border border-slate-200 rounded-xl overflow-hidden",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center gap-2.5",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(MessageSquareText, {
+									className: "h-4 w-4 text-teal-700 shrink-0",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+									className: "text-sm font-semibold text-slate-900",
+									children: "Quick responses"
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => {
+									setEditingQrId(null);
+									setQrTitle("");
+									setQrText("");
+									setShowQrForm((prev) => !prev);
+								},
+								className: "inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
+									className: "h-3.5 w-3.5",
+									"aria-hidden": "true"
+								}), "Add template"]
+							})]
+						}),
+						showQrForm && /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+							onSubmit: handleSaveQr,
+							className: "px-4 py-3.5 bg-slate-50 border-b border-slate-200 space-y-2.5",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+									type: "text",
+									value: qrTitle,
+									onChange: (e) => setQrTitle(e.target.value),
+									placeholder: "Short label (e.g. Running late)",
+									"aria-label": "Quick response label",
+									className: "w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-700"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
+									rows: 2,
+									value: qrText,
+									onChange: (e) => setQrText(e.target.value),
+									placeholder: "Message text to insert when tapped...",
+									"aria-label": "Quick response message text",
+									className: "w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-700 resize-none"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center justify-end gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: resetQrForm,
+										className: "px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200 cursor-pointer",
+										children: "Cancel"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "submit",
+										className: "px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer",
+										children: editingQrId ? "Save changes" : "Save template"
+									})]
+								})
+							]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "divide-y divide-slate-100",
+							children: quickResponses.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "px-4 py-6 text-center text-xs text-slate-500",
+								children: "No templates yet. Add reusable phrases for one-tap replies."
+							}) : quickResponses.map((qr) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3 flex items-start justify-between gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900 truncate",
+										children: qr.title
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5 break-words",
+										children: qr.text
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-1 shrink-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => {
+											setEditingQrId(qr.id);
+											setQrTitle(qr.title);
+											setQrText(qr.text);
+											setShowQrForm(true);
+										},
+										"aria-label": `Edit ${qr.title}`,
+										className: "h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(Pencil, {
+											className: "h-3.5 w-3.5",
+											"aria-hidden": "true"
+										})
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => onDeleteQuickResponse(qr.id),
+										"aria-label": `Delete ${qr.title}`,
+										className: "h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
+											className: "h-3.5 w-3.5",
+											"aria-hidden": "true"
+										})
+									})]
+								})]
+							}, qr.id))
+						})
+					]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "bg-white border border-slate-200 rounded-xl overflow-hidden",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "px-4 py-3.5 border-b border-slate-100 flex items-center gap-2.5",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, {
 							className: "h-4 w-4 text-teal-700 shrink-0",
 							"aria-hidden": "true"
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
 							className: "text-sm font-semibold text-slate-900",
-							children: "Privacy & notifications"
+							children: "Privacy, media & notifications"
 						})]
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "divide-y divide-slate-100",
@@ -22292,13 +24112,76 @@ function SettingsView({ settings, privacySettings, threads, profile, nativeAndro
 										className: "text-xs text-slate-500 mt-0.5",
 										children: "Read live chats without sending blue-tick read confirmations."
 									})] })]
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									role: "switch",
-									"aria-checked": privacySettings.incognitoRead,
-									onClick: onToggleIncognito,
-									className: `relative inline-flex items-center h-6 w-11 rounded-full transition-colors cursor-pointer shrink-0 ${privacySettings.incognitoRead ? "bg-teal-700" : "bg-slate-300"}`,
-									children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { className: `block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${privacySettings.incognitoRead ? "translate-x-5.5" : "translate-x-0.5"}` })
+								}), /* @__PURE__ */ import_jsx_runtime.jsx(ToggleSwitch, {
+									checked: privacySettings.incognitoRead,
+									label: "Incognito read receipts",
+									onClick: onToggleIncognito
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex items-center justify-between gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0 flex items-start gap-2.5",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Image$1, {
+										className: "h-4 w-4 text-slate-400 shrink-0 mt-0.5",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Strip photo location data"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: "Remove embedded GPS and camera details before sending photos."
+									})] })]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx(ToggleSwitch, {
+									checked: settings.stripImageLocation,
+									label: "Strip photo location data",
+									onClick: () => onUpdateSettings({
+										...settings,
+										stripImageLocation: !settings.stripImageLocation
+									})
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex items-center justify-between gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0 flex items-start gap-2.5",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Link2, {
+										className: "h-4 w-4 text-slate-400 shrink-0 mt-0.5",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Show link previews"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: "Fetch title and thumbnail cards for safe web links inside messages."
+									})] })]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx(ToggleSwitch, {
+									checked: settings.linkPreviewsEnabled,
+									label: "Show link previews",
+									onClick: () => onUpdateSettings({
+										...settings,
+										linkPreviewsEnabled: !settings.linkPreviewsEnabled
+									})
+								})]
+							}),
+							settings.linkPreviewsEnabled && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex items-center justify-between gap-4 pl-10",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Contacts only"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: "Skip automatic link previews for unknown senders and promo/spam tabs."
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx(ToggleSwitch, {
+									checked: settings.linkPreviewsContactsOnly,
+									label: "Link previews for contacts only",
+									onClick: () => onUpdateSettings({
+										...settings,
+										linkPreviewsContactsOnly: !settings.linkPreviewsContactsOnly
+									})
 								})]
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -22315,13 +24198,10 @@ function SettingsView({ settings, privacySettings, threads, profile, nativeAndro
 										className: "text-xs text-slate-500 mt-0.5",
 										children: "Automatically decline incoming calls flagged as spam."
 									})] })]
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									role: "switch",
-									"aria-checked": privacySettings.autoBlockSpammers,
-									onClick: onToggleAutoBlock,
-									className: `relative inline-flex items-center h-6 w-11 rounded-full transition-colors cursor-pointer shrink-0 ${privacySettings.autoBlockSpammers ? "bg-teal-700" : "bg-slate-300"}`,
-									children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { className: `block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${privacySettings.autoBlockSpammers ? "translate-x-5.5" : "translate-x-0.5"}` })
+								}), /* @__PURE__ */ import_jsx_runtime.jsx(ToggleSwitch, {
+									checked: privacySettings.autoBlockSpammers,
+									label: "Auto-block spam callers",
+									onClick: onToggleAutoBlock
 								})]
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -22381,49 +24261,206 @@ function SettingsView({ settings, privacySettings, threads, profile, nativeAndro
 							"aria-hidden": "true"
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
 							className: "text-sm font-semibold text-slate-900",
-							children: "Android SMS sync"
+							children: "Dual-SIM & Android SMS sync"
 						})]
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "divide-y divide-slate-100",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "px-4 py-3.5 flex items-center justify-between gap-4",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "min-w-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "text-sm font-medium text-slate-900",
-									children: "Full SMS history"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "text-xs text-slate-500 mt-0.5",
-									children: smsPermissionGranted ? `${threads.length.toLocaleString()} conversations · ${totalMessages.toLocaleString()} messages loaded` : "Grant SMS permission to sync your message history."
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex items-center justify-between gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Full SMS history"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: smsPermissionGranted ? `${threads.length.toLocaleString()} conversations · ${totalMessages.toLocaleString()} messages loaded` : "Grant SMS permission to sync your message history."
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: onSyncAllSms,
+									disabled: smsSyncing,
+									className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold disabled:opacity-60 transition-colors cursor-pointer shrink-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
+										className: `h-3.5 w-3.5 ${smsSyncing ? "animate-spin" : ""}`,
+										"aria-hidden": "true"
+									}), smsSyncing ? "Syncing…" : "Sync now"]
 								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: onSyncAllSms,
-								disabled: smsSyncing,
-								className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold disabled:opacity-60 transition-colors cursor-pointer shrink-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, {
-									className: `h-3.5 w-3.5 ${smsSyncing ? "animate-spin" : ""}`,
-									"aria-hidden": "true"
-								}), smsSyncing ? "Syncing…" : "Sync now"]
-							})]
-						}), !isDefaultSms && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "px-4 py-3.5 flex items-center justify-between gap-4",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "min-w-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "text-sm font-medium text-slate-900",
-									children: "Default SMS app"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "text-xs text-slate-500 mt-0.5",
-									children: "Set Postline as default so incoming texts are saved directly to your inbox."
+							}),
+							!isDefaultSms && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex items-center justify-between gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Default SMS app"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: "Set Postline as default so incoming texts save directly and deletions can sync to Android."
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: onRequestDefaultSms,
+									className: "px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer shrink-0",
+									children: "Set default"
 								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: onRequestDefaultSms,
-								className: "px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer shrink-0",
-								children: "Set default"
-							})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex items-center justify-between gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Also delete from carrier SMS"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: isDefaultSms ? "When permanently deleting a message or thread, remove it from Android SMS storage too." : "Requires Postline to be set as your Default SMS app."
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx(ToggleSwitch, {
+									checked: settings.deleteFromCarrierSms,
+									label: "Also delete from carrier SMS",
+									onClick: () => onUpdateSettings({
+										...settings,
+										deleteFromCarrierSms: !settings.deleteFromCarrierSms
+									})
+								})]
+							}),
+							activeSims.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex items-center justify-between gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Default SIM for SMS"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: "Choose which SIM card sends replies unless overridden inside a chat."
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
+									"aria-label": "Default SIM for SMS",
+									value: settings.defaultSimId ?? "",
+									onChange: (e) => onUpdateSettings({
+										...settings,
+										defaultSimId: e.target.value ? Number(e.target.value) : null
+									}),
+									className: "px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 cursor-pointer shrink-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("option", {
+										value: "",
+										children: "System default"
+									}), activeSims.map((sim) => /* @__PURE__ */ import_jsx_runtime.jsxs("option", {
+										value: sim.subscriptionId,
+										children: [
+											"SIM ",
+											sim.slotIndex + 1,
+											" · ",
+											sim.carrierName || sim.displayName
+										]
+									}, sim.subscriptionId))]
+								})]
+							}), activeSims.map((sim) => {
+								const muted = settings.mutedSimIds.includes(sim.subscriptionId);
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "px-4 py-3.5 flex items-center justify-between gap-4",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "min-w-0",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "text-sm font-medium text-slate-900",
+											children: ["Mute alerts for SIM ", sim.slotIndex + 1]
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "text-xs text-slate-500 mt-0.5 truncate",
+											children: [sim.carrierName || sim.displayName, sim.phoneNumber ? ` · ${sim.phoneNumber}` : ""]
+										})]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx(ToggleSwitch, {
+										checked: muted,
+										label: `Mute SIM ${sim.slotIndex + 1}`,
+										onClick: () => toggleMutedSim(sim.subscriptionId)
+									})]
+								}, `mute-${sim.subscriptionId}`);
+							})] })
+						]
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "bg-white border border-slate-200 rounded-xl overflow-hidden",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "px-4 py-3.5 border-b border-slate-100 flex items-center gap-2.5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
+							className: "h-4 w-4 text-teal-700 shrink-0",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "text-sm font-semibold text-slate-900",
+							children: "Permissions guide"
 						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "divide-y divide-slate-100 text-xs",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3 flex items-start justify-between gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "font-semibold text-slate-900",
+									children: "SMS (Read, Receive, Send)"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-slate-500 mt-0.5",
+									children: "Syncs carrier text messages and lets you reply from Postline."
+								})] }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-[11px] font-semibold text-teal-700 shrink-0",
+									children: "Core"
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3 flex items-start justify-between gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "font-semibold text-slate-900",
+									children: "Contacts"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-slate-500 mt-0.5",
+									children: "Matches sender names, builds Favorites, and enables quick lookup."
+								})] }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-[11px] font-medium text-slate-500 shrink-0",
+									children: "Optional"
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3 flex items-start justify-between gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "font-semibold text-slate-900",
+									children: "Camera & Microphone"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-slate-500 mt-0.5",
+									children: "Used only for voice notes, taking photos, and live audio/video calls."
+								})] }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-[11px] font-medium text-slate-500 shrink-0",
+									children: "Optional"
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3 flex items-start justify-between gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "font-semibold text-slate-900",
+									children: "Location"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-slate-500 mt-0.5",
+									children: "Used strictly when you tap Location inside the attachment menu."
+								})] }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-[11px] font-medium text-slate-500 shrink-0",
+									children: "Optional"
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3 flex items-start justify-between gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "font-semibold text-slate-900",
+									children: "Phone State & Call Log"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-slate-500 mt-0.5",
+									children: "Detects Dual-SIM cards and displays recent device call history."
+								})] }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-[11px] font-medium text-slate-500 shrink-0",
+									children: "Optional"
+								})]
+							})
+						]
 					})]
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
@@ -22477,6 +24514,41 @@ function SettingsView({ settings, privacySettings, threads, profile, nativeAndro
 								}), "Install"]
 							})]
 						})]
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "bg-white border border-slate-200 rounded-xl overflow-hidden",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "px-4 py-3.5 border-b border-slate-100 flex items-center gap-2.5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Info, {
+							className: "h-4 w-4 text-teal-700 shrink-0",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "text-sm font-semibold text-slate-900",
+							children: "About Postline"
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "px-4 py-3.5 space-y-1.5 text-xs text-slate-600",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "font-medium text-slate-900",
+									children: "Version"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "font-mono tabular-nums text-slate-500",
+									children: "1.3.0"
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "leading-relaxed pt-1",
+								children: "Postline keeps your messages, rules, Recycle Bin, quick responses, and contacts stored locally on your device. Live internet chats support end-to-end encryption, and photo location metadata is stripped before sharing by default."
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[11px] text-slate-400 pt-1",
+								children: "Built with React, TypeScript, Tailwind CSS, Capacitor, Lucide Icons, and WebRTC."
+							})
+						]
 					})]
 				})
 			]
@@ -23390,16 +25462,19 @@ function mapNativeSmsToThreads(records, rules = []) {
 	for (const [key, list] of groups.entries()) {
 		const sorted = [...list].sort((a, b) => a.timestamp - b.timestamp);
 		const firstWithName = sorted.find((m) => m.contactName && m.contactName.trim().length > 0);
-		const senderHandle = sorted[sorted.length - 1].address;
+		const latest = sorted[sorted.length - 1];
+		const senderHandle = latest.address;
 		const senderName = firstWithName?.contactName?.trim() || senderHandle;
 		const messages = sorted.map((m) => {
+			const simField = typeof m.subId === "number" && m.subId >= 0 ? { simSubscriptionId: m.subId } : {};
 			if (m.direction === "outgoing") return {
 				id: `sms-${m.id}`,
 				text: m.body,
 				timestamp: m.timestamp,
 				direction: "outgoing",
 				channel: "sms",
-				status: "delivered"
+				status: "delivered",
+				...simField
 			};
 			const cls = classifyMessage({
 				senderName,
@@ -23413,7 +25488,8 @@ function mapNativeSmsToThreads(records, rules = []) {
 				timestamp: m.timestamp,
 				direction: "incoming",
 				channel: "sms",
-				meta: cls.meta
+				meta: cls.meta,
+				...simField
 			};
 		});
 		const threadCls = classifyMessage({
@@ -23432,6 +25508,7 @@ function mapNativeSmsToThreads(records, rules = []) {
 			categoryLockedByRule: Boolean(threadCls.meta.matchedRuleId),
 			classificationReason: threadCls.meta.reason,
 			unreadCount,
+			...typeof latest.subId === "number" && latest.subId >= 0 ? { simSubscriptionId: latest.subId } : {},
 			messages
 		});
 	}
@@ -23557,6 +25634,15 @@ async function readNativeContacts() {
 	if (!isNativeAndroid()) return [];
 	return (await PostlineSms.readContacts()).contacts ?? [];
 }
+async function getActiveSims() {
+	if (!isNativeAndroid() || !Capacitor.isPluginAvailable("PostlineSms")) return [];
+	try {
+		const res = await PostlineSms.getSimSubscriptions();
+		return Array.isArray(res?.sims) ? res.sims : [];
+	} catch {
+		return [];
+	}
+}
 async function requestDefaultSmsRole() {
 	if (!isNativeAndroid()) return false;
 	return (await PostlineSms.requestDefaultSmsRole()).isDefault;
@@ -23605,12 +25691,33 @@ async function readAllNativeSmsInbox(options) {
 	}
 	return allMessages;
 }
-async function sendNativeSms(phoneNumber, text) {
+async function sendNativeSms(phoneNumber, text, subscriptionId) {
 	if (!isNativeAndroid()) return false;
 	return (await PostlineSms.sendSms({
 		phoneNumber,
-		text
+		text,
+		...typeof subscriptionId === "number" ? { subscriptionId } : {}
 	})).sent;
+}
+async function deleteNativeSmsThread(address) {
+	if (!isNativeAndroid() || !address.trim()) return 0;
+	try {
+		const res = await PostlineSms.deleteSmsThread({ address: address.trim() });
+		return typeof res?.deleted === "number" ? res.deleted : 0;
+	} catch {
+		return 0;
+	}
+}
+async function deleteNativeSmsMessage(messageId) {
+	if (!isNativeAndroid() || !messageId.startsWith("sms-")) return 0;
+	const rawId = messageId.slice(4).trim();
+	if (!/^\d+$/.test(rawId)) return 0;
+	try {
+		const res = await PostlineSms.deleteSmsMessage({ id: rawId });
+		return typeof res?.deleted === "number" ? res.deleted : 0;
+	} catch {
+		return 0;
+	}
 }
 async function listenForIncomingSms(onReceive) {
 	if (!isNativeAndroid()) return () => {};
@@ -24833,6 +26940,484 @@ function SafetyNumberModal({ open, peerName, peerPhone, ownPublicKeyJwk, peerPub
 		})
 	});
 }
+// src/components/RecycleBinModal.tsx
+function RecycleBinModal({ open, entries, retentionDays, onClose, onRestore, onDeleteForever, onEmptyTrash }) {
+	if (!open) return null;
+	const sorted = [...entries].sort((a, b) => b.deletedAt - a.deletedAt);
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-labelledby": "recycle-bin-title",
+		onClick: onClose,
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "w-full max-w-lg max-h-[86vh] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden",
+			onClick: (e) => e.stopPropagation(),
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "min-w-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h2", {
+						id: "recycle-bin-title",
+						className: "text-base font-bold text-slate-900 flex items-center gap-2",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
+								className: "h-4 w-4 text-teal-700 shrink-0",
+								"aria-hidden": "true"
+							}),
+							"Recycle Bin",
+							sorted.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+								className: "font-mono text-xs font-medium text-slate-500",
+								children: [
+									"(",
+									sorted.length,
+									")"
+								]
+							})
+						]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+						className: "text-xs text-slate-500 mt-0.5",
+						children: [
+							"Items are permanently removed after ",
+							retentionDays,
+							" days."
+						]
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-2 shrink-0",
+					children: [sorted.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: onEmptyTrash,
+						className: "px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer",
+						children: "Empty bin"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: onClose,
+						"aria-label": "Close Recycle Bin",
+						className: "h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					})]
+				})]
+			}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "flex-1 overflow-y-auto slim-scroll divide-y divide-slate-100",
+				children: sorted.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "px-6 py-12 text-center",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, {
+							className: "h-8 w-8 text-slate-300 mx-auto mb-2.5",
+							"aria-hidden": "true"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-sm font-semibold text-slate-800",
+							children: "Recycle Bin is empty"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs text-slate-500 mt-1",
+							children: "Deleted conversations and messages stay here so you can restore them anytime."
+						})
+					]
+				}) : sorted.map((entry) => {
+					const daysLeft = getTrashDaysRemaining(entry.deletedAt, retentionDays);
+					const isMessage = entry.kind === "message" && entry.message;
+					const previewText = isMessage ? entry.message?.text.trim() || formatAttachmentSummary(entry.message?.attachment) : entry.thread.messages[entry.thread.messages.length - 1]?.text.trim() || formatAttachmentSummary(entry.thread.messages[entry.thread.messages.length - 1]?.attachment) || "Empty conversation";
+					return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "px-5 py-3.5 flex items-start gap-3 hover:bg-slate-50/70",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
+							name: entry.thread.senderName,
+							category: entry.thread.category,
+							src: entry.thread.avatarUrl,
+							size: "sm"
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "min-w-0 flex-1",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-baseline justify-between gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "text-sm font-semibold text-slate-900 truncate",
+										children: entry.thread.senderName
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+										className: "text-[11px] font-mono text-slate-500 shrink-0 tabular-nums",
+										children: [daysLeft, "d left"]
+									})]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-xs text-slate-600 truncate mt-0.5",
+									children: previewText
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px] text-slate-400",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isMessage ? "Single message" : `${entry.thread.messages.length} messages` }),
+										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											"aria-hidden": "true",
+											children: "·"
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: ["Deleted ", formatMessageTime(entry.deletedAt)] })
+									]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-2 mt-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => onRestore(entry.id),
+										className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold cursor-pointer",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(RotateCcw, {
+											className: "h-3 w-3",
+											"aria-hidden": "true"
+										}), "Restore"]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => onDeleteForever(entry.id),
+										className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-600 text-xs font-medium cursor-pointer",
+										children: "Delete forever"
+									})]
+								})
+							]
+						})]
+					}, entry.id);
+				})
+			})]
+		})
+	});
+}
+// src/components/ContactsModal.tsx
+function ContactsModal({ open, threads, onlineUsers, favoriteKeys, blockedNumbers, onClose, onToggleFavorite, onStartMessage, onStartCall, onBlockNumber, onUnblockNumber }) {
+	const [search, setSearch] = import_react.useState("");
+	const [deviceContacts, setDeviceContacts] = import_react.useState([]);
+	const [loading, setLoading] = import_react.useState(false);
+	const [needsPermission, setNeedsPermission] = import_react.useState(false);
+	const nativeAndroid = isNativeAndroid();
+	import_react.useEffect(() => {
+		if (!open || !nativeAndroid) return;
+		let active = true;
+		const load = async () => {
+			setLoading(true);
+			try {
+				const status = await getSmsPermissionStatus();
+				if (!active) return;
+				if (status?.contacts !== "granted") {
+					setNeedsPermission(true);
+					setDeviceContacts([]);
+					return;
+				}
+				setNeedsPermission(false);
+				const list = await readNativeContacts();
+				if (active) setDeviceContacts(list);
+			} catch {
+				if (active) setNeedsPermission(true);
+			} finally {
+				if (active) setLoading(false);
+			}
+		};
+		load();
+		return () => {
+			active = false;
+		};
+	}, [open, nativeAndroid]);
+	const handleRequestPermission = async () => {
+		setLoading(true);
+		try {
+			if (!await requestContactsPermission()) {
+				setNeedsPermission(true);
+				return;
+			}
+			setNeedsPermission(false);
+			const list = await readNativeContacts();
+			setDeviceContacts(list);
+		} catch {
+			setNeedsPermission(true);
+		} finally {
+			setLoading(false);
+		}
+	};
+	const mergedContacts = import_react.useMemo(() => {
+		const byKey = /* @__PURE__ */ new Map();
+		const onlineSet = new Set(onlineUsers.map((u) => normalizeHandleKey(u.phone)));
+		for (const c of deviceContacts) {
+			const key = normalizeHandleKey(c.phone);
+			if (!key) continue;
+			byKey.set(key, {
+				id: `dev-${c.id}`,
+				key,
+				name: c.name || c.phone,
+				phone: c.phone,
+				source: "device",
+				isOnline: onlineSet.has(key)
+			});
+		}
+		for (const u of onlineUsers) {
+			const key = normalizeHandleKey(u.phone);
+			if (!key) continue;
+			const existing = byKey.get(key);
+			if (existing) existing.isOnline = true;
+			else byKey.set(key, {
+				id: `online-${u.phoneDigits}`,
+				key,
+				name: u.displayName || u.phone,
+				phone: u.phone,
+				source: "online",
+				isOnline: true
+			});
+		}
+		for (const t of threads) {
+			if (t.category === "spam" || !isValidPhoneNumber(t.senderHandle)) continue;
+			const key = normalizeHandleKey(t.senderHandle);
+			if (!key || byKey.has(key)) continue;
+			byKey.set(key, {
+				id: `thread-${t.id}`,
+				key,
+				name: t.senderName || t.senderHandle,
+				phone: t.senderHandle,
+				source: "recent",
+				isOnline: onlineSet.has(key)
+			});
+		}
+		return Array.from(byKey.values());
+	}, [
+		deviceContacts,
+		onlineUsers,
+		threads
+	]);
+	const filtered = import_react.useMemo(() => {
+		const q = search.trim().toLowerCase();
+		const qDigits = q.replace(/\D/g, "");
+		if (!q) return mergedContacts;
+		return mergedContacts.filter((c) => {
+			if (c.name.toLowerCase().includes(q)) return true;
+			if (c.phone.toLowerCase().includes(q)) return true;
+			if (qDigits && c.phone.replace(/\D/g, "").includes(qDigits)) return true;
+			return false;
+		});
+	}, [mergedContacts, search]);
+	const favoriteSet = import_react.useMemo(() => new Set(favoriteKeys), [favoriteKeys]);
+	const blockedDigitsSet = import_react.useMemo(() => new Set(blockedNumbers.map((b) => b.phoneDigits)), [blockedNumbers]);
+	const favorites = import_react.useMemo(() => filtered.filter((c) => favoriteSet.has(c.key)).sort((a, b) => a.name.localeCompare(b.name)), [filtered, favoriteSet]);
+	const grouped = import_react.useMemo(() => groupContactsByInitial(filtered.filter((c) => !favoriteSet.has(c.key))), [filtered, favoriteSet]);
+	if (!open) return null;
+	const renderContactRow = (contact) => {
+		const isFav = favoriteSet.has(contact.key);
+		const digits = contact.phone.replace(/\D/g, "");
+		const isBlocked = Boolean(digits && blockedDigitsSet.has(digits));
+		return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50",
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center gap-3 min-w-0",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
+					name: contact.name,
+					category: "friends",
+					size: "sm"
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "min-w-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "text-sm font-semibold text-slate-900 truncate flex items-center gap-1.5",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "truncate",
+								children: contact.name
+							}),
+							contact.isOnline && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "text-[11px] font-medium text-teal-700 shrink-0",
+								children: "Online"
+							}),
+							isBlocked && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "text-[11px] font-medium text-rose-700 shrink-0",
+								children: "Blocked"
+							})
+						]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "text-xs font-mono text-slate-500 truncate",
+						children: contact.phone
+					})]
+				})]
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center gap-1 shrink-0",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => onToggleFavorite(contact.key, contact.name),
+						"aria-label": isFav ? `Remove ${contact.name} from favorites` : `Add ${contact.name} to favorites`,
+						title: isFav ? "Remove favorite" : "Favorite",
+						className: `h-8 w-8 flex items-center justify-center rounded-lg cursor-pointer ${isFav ? "text-amber-500 bg-amber-50" : "text-slate-400 hover:bg-slate-100 hover:text-amber-500"}`,
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Star, {
+							className: `h-4 w-4 ${isFav ? "fill-amber-500" : ""}`,
+							"aria-hidden": "true"
+						})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => {
+							onStartMessage({
+								phone: contact.phone,
+								name: contact.name,
+								channel: contact.isOnline ? "chat" : "sms"
+							});
+							onClose();
+						},
+						"aria-label": `Message ${contact.name}`,
+						title: "Message",
+						className: "h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-teal-50 hover:text-teal-800 cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(MessageSquare, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => {
+							onStartCall({
+								phone: contact.phone,
+								name: contact.name,
+								mode: "audio"
+							});
+							onClose();
+						},
+						"aria-label": `Audio call ${contact.name}`,
+						title: "Audio call",
+						className: "h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-teal-50 hover:text-teal-800 cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Phone, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => {
+							onStartCall({
+								phone: contact.phone,
+								name: contact.name,
+								mode: "video"
+							});
+							onClose();
+						},
+						"aria-label": `Video call ${contact.name}`,
+						title: "Video call",
+						className: "hidden sm:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-teal-50 hover:text-teal-800 cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Video, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => isBlocked ? onUnblockNumber(digits) : onBlockNumber(contact.phone, contact.name, "blocked"),
+						"aria-label": isBlocked ? `Unblock ${contact.name}` : `Block ${contact.name}`,
+						title: isBlocked ? "Unblock" : "Block",
+						className: `h-8 w-8 flex items-center justify-center rounded-lg cursor-pointer ${isBlocked ? "text-rose-700 bg-rose-50" : "text-slate-400 hover:bg-rose-50 hover:text-rose-700"}`,
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Ban, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					})
+				]
+			})]
+		}, contact.id);
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-labelledby": "contacts-modal-title",
+		onClick: onClose,
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "w-full max-w-xl max-h-[88vh] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden",
+			onClick: (e) => e.stopPropagation(),
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h2", {
+						id: "contacts-modal-title",
+						className: "text-base font-bold text-slate-900 flex items-center gap-2",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(Users, {
+								className: "h-4 w-4 text-teal-700",
+								"aria-hidden": "true"
+							}),
+							"Contacts",
+							mergedContacts.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+								className: "font-mono text-xs font-medium text-slate-500",
+								children: [
+									"(",
+									mergedContacts.length,
+									")"
+								]
+							})
+						]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: onClose,
+						"aria-label": "Close contacts",
+						className: "h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "px-4 py-3 border-b border-slate-100 space-y-2.5 shrink-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "relative",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Search, {
+							className: "h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+							type: "search",
+							value: search,
+							onChange: (e) => setSearch(e.target.value),
+							placeholder: "Search contacts by name or number",
+							"aria-label": "Search contacts directory",
+							className: "w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-teal-700 focus:ring-1 focus:ring-teal-700"
+						})]
+					}), nativeAndroid && needsPermission && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "rounded-lg bg-teal-50 border border-teal-200 px-3 py-2 flex items-center justify-between gap-2 text-xs text-teal-900",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Allow contacts access to view your full phonebook." }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: () => void handleRequestPermission(),
+							className: "font-semibold text-teal-800 underline underline-offset-2 shrink-0 cursor-pointer",
+							children: "Allow"
+						})]
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "flex-1 overflow-y-auto slim-scroll",
+					children: loading ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "p-8 text-center text-xs text-slate-500",
+						children: "Loading contacts…"
+					}) : favorites.length === 0 && grouped.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "p-8 text-center text-xs text-slate-500",
+						children: "No contacts found yet. Add contacts on your device or start a new conversation."
+					}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "divide-y divide-slate-100",
+						children: [favorites.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "px-4 py-1.5 bg-amber-50/70 border-b border-amber-100 text-[11px] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5 sticky top-0 z-10",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx(Star, {
+									className: "h-3 w-3 fill-amber-500 text-amber-500",
+									"aria-hidden": "true"
+								}),
+								"Favorites (",
+								favorites.length,
+								")"
+							]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "divide-y divide-slate-100",
+							children: favorites.map(renderContactRow)
+						})] }), grouped.map((group) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "px-4 py-1 bg-slate-50 border-y border-slate-100 text-[11px] font-bold text-slate-500 sticky top-0 z-10",
+							children: group.letter
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "divide-y divide-slate-100",
+							children: group.items.map(renderContactRow)
+						})] }, group.letter))]
+					})
+				})
+			]
+		})
+	});
+}
 // src/hooks/usePWAInstall.ts
 function usePWAInstall() {
 	const [deferredPrompt, setDeferredPrompt] = import_react.useState(null);
@@ -25347,6 +27932,9 @@ var STORAGE_KEYS = {
 	blocked: "postline_blocked_v1",
 	privacy: "postline_privacy_v1",
 	settings: "postline_settings_v1",
+	trash: "postline_trash_v1",
+	quickResponses: "postline_quick_responses_v1",
+	favorites: "postline_favorites_v1",
 	smsSynced: "postline_sms_synced_v1",
 	smsFullHistorySynced: "postline_sms_full_history_v1"
 };
@@ -25413,6 +28001,25 @@ function App() {
 	const [showSimulator, setShowSimulator] = import_react.useState(false);
 	const [showNewMessage, setShowNewMessage] = import_react.useState(false);
 	const [showAccountModal, setShowAccountModal] = import_react.useState(false);
+	const [showRecycleBin, setShowRecycleBin] = import_react.useState(false);
+	const [showContactsModal, setShowContactsModal] = import_react.useState(false);
+	const [trash, setTrash] = import_react.useState(() => {
+		const initialSettings = {
+			...DEFAULT_APP_SETTINGS,
+			...loadFromStorage(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS)
+		};
+		const loaded = loadFromStorage(STORAGE_KEYS.trash, []);
+		return Array.isArray(loaded) ? pruneExpiredTrash(loaded, initialSettings.trashRetentionDays) : [];
+	});
+	const [quickResponses, setQuickResponses] = import_react.useState(() => {
+		const loaded = loadFromStorage(STORAGE_KEYS.quickResponses, null);
+		return Array.isArray(loaded) ? loaded : DEFAULT_QUICK_RESPONSES;
+	});
+	const [favoriteContactKeys, setFavoriteContactKeys] = import_react.useState(() => {
+		const loaded = loadFromStorage(STORAGE_KEYS.favorites, []);
+		return Array.isArray(loaded) ? loaded : [];
+	});
+	const [activeSims, setActiveSims] = import_react.useState([]);
 	const [mobileShowDetail, setMobileShowDetail] = import_react.useState(false);
 	const [navReArmTick, setNavReArmTick] = import_react.useState(0);
 	const [blockedNumbers, setBlockedNumbers] = import_react.useState(() => {
@@ -25642,6 +28249,33 @@ function App() {
 			window.localStorage.setItem(STORAGE_KEYS.privacy, JSON.stringify(privacySettings));
 		} catch {}
 	}, [privacySettings]);
+	import_react.useEffect(() => {
+		try {
+			window.localStorage.setItem(STORAGE_KEYS.trash, JSON.stringify(trash));
+		} catch {}
+	}, [trash]);
+	import_react.useEffect(() => {
+		try {
+			window.localStorage.setItem(STORAGE_KEYS.quickResponses, JSON.stringify(quickResponses));
+		} catch {}
+	}, [quickResponses]);
+	import_react.useEffect(() => {
+		try {
+			window.localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favoriteContactKeys));
+		} catch {}
+	}, [favoriteContactKeys]);
+	import_react.useEffect(() => {
+		setTrash((prev) => {
+			const pruned = pruneExpiredTrash(prev, appSettings.trashRetentionDays);
+			return pruned.length === prev.length ? prev : pruned;
+		});
+	}, [appSettings.trashRetentionDays]);
+	import_react.useEffect(() => {
+		if (!nativeAndroid) return;
+		getActiveSims().then((sims) => {
+			setActiveSims(sims);
+		});
+	}, [nativeAndroid, smsPermissionGranted]);
 	const showToast = (msg) => {
 		setToastMessage(msg);
 		window.setTimeout(() => {
@@ -25806,9 +28440,11 @@ function App() {
 		const target = threadsRef.current.find((t) => t.id === threadId);
 		const messageId = `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 		const timestamp = Date.now();
+		const resolvedSimId = channel === "sms" ? options?.subscriptionId ?? appSettingsRef.current.defaultSimId ?? void 0 : void 0;
+		const matchedSim = typeof resolvedSimId === "number" ? activeSims.find((s) => s.subscriptionId === resolvedSimId) : void 0;
 		const shouldRelayChat = channel === "chat" && Boolean(target && userProfile && isValidPhoneNumber(target.senderHandle));
 		const initialStatus = shouldRelayChat ? "sent" : "delivered";
-		if (nativeAndroid && channel === "sms" && target && text) sendNativeSms(target.senderHandle, text).then((sent) => {
+		if (nativeAndroid && channel === "sms" && target && text) sendNativeSms(target.senderHandle, text, resolvedSimId).then((sent) => {
 			if (!sent) showToast("SMS could not be sent");
 		}).catch(() => {
 			showToast("SMS send failed — check SMS permission");
@@ -25838,7 +28474,12 @@ function App() {
 			channel,
 			status: initialStatus,
 			replyTo: options?.replyTo,
-			attachment: options?.attachment
+			attachment: options?.attachment,
+			...typeof resolvedSimId === "number" ? { simSubscriptionId: resolvedSimId } : {},
+			...matchedSim ? {
+				simSlot: matchedSim.slotIndex,
+				simCarrier: matchedSim.carrierName
+			} : {}
 		};
 		setThreads((prev) => prev.map((t) => t.id === threadId ? {
 			...t,
@@ -25970,12 +28611,209 @@ function App() {
 		showToast(`Moved ${target.senderName} to ${CATEGORY_LABELS[newCategory]} and saved sender rule`);
 	};
 	const handleDeleteThread = (threadId) => {
+		const target = threadsRef.current.find((t) => t.id === threadId);
+		if (!target) return;
+		if (appSettingsRef.current.trashEnabled) {
+			const entry = {
+				id: `trash-t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+				kind: "thread",
+				deletedAt: Date.now(),
+				thread: target
+			};
+			setTrash((prev) => [entry, ...prev]);
+			showToast("Moved to Recycle Bin");
+		} else {
+			if (nativeAndroid && isDefaultSms && appSettingsRef.current.deleteFromCarrierSms) deleteNativeSmsThread(target.senderHandle);
+			showToast("Conversation deleted");
+		}
 		setThreads((prev) => {
 			const remaining = prev.filter((t) => t.id !== threadId);
 			if (selectedThreadId === threadId) setSelectedThreadId(remaining[0]?.id ?? null);
 			return remaining;
 		});
-		showToast("Conversation deleted");
+	};
+	const handleDeleteSingleMessage = (threadId, messageId) => {
+		const thread = threadsRef.current.find((t) => t.id === threadId);
+		const msg = thread?.messages.find((m) => m.id === messageId);
+		if (!thread || !msg) return;
+		if (appSettingsRef.current.trashEnabled) {
+			const entry = {
+				id: `trash-m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+				kind: "message",
+				deletedAt: Date.now(),
+				thread: {
+					...thread,
+					messages: [msg]
+				},
+				message: msg,
+				sourceThreadId: threadId
+			};
+			setTrash((prev) => [entry, ...prev]);
+			showToast("Message moved to Recycle Bin");
+		} else {
+			if (nativeAndroid && isDefaultSms && appSettingsRef.current.deleteFromCarrierSms) deleteNativeSmsMessage(messageId);
+			showToast("Message deleted");
+		}
+		setThreads((prev) => {
+			const next = [];
+			for (const t of prev) {
+				if (t.id !== threadId) {
+					next.push(t);
+					continue;
+				}
+				const kept = t.messages.filter((m) => m.id !== messageId);
+				if (kept.length > 0) next.push({
+					...t,
+					unreadCount: Math.min(t.unreadCount, kept.length),
+					messages: kept
+				});
+			}
+			return next;
+		});
+	};
+	const handleRestoreTrashEntry = (entryId) => {
+		const entry = trash.find((e) => e.id === entryId);
+		if (!entry) return;
+		setTrash((prev) => prev.filter((e) => e.id !== entryId));
+		if (entry.kind === "message" && entry.message) {
+			const restoredMsg = entry.message;
+			const targetId = entry.sourceThreadId ?? entry.thread.id;
+			setThreads((prev) => {
+				if (prev.some((t) => t.id === targetId)) return prev.map((t) => {
+					if (t.id !== targetId) return t;
+					if (t.messages.some((m) => m.id === restoredMsg.id)) return t;
+					const merged = [...t.messages, restoredMsg].sort((a, b) => a.timestamp - b.timestamp);
+					return {
+						...t,
+						messages: merged
+					};
+				});
+				return [{
+					...entry.thread,
+					messages: [restoredMsg]
+				}, ...prev];
+			});
+			showToast("Message restored");
+			return;
+		}
+		setThreads((prev) => {
+			if (prev.some((t) => t.id === entry.thread.id)) return prev;
+			return [entry.thread, ...prev];
+		});
+		showToast(`Restored ${entry.thread.senderName}`);
+	};
+	const handleDeleteTrashForever = (entryId) => {
+		const entry = trash.find((e) => e.id === entryId);
+		if (!entry) return;
+		setTrash((prev) => prev.filter((e) => e.id !== entryId));
+		if (nativeAndroid && isDefaultSms && appSettingsRef.current.deleteFromCarrierSms) {
+			if (entry.kind === "message" && entry.message) deleteNativeSmsMessage(entry.message.id);
+			else deleteNativeSmsThread(entry.thread.senderHandle);
+		}
+		showToast("Permanently deleted");
+	};
+	const handleEmptyTrash = () => {
+		if (trash.length === 0) return;
+		if (nativeAndroid && isDefaultSms && appSettingsRef.current.deleteFromCarrierSms) for (const entry of trash) if (entry.kind === "message" && entry.message) deleteNativeSmsMessage(entry.message.id);
+		else deleteNativeSmsThread(entry.thread.senderHandle);
+		setTrash([]);
+		showToast("Recycle Bin emptied");
+	};
+	const handleToggleUnreadThread = (threadId) => {
+		setThreads((prev) => prev.map((t) => t.id === threadId ? {
+			...t,
+			unreadCount: t.unreadCount > 0 ? 0 : 1
+		} : t));
+	};
+	const handleBulkAction = (threadIds, action) => {
+		if (threadIds.length === 0) return;
+		const idSet = new Set(threadIds);
+		if (action === "read") {
+			setThreads((prev) => prev.map((t) => idSet.has(t.id) ? {
+				...t,
+				unreadCount: 0
+			} : t));
+			showToast(`Marked ${threadIds.length} as read`);
+			return;
+		}
+		if (action === "unread") {
+			setThreads((prev) => prev.map((t) => idSet.has(t.id) ? {
+				...t,
+				unreadCount: Math.max(1, t.unreadCount)
+			} : t));
+			showToast(`Marked ${threadIds.length} as unread`);
+			return;
+		}
+		if (action === "archive") {
+			setThreads((prev) => prev.map((t) => idSet.has(t.id) ? {
+				...t,
+				archived: true
+			} : t));
+			showToast(`Archived ${threadIds.length} conversation${threadIds.length === 1 ? "" : "s"}`);
+			return;
+		}
+		const victims = threadsRef.current.filter((t) => idSet.has(t.id));
+		if (appSettingsRef.current.trashEnabled && victims.length > 0) {
+			const now = Date.now();
+			const entries = victims.map((t, i) => ({
+				id: `trash-b-${now}-${i}`,
+				kind: "thread",
+				deletedAt: now,
+				thread: t
+			}));
+			setTrash((prev) => [...entries, ...prev]);
+			showToast(`Moved ${victims.length} to Recycle Bin`);
+		} else {
+			if (nativeAndroid && isDefaultSms && appSettingsRef.current.deleteFromCarrierSms) for (const t of victims) deleteNativeSmsThread(t.senderHandle);
+			showToast(`Deleted ${victims.length} conversation${victims.length === 1 ? "" : "s"}`);
+		}
+		setThreads((prev) => {
+			const remaining = prev.filter((t) => !idSet.has(t.id));
+			if (selectedThreadId && idSet.has(selectedThreadId)) setSelectedThreadId(remaining[0]?.id ?? null);
+			return remaining;
+		});
+	};
+	const handleForwardToThread = (targetThreadId, msg) => {
+		const target = threadsRef.current.find((t) => t.id === targetThreadId);
+		if (!target) return;
+		handleSendReply(targetThreadId, msg.text, target.channel, { attachment: msg.attachment });
+		setSelectedThreadId(targetThreadId);
+		setMobileShowDetail(true);
+		showToast(`Forwarded to ${target.senderName}`);
+	};
+	const handleForwardToPhone = (phone, msg) => {
+		handleStartMessageByPhone({
+			phone,
+			channel: "sms",
+			initialText: msg.text || void 0
+		});
+	};
+	const handleAddQuickResponse = (title, text) => {
+		setQuickResponses((prev) => [{
+			id: `qr-${Date.now()}`,
+			title,
+			text
+		}, ...prev]);
+		showToast("Quick response added");
+	};
+	const handleUpdateQuickResponse = (id, title, text) => {
+		setQuickResponses((prev) => prev.map((qr) => qr.id === id ? {
+			...qr,
+			title,
+			text
+		} : qr));
+		showToast("Quick response updated");
+	};
+	const handleDeleteQuickResponse = (id) => {
+		setQuickResponses((prev) => prev.filter((qr) => qr.id !== id));
+		showToast("Quick response removed");
+	};
+	const handleToggleFavoriteContact = (contactKey, name) => {
+		setFavoriteContactKeys((prev) => {
+			const exists = prev.includes(contactKey);
+			showToast(exists ? `Removed ${name} from favorites` : `Added ${name} to favorites`);
+			return exists ? prev.filter((k) => k !== contactKey) : [...prev, contactKey];
+		});
 	};
 	const handleDeliverSimulated = (payload) => {
 		const result = classifyMessage({
@@ -26235,7 +29073,7 @@ function App() {
 		setMobileShowDetail(false);
 		setActiveView(nextView);
 	};
-	const hasDeeperNavState = Boolean(activeCall || presence.incomingInvite || safetyNumberTarget || privacyModalMode !== null || showAccountModal || showInstallModal || showNewMessage || showSimulator || activeView === "inbox" && mobileShowDetail || activeView !== "inbox" || categoryFilter !== "all");
+	const hasDeeperNavState = Boolean(activeCall || presence.incomingInvite || safetyNumberTarget || privacyModalMode !== null || showRecycleBin || showContactsModal || showAccountModal || showInstallModal || showNewMessage || showSimulator || activeView === "inbox" && mobileShowDetail || activeView !== "inbox" || categoryFilter !== "all");
 	backHandlerRef.current = () => {
 		if (inboxOverlayCloserRef.current?.()) return true;
 		if (activeCall) {
@@ -26256,6 +29094,14 @@ function App() {
 		if (privacyModalMode !== null) {
 			setPrivacyModalMode(null);
 			setPendingUnlockCategory(null);
+			return true;
+		}
+		if (showRecycleBin) {
+			setShowRecycleBin(false);
+			return true;
+		}
+		if (showContactsModal) {
+			setShowContactsModal(false);
 			return true;
 		}
 		if (showAccountModal) {
@@ -26386,6 +29232,11 @@ function App() {
 					onTogglePinThread: handleTogglePinThread,
 					onToggleMuteThread: handleToggleMuteThread,
 					onToggleArchiveThread: handleToggleArchiveThread,
+					onToggleUnreadThread: handleToggleUnreadThread,
+					onBulkAction: handleBulkAction,
+					onDeleteSingleMessage: handleDeleteSingleMessage,
+					onForwardToThread: handleForwardToThread,
+					onForwardToPhone: handleForwardToPhone,
 					onCleanupExpiredOtps: handleCleanupExpiredOtps,
 					onTypingChange: presence.sendChatTyping,
 					onMoveCategory: handleMoveCategory,
@@ -26393,9 +29244,19 @@ function App() {
 					onDeleteThread: handleDeleteThread,
 					onOpenSimulator: () => setShowSimulator(true),
 					onOpenNewMessage: () => setShowNewMessage(true),
+					onOpenContacts: () => setShowContactsModal(true),
+					onOpenRecycleBin: () => setShowRecycleBin(true),
+					onNotify: showToast,
 					onStartCall: handleStartCallFromThread,
 					privacySettings,
 					otpRetention: appSettings.otpAutoDelete,
+					trashCount: trash.length,
+					quickResponses,
+					activeSims,
+					defaultSimId: appSettings.defaultSimId,
+					stripImageLocation: appSettings.stripImageLocation,
+					linkPreviewsEnabled: appSettings.linkPreviewsEnabled,
+					linkPreviewsContactsOnly: appSettings.linkPreviewsContactsOnly,
 					unlockedCategories,
 					onOpenPrivacyModal: () => {
 						setPendingUnlockCategory(null);
@@ -26448,6 +29309,9 @@ function App() {
 				settings: appSettings,
 				privacySettings,
 				threads,
+				trashCount: trash.length,
+				quickResponses,
+				activeSims,
 				profile: userProfile,
 				nativeAndroid,
 				smsPermissionGranted,
@@ -26459,6 +29323,10 @@ function App() {
 					setAppSettings(next);
 					showToast("Settings saved");
 				},
+				onOpenRecycleBin: () => setShowRecycleBin(true),
+				onAddQuickResponse: handleAddQuickResponse,
+				onUpdateQuickResponse: handleUpdateQuickResponse,
+				onDeleteQuickResponse: handleDeleteQuickResponse,
 				onRunCleanupNow: handleRunCleanupNow,
 				onToggleIncognito: () => setPrivacySettings((prev) => {
 					const next = !prev.incognitoRead;
@@ -26555,6 +29423,32 @@ function App() {
 				ownPublicKeyJwk: presence.devicePublicKeyJwk,
 				peerPublicKeyJwk: safetyNumberTarget?.peerPublicKeyJwk ?? null,
 				onClose: () => setSafetyNumberTarget(null)
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(RecycleBinModal, {
+				open: showRecycleBin,
+				entries: trash,
+				retentionDays: appSettings.trashRetentionDays,
+				onClose: () => setShowRecycleBin(false),
+				onRestore: handleRestoreTrashEntry,
+				onDeleteForever: handleDeleteTrashForever,
+				onEmptyTrash: handleEmptyTrash
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(ContactsModal, {
+				open: showContactsModal,
+				threads,
+				onlineUsers: presence.onlineUsers,
+				favoriteKeys: favoriteContactKeys,
+				blockedNumbers,
+				onClose: () => setShowContactsModal(false),
+				onToggleFavorite: handleToggleFavoriteContact,
+				onStartMessage: ({ phone, name, channel }) => handleStartMessageByPhone({
+					phone,
+					name,
+					channel
+				}),
+				onStartCall: handleStartCallByPhone,
+				onBlockNumber: handleBlockNumber,
+				onUnblockNumber: handleUnblockNumber
 			}),
 			activeCall && /* @__PURE__ */ import_jsx_runtime.jsx(ErrorBoundary, {
 				label: "Call screen",

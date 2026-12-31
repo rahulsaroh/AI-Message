@@ -12,6 +12,7 @@ import {
 } from './src/server/callRooms';
 import type { CallMode } from './src/server/callRooms';
 import { CallDirectoryStore, normalizeDirectoryPhone } from './src/server/callDirectory';
+import { fetchLinkPreview } from './src/server/linkPreview';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -130,6 +131,16 @@ async function startServer() {
       phone: normalized.phone,
       online: directoryStore.isPhoneOnline(normalized.phoneDigits),
     });
+  });
+
+  app.get('/api/link-preview', async (req, res) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url : '';
+    const result = await fetchLinkPreview(rawUrl);
+    if (!result.ok) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    res.json(result.data);
   });
 
   const server = http.createServer(app);
@@ -319,16 +330,62 @@ async function startServer() {
         const text = typeof msg.text === 'string' ? msg.text.slice(0, 4000) : '';
         const timestamp = typeof msg.timestamp === 'number' && Number.isFinite(msg.timestamp) ? msg.timestamp : Date.now();
         const rawAttachment = msg.attachment && typeof msg.attachment === 'object' ? (msg.attachment as Record<string, unknown>) : null;
-        let attachment: { type: 'image' | 'audio'; url: string; name?: string; durationSec?: number; mimeType?: string } | undefined;
-        if (rawAttachment && (rawAttachment.type === 'image' || rawAttachment.type === 'audio') && typeof rawAttachment.url === 'string') {
+        let attachment:
+          | {
+              type: 'image' | 'audio' | 'file' | 'location' | 'contact';
+              url: string;
+              name?: string;
+              sizeBytes?: number;
+              durationSec?: number;
+              mimeType?: string;
+              latitude?: number;
+              longitude?: number;
+              contactName?: string;
+              contactPhone?: string;
+            }
+          | undefined;
+        if (rawAttachment && typeof rawAttachment.url === 'string') {
           const url = rawAttachment.url;
-          if (url.startsWith('data:image/') || url.startsWith('data:audio/')) {
+          const attType = rawAttachment.type;
+          const isSafeMediaData =
+            url.startsWith('data:image/') ||
+            url.startsWith('data:audio/') ||
+            url.startsWith('data:application/') ||
+            url.startsWith('data:text/');
+          const isSafeHttp = url.startsWith('https://') || url.startsWith('http://');
+          if (
+            (attType === 'image' || attType === 'audio') &&
+            (url.startsWith('data:image/') || url.startsWith('data:audio/'))
+          ) {
             attachment = {
-              type: rawAttachment.type,
+              type: attType,
               url,
               name: typeof rawAttachment.name === 'string' ? rawAttachment.name.slice(0, 120) : undefined,
               durationSec: typeof rawAttachment.durationSec === 'number' ? rawAttachment.durationSec : undefined,
               mimeType: typeof rawAttachment.mimeType === 'string' ? rawAttachment.mimeType.slice(0, 64) : undefined,
+            };
+          } else if (attType === 'file' && isSafeMediaData) {
+            attachment = {
+              type: 'file',
+              url,
+              name: typeof rawAttachment.name === 'string' ? rawAttachment.name.slice(0, 160) : undefined,
+              sizeBytes: typeof rawAttachment.sizeBytes === 'number' ? rawAttachment.sizeBytes : undefined,
+              mimeType: typeof rawAttachment.mimeType === 'string' ? rawAttachment.mimeType.slice(0, 80) : undefined,
+            };
+          } else if (attType === 'location' && isSafeHttp) {
+            attachment = {
+              type: 'location',
+              url: url.slice(0, 500),
+              name: typeof rawAttachment.name === 'string' ? rawAttachment.name.slice(0, 120) : undefined,
+              latitude: typeof rawAttachment.latitude === 'number' ? rawAttachment.latitude : undefined,
+              longitude: typeof rawAttachment.longitude === 'number' ? rawAttachment.longitude : undefined,
+            };
+          } else if (attType === 'contact' && url.startsWith('data:text/vcard')) {
+            attachment = {
+              type: 'contact',
+              url: url.slice(0, 4000),
+              contactName: typeof rawAttachment.contactName === 'string' ? rawAttachment.contactName.slice(0, 120) : undefined,
+              contactPhone: typeof rawAttachment.contactPhone === 'string' ? rawAttachment.contactPhone.slice(0, 40) : undefined,
             };
           }
         }

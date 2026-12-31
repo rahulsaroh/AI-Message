@@ -14066,15 +14066,67 @@ function extractBankDetails(text) {
 		merchant
 	};
 }
+function extractComparableDigits(value) {
+	const digits = value.replace(/\D/g, "");
+	if (digits.length >= 10) return digits.slice(-10);
+	return digits;
+}
+function compactAlphaNum(value) {
+	return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+function senderMatchesPattern(senderName, senderHandle, rawPattern) {
+	const pattern = rawPattern.trim().toLowerCase();
+	if (!pattern) return false;
+	if (`${senderName} ${senderHandle}`.toLowerCase().includes(pattern)) return true;
+	const patternDigits = extractComparableDigits(pattern);
+	const hasOnlyPhoneChars = /^[\d\s+\-().]+$/.test(pattern);
+	if (hasOnlyPhoneChars && patternDigits.length >= 7) {
+		const handleDigits = extractComparableDigits(senderHandle);
+		if (handleDigits && handleDigits === patternDigits) return true;
+	}
+	const compactPattern = compactAlphaNum(pattern);
+	if (compactPattern.length >= 4 && !hasOnlyPhoneChars) {
+		const compactHandle = compactAlphaNum(senderHandle);
+		const compactName = compactAlphaNum(senderName);
+		if (compactHandle && (compactHandle === compactPattern || compactHandle.includes(compactPattern))) return true;
+		if (compactName && compactName === compactPattern) return true;
+	}
+	return false;
+}
+function upsertSenderAutoRouteRule(rules, params) {
+	const handle = params.senderHandle.trim();
+	const patternKey = handle.toLowerCase();
+	const handleDigits = extractComparableDigits(handle);
+	const isPhone = /^[\d\s+\-().]+$/.test(handle) && handleDigits.length >= 7;
+	const remaining = rules.filter((r) => {
+		if (r.matchType !== "sender") return true;
+		const rp = r.pattern.trim().toLowerCase();
+		if (rp === patternKey) return false;
+		if (isPhone && /^[\d\s+\-().]+$/.test(rp) && extractComparableDigits(rp) === handleDigits) return false;
+		return true;
+	});
+	return [{
+		id: rules.find((r) => {
+			if (r.matchType !== "sender") return false;
+			const rp = r.pattern.trim().toLowerCase();
+			if (rp === patternKey) return true;
+			if (isPhone && /^[\d\s+\-().]+$/.test(rp) && extractComparableDigits(rp) === handleDigits) return true;
+			return false;
+		})?.id ?? params.ruleId ?? `rule-${Date.now()}`,
+		label: `Always group ${params.senderName} in ${params.groupLabel}`,
+		matchType: "sender",
+		pattern: handle,
+		targetCategory: params.targetCategory,
+		enabled: true,
+		builtIn: false
+	}, ...remaining];
+}
 function classifyMessage(input) {
 	const { senderName, senderHandle, text, relationship, customRules = [] } = input;
-	const normalizedSender = `${senderName} ${senderHandle}`.toLowerCase();
 	const normalizedText = text.toLowerCase();
 	for (const rule of customRules) {
 		if (!rule.enabled || rule.matchType !== "sender") continue;
-		const pattern = rule.pattern.trim().toLowerCase();
-		if (!pattern) continue;
-		if (normalizedSender.includes(pattern)) {
+		if (senderMatchesPattern(senderName, senderHandle, rule.pattern)) {
 			const bankMeta = rule.targetCategory === "bank" ? extractBankDetails(text) : {};
 			const otpCode = rule.targetCategory === "otp" ? extractOtpCode(text) : void 0;
 			return {
@@ -16175,7 +16227,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 										onChangeMobileShowDetail(false);
 									},
 									"aria-pressed": active,
-									className: `w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all duration-150 cursor-pointer border ${isHoveredTarget ? isSameAsSource ? "bg-slate-100 border-slate-300 text-slate-600 scale-[1.02]" : "bg-teal-700 border-teal-700 text-white font-semibold scale-[1.04] shadow-md shadow-teal-900/15" : isActivelyDragging && !isSameAsSource ? "bg-teal-50/40 border-dashed border-teal-300/80 text-slate-800 font-medium" : active ? "bg-teal-50 border-transparent text-teal-900 font-semibold" : "border-transparent text-slate-700 hover:bg-slate-100 font-medium"} ${isPulsingTarget ? "drop-target-pulse" : ""}`,
+									className: `w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-sm transition-all duration-150 cursor-pointer border ${isHoveredTarget ? isSameAsSource ? "bg-slate-100 border-slate-300 text-slate-600 scale-[1.02]" : "bg-teal-700 border-teal-700 text-white font-semibold scale-[1.04] shadow-md shadow-teal-900/15" : isActivelyDragging && !isSameAsSource ? "bg-teal-50/40 border-dashed border-teal-300/80 text-slate-800 font-medium" : active ? "bg-teal-50 border-transparent text-teal-900 font-semibold" : "border-transparent text-slate-700 hover:bg-slate-100 font-medium"} ${isPulsingTarget ? "drop-target-pulse" : ""}`,
 									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 										className: "flex items-center gap-2.5 truncate pointer-events-none",
 										children: [
@@ -18124,33 +18176,36 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 			}),
 			isDraggingThread && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "lg:hidden fixed inset-x-0 bottom-20 z-[60] flex justify-center px-3 pointer-events-none",
-				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					"data-drop-dock": "true",
 					"aria-label": "Drop on a group folder",
-					className: `w-full max-w-md rounded-2xl bg-white/95 backdrop-blur-md border border-teal-200/90 shadow-2xl p-3 drop-dock-enter pointer-events-auto transition-opacity duration-150 ${dragState?.phase === "absorbing" || dragState?.phase === "canceling" ? "opacity-0" : "opacity-100"}`,
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "text-[11px] font-semibold text-slate-500 text-center mb-2",
-						children: dragState?.hoveredCategory ? dragState.hoveredCategory === dragState.thread.category ? `Already in ${getCategoryLabel(dragState.hoveredCategory, customGroups)}` : `Release to move to ${getCategoryLabel(dragState.hoveredCategory, customGroups)}` : "Drop onto a group folder"
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto slim-scroll",
-						children: [...CATEGORY_ITEMS.filter((c) => c.id !== "all"), ...customCategoryItems].map((item) => {
-							const Icon = item.icon;
-							const isHovered = isActivelyDragging && dragState?.hoveredCategory === item.id;
-							const isCurrent = dragState?.thread.category === item.id;
-							return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								"data-drop-category": item.id,
-								"data-drop-hovered": isHovered ? "true" : "false",
-								className: `flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl border text-[11px] font-semibold transition-transform duration-150 ${isHovered ? isCurrent ? "bg-slate-200 border-slate-300 text-slate-600" : "bg-teal-700 border-teal-700 text-white scale-105 shadow-lg shadow-teal-900/20" : isCurrent ? "bg-slate-50 border-slate-200 text-slate-400" : "bg-teal-50/50 border-teal-200/70 text-teal-900"}`,
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
-									className: `h-4 w-4 shrink-0 transition-transform duration-150 ${isHovered && !isCurrent ? "scale-110" : ""}`,
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "truncate max-w-full",
-									children: item.label
-								})]
-							}, `dock-${item.id}`);
-						})
-					})]
+					className: `w-full max-w-md rounded-2xl bg-white/95 backdrop-blur-md border border-teal-200/90 shadow-2xl px-3 py-2.5 drop-dock-enter pointer-events-auto transition-opacity duration-150 ${dragState?.phase === "absorbing" || dragState?.phase === "canceling" ? "opacity-0" : "opacity-100"}`,
+					children: (() => {
+						const allDropGroups = [...CATEGORY_ITEMS.filter((c) => c.id !== "all"), ...customCategoryItems];
+						return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "text-[11px] font-semibold text-slate-500 text-center mb-2 truncate",
+							children: dragState?.hoveredCategory ? dragState.hoveredCategory === dragState.thread.category ? `Already in ${getCategoryLabel(dragState.hoveredCategory, customGroups)}` : `Release to auto-group sender in ${getCategoryLabel(dragState.hoveredCategory, customGroups)}` : `Drop onto any group (${allDropGroups.length}) · Auto-groups sender`
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "flex flex-wrap items-center justify-center gap-1.5 max-h-[38vh] overflow-y-auto slim-scroll",
+							children: allDropGroups.map((item) => {
+								const Icon = item.icon;
+								const isHovered = isActivelyDragging && dragState?.hoveredCategory === item.id;
+								const isCurrent = dragState?.thread.category === item.id;
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									"data-drop-category": item.id,
+									"data-drop-hovered": isHovered ? "true" : "false",
+									className: `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-transform duration-150 max-w-full ${isHovered ? isCurrent ? "bg-slate-200 border-slate-300 text-slate-600" : "bg-teal-700 border-teal-700 text-white scale-105 shadow-md shadow-teal-900/20" : isCurrent ? "bg-slate-50 border-slate-200 text-slate-400" : "bg-teal-50/60 border-teal-200/80 text-teal-900"}`,
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
+										className: `h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${isHovered && !isCurrent ? "scale-110" : ""}`,
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "truncate max-w-[116px]",
+										children: item.label
+									})]
+								}, `dock-${item.id}`);
+							})
+						})] });
+					})()
 				})
 			}),
 			dragState && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
@@ -29332,11 +29387,15 @@ function App() {
 				if (idx >= 0) return prev.map((t, i) => {
 					if (i !== idx) return t;
 					if (t.messages.some((m) => m.id === incoming.id)) return t;
+					const hasRuleMatch = Boolean(cls.meta.matchedRuleId);
 					return {
 						...t,
 						senderName: t.senderName || incoming.fromName,
 						channel: "chat",
 						archived: false,
+						category: hasRuleMatch ? cls.category : t.category,
+						categoryLockedByRule: hasRuleMatch || t.categoryLockedByRule,
+						classificationReason: hasRuleMatch ? cls.meta.reason : t.classificationReason,
 						unreadCount: isCurrentlyOpen ? 0 : t.unreadCount + 1,
 						messages: [...t.messages, newMsg]
 					};
@@ -29346,8 +29405,9 @@ function App() {
 					senderName: incoming.fromName,
 					senderHandle: incoming.fromPhone,
 					channel: "chat",
-					category: incoming.text ? cls.category : "friends",
-					classificationReason: "Live Postline internet chat",
+					category: cls.meta.matchedRuleId ? cls.category : incoming.text ? cls.category : "friends",
+					categoryLockedByRule: Boolean(cls.meta.matchedRuleId),
+					classificationReason: cls.meta.matchedRuleId ? cls.meta.reason : "Live Postline internet chat",
 					unreadCount: 1,
 					messages: [newMsg]
 				}, ...prev];
@@ -29789,29 +29849,43 @@ function App() {
 		showToast(`Removed ${res.totalRemoved} expired message${res.totalRemoved === 1 ? "" : "s"}`);
 	};
 	const handleMoveCategory = (threadId, newCategory) => {
-		const target = threads.find((t) => t.id === threadId);
+		const target = threadsRef.current.find((t) => t.id === threadId);
 		if (!target) return;
-		const patternKey = target.senderHandle.toLowerCase();
-		const existingRuleIdx = rules.findIndex((r) => !r.builtIn && r.matchType === "sender" && r.pattern.toLowerCase() === patternKey);
-		let nextRules;
 		const groupLabel = getCategoryLabel(newCategory, customGroups);
-		if (existingRuleIdx >= 0) nextRules = rules.map((r, idx) => idx === existingRuleIdx ? {
-			...r,
+		const nextRules = upsertSenderAutoRouteRule(rulesRef.current, {
+			senderName: target.senderName,
+			senderHandle: target.senderHandle,
 			targetCategory: newCategory,
-			enabled: true,
-			label: `Always group ${target.senderName} in ${groupLabel}`
-		} : r);
-		else nextRules = [{
-			id: `rule-${Date.now()}`,
-			label: `Always group ${target.senderName} in ${groupLabel}`,
-			matchType: "sender",
-			pattern: target.senderHandle,
-			targetCategory: newCategory,
-			enabled: true
-		}, ...rules];
+			groupLabel
+		});
+		const activeRuleId = nextRules[0].id;
+		const targetHandleKey = normalizeHandleKey(target.senderHandle);
+		rulesRef.current = nextRules;
 		setRules(nextRules);
-		setThreads((prev) => reclassifyThreads(prev, nextRules));
-		showToast(`Moved ${target.senderName} to ${groupLabel} and saved sender rule`);
+		let movedCount = 0;
+		setThreads((prev) => {
+			return reclassifyThreads(prev, nextRules).map((t) => {
+				if (!(t.id === threadId || normalizeHandleKey(t.senderHandle) === targetHandleKey || senderMatchesPattern(t.senderName, t.senderHandle, target.senderHandle))) return t;
+				movedCount += 1;
+				return {
+					...t,
+					category: newCategory,
+					categoryLockedByRule: true,
+					classificationReason: `Matched sender rule "${target.senderHandle}"`,
+					messages: t.messages.map((m) => m.direction === "incoming" ? {
+						...m,
+						meta: {
+							...m.meta,
+							matchedRuleId: activeRuleId,
+							reason: `Matched sender rule "${target.senderHandle}"`,
+							confidence: "high"
+						}
+					} : m)
+				};
+			});
+		});
+		const countLabel = movedCount > 1 ? ` (${movedCount} chats)` : "";
+		showToast(`Moved ${target.senderName}${countLabel} to ${groupLabel} · Future messages auto-grouped`);
 	};
 	const handleCreateCustomGroup = (rawName) => {
 		if (validateGroupName(rawName, customGroups)) return null;
@@ -29831,8 +29905,9 @@ function App() {
 	const handleDeleteCustomGroup = (id) => {
 		const target = customGroups.find((g) => g.id === id);
 		const nextGroups = removeCustomGroup(customGroups, id);
-		const nextRules = rules.filter((r) => r.targetCategory !== id);
+		const nextRules = rulesRef.current.filter((r) => r.targetCategory !== id);
 		setCustomGroups(nextGroups);
+		rulesRef.current = nextRules;
 		setRules(nextRules);
 		setThreads((prev) => reclassifyThreads(prev, nextRules));
 		setPrivacySettings((prev) => ({
@@ -30063,11 +30138,13 @@ function App() {
 			channel: payload.channel,
 			meta: result.meta
 		};
-		const existing = threads.find((t) => t.senderHandle.toLowerCase() === payload.senderHandle.toLowerCase());
+		const simKey = normalizeHandleKey(payload.senderHandle);
+		const existing = threadsRef.current.find((t) => normalizeHandleKey(t.senderHandle) === simKey);
 		if (existing) {
 			setThreads((prev) => prev.map((t) => t.id === existing.id ? {
 				...t,
 				category: result.category,
+				categoryLockedByRule: Boolean(result.meta.matchedRuleId),
 				classificationReason: result.meta.reason,
 				unreadCount: t.unreadCount + 1,
 				messages: [...t.messages, newMsg]

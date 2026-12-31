@@ -122,17 +122,105 @@ export function extractBankDetails(text: string): Pick<ClassificationMeta, 'tran
   return { transactionType, amount, accountLast4, merchant };
 }
 
+function extractComparableDigits(value: string): string {
+  const digits = value.replace(/\D/g, '');
+  if (digits.length >= 10) return digits.slice(-10);
+  return digits;
+}
+
+function compactAlphaNum(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+export function senderMatchesPattern(
+  senderName: string,
+  senderHandle: string,
+  rawPattern: string
+): boolean {
+  const pattern = rawPattern.trim().toLowerCase();
+  if (!pattern) return false;
+
+  const combined = `${senderName} ${senderHandle}`.toLowerCase();
+  if (combined.includes(pattern)) return true;
+
+  const patternDigits = extractComparableDigits(pattern);
+  const hasOnlyPhoneChars = /^[\d\s+\-().]+$/.test(pattern);
+  if (hasOnlyPhoneChars && patternDigits.length >= 7) {
+    const handleDigits = extractComparableDigits(senderHandle);
+    if (handleDigits && handleDigits === patternDigits) return true;
+  }
+
+  const compactPattern = compactAlphaNum(pattern);
+  if (compactPattern.length >= 4 && !hasOnlyPhoneChars) {
+    const compactHandle = compactAlphaNum(senderHandle);
+    const compactName = compactAlphaNum(senderName);
+    if (compactHandle && (compactHandle === compactPattern || compactHandle.includes(compactPattern))) {
+      return true;
+    }
+    if (compactName && compactName === compactPattern) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function upsertSenderAutoRouteRule(
+  rules: ClassificationRule[],
+  params: {
+    senderName: string;
+    senderHandle: string;
+    targetCategory: MessageCategory;
+    groupLabel: string;
+    ruleId?: string;
+  }
+): ClassificationRule[] {
+  const handle = params.senderHandle.trim();
+  const patternKey = handle.toLowerCase();
+  const handleDigits = extractComparableDigits(handle);
+  const isPhone = /^[\d\s+\-().]+$/.test(handle) && handleDigits.length >= 7;
+
+  const remaining = rules.filter((r) => {
+    if (r.matchType !== 'sender') return true;
+    const rp = r.pattern.trim().toLowerCase();
+    if (rp === patternKey) return false;
+    if (isPhone && /^[\d\s+\-().]+$/.test(rp) && extractComparableDigits(rp) === handleDigits) {
+      return false;
+    }
+    return true;
+  });
+
+  const existing = rules.find((r) => {
+    if (r.matchType !== 'sender') return false;
+    const rp = r.pattern.trim().toLowerCase();
+    if (rp === patternKey) return true;
+    if (isPhone && /^[\d\s+\-().]+$/.test(rp) && extractComparableDigits(rp) === handleDigits) {
+      return true;
+    }
+    return false;
+  });
+
+  const nextRule: ClassificationRule = {
+    id: existing?.id ?? params.ruleId ?? `rule-${Date.now()}`,
+    label: `Always group ${params.senderName} in ${params.groupLabel}`,
+    matchType: 'sender',
+    pattern: handle,
+    targetCategory: params.targetCategory,
+    enabled: true,
+    builtIn: false,
+  };
+
+  return [nextRule, ...remaining];
+}
+
 export function classifyMessage(input: ClassifyInput): ClassifyResult {
   const { senderName, senderHandle, text, relationship, customRules = [] } = input;
-  const normalizedSender = `${senderName} ${senderHandle}`.toLowerCase();
   const normalizedText = text.toLowerCase();
 
-  // 1. Custom sender override rules always win (e.g. user moved a thread manually)
+  // 1. Custom sender override rules always win (e.g. user moved or dragged a thread manually)
   for (const rule of customRules) {
     if (!rule.enabled || rule.matchType !== 'sender') continue;
-    const pattern = rule.pattern.trim().toLowerCase();
-    if (!pattern) continue;
-    if (normalizedSender.includes(pattern)) {
+    if (senderMatchesPattern(senderName, senderHandle, rule.pattern)) {
       const bankMeta = rule.targetCategory === 'bank' ? extractBankDetails(text) : {};
       const otpCode = rule.targetCategory === 'otp' ? extractOtpCode(text) : undefined;
       return {

@@ -959,7 +959,7 @@ export function InboxView({
                     onChangeMobileShowDetail(false);
                   }}
                   aria-pressed={active}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all duration-150 cursor-pointer border ${
+                  className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-sm transition-all duration-150 cursor-pointer border ${
                     isHoveredTarget
                       ? isSameAsSource
                         ? 'bg-slate-100 border-slate-300 text-slate-600 scale-[1.02]'
@@ -2977,51 +2977,58 @@ export function InboxView({
           <div
             data-drop-dock="true"
             aria-label="Drop on a group folder"
-            className={`w-full max-w-md rounded-2xl bg-white/95 backdrop-blur-md border border-teal-200/90 shadow-2xl p-3 drop-dock-enter pointer-events-auto transition-opacity duration-150 ${
+            className={`w-full max-w-md rounded-2xl bg-white/95 backdrop-blur-md border border-teal-200/90 shadow-2xl px-3 py-2.5 drop-dock-enter pointer-events-auto transition-opacity duration-150 ${
               dragState?.phase === 'absorbing' || dragState?.phase === 'canceling' ? 'opacity-0' : 'opacity-100'
             }`}
           >
-          <div className="text-[11px] font-semibold text-slate-500 text-center mb-2">
-            {dragState?.hoveredCategory
-              ? dragState.hoveredCategory === dragState.thread.category
-                ? `Already in ${getCategoryLabel(dragState.hoveredCategory, customGroups)}`
-                : `Release to move to ${getCategoryLabel(dragState.hoveredCategory, customGroups)}`
-              : 'Drop onto a group folder'}
-          </div>
-          <div className="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto slim-scroll">
-            {[
-              ...CATEGORY_ITEMS.filter((c) => c.id !== 'all'),
-              ...customCategoryItems,
-            ].map((item) => {
-              const Icon = item.icon;
-              const isHovered = isActivelyDragging && dragState?.hoveredCategory === item.id;
-              const isCurrent = dragState?.thread.category === item.id;
+            {(() => {
+              const allDropGroups = [
+                ...CATEGORY_ITEMS.filter((c) => c.id !== 'all'),
+                ...customCategoryItems,
+              ];
               return (
-                <div
-                  key={`dock-${item.id}`}
-                  data-drop-category={item.id}
-                  data-drop-hovered={isHovered ? 'true' : 'false'}
-                  className={`flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl border text-[11px] font-semibold transition-transform duration-150 ${
-                    isHovered
-                      ? isCurrent
-                        ? 'bg-slate-200 border-slate-300 text-slate-600'
-                        : 'bg-teal-700 border-teal-700 text-white scale-105 shadow-lg shadow-teal-900/20'
-                      : isCurrent
-                      ? 'bg-slate-50 border-slate-200 text-slate-400'
-                      : 'bg-teal-50/50 border-teal-200/70 text-teal-900'
-                  }`}
-                >
-                  <Icon
-                    className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
-                      isHovered && !isCurrent ? 'scale-110' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate max-w-full">{item.label}</span>
-                </div>
+                <>
+                  <div className="text-[11px] font-semibold text-slate-500 text-center mb-2 truncate">
+                    {dragState?.hoveredCategory
+                      ? dragState.hoveredCategory === dragState.thread.category
+                        ? `Already in ${getCategoryLabel(dragState.hoveredCategory, customGroups)}`
+                        : `Release to auto-group sender in ${getCategoryLabel(dragState.hoveredCategory, customGroups)}`
+                      : `Drop onto any group (${allDropGroups.length}) · Auto-groups sender`}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 max-h-[38vh] overflow-y-auto slim-scroll">
+                    {allDropGroups.map((item) => {
+                      const Icon = item.icon;
+                      const isHovered = isActivelyDragging && dragState?.hoveredCategory === item.id;
+                      const isCurrent = dragState?.thread.category === item.id;
+                      return (
+                        <div
+                          key={`dock-${item.id}`}
+                          data-drop-category={item.id}
+                          data-drop-hovered={isHovered ? 'true' : 'false'}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-transform duration-150 max-w-full ${
+                            isHovered
+                              ? isCurrent
+                                ? 'bg-slate-200 border-slate-300 text-slate-600'
+                                : 'bg-teal-700 border-teal-700 text-white scale-105 shadow-md shadow-teal-900/20'
+                              : isCurrent
+                              ? 'bg-slate-50 border-slate-200 text-slate-400'
+                              : 'bg-teal-50/60 border-teal-200/80 text-teal-900'
+                          }`}
+                        >
+                          <Icon
+                            className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
+                              isHovered && !isCurrent ? 'scale-110' : ''
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate max-w-[116px]">{item.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
               );
-            })}
-          </div>
+            })()}
           </div>
         </div>
       )}

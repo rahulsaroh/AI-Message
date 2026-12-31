@@ -130,3 +130,53 @@ test('extracts concise suggested keyword from message text while skipping stop w
   assert.equal(extractSuggestedKeyword('Hello from the team'), 'team');
   assert.equal(extractSuggestedKeyword('   12345  '), '');
 });
+
+test('senderMatchesPattern matches formatted phone numbers and alphanumeric sender IDs', async () => {
+  const { senderMatchesPattern } = await import('./classifier');
+  assert.equal(senderMatchesPattern('Mom', '+14155550102', '+1 415 555 0102'), true);
+  assert.equal(senderMatchesPattern('Mom', '415-555-0102', '+1 415 555 0102'), true);
+  assert.equal(senderMatchesPattern('Mom', '(415) 555 0102', '4155550102'), true);
+  assert.equal(senderMatchesPattern('HDFC Alert', 'VM-HDFCBK', 'HDFCBK'), true);
+  assert.equal(senderMatchesPattern('Stranger', '+19995550100', '+1 415 555 0102'), false);
+});
+
+test('upsertSenderAutoRouteRule deduplicates conflicting sender rules and puts latest rule first', async () => {
+  const { upsertSenderAutoRouteRule } = await import('./classifier');
+  const existing: ClassificationRule[] = [
+    {
+      id: 'r-other',
+      label: 'Other',
+      matchType: 'sender',
+      pattern: 'chase',
+      targetCategory: 'bank',
+      enabled: true,
+    },
+    {
+      id: 'r-old',
+      label: 'Old Mom rule',
+      matchType: 'sender',
+      pattern: '+14155550102',
+      targetCategory: 'family',
+      enabled: true,
+    },
+  ];
+  const updated = upsertSenderAutoRouteRule(existing, {
+    senderName: 'Mom',
+    senderHandle: '+1 415 555 0102',
+    targetCategory: 'custom:work',
+    groupLabel: 'Work',
+  });
+  assert.equal(updated.length, 2);
+  assert.equal(updated[0].targetCategory, 'custom:work');
+  assert.equal(updated[0].enabled, true);
+
+  const routed = classifyMessage({
+    senderName: 'Mom',
+    senderHandle: '4155550102',
+    text: 'Your OTP is 884422',
+    customRules: updated,
+  });
+  assert.equal(routed.category, 'custom:work');
+  assert.equal(routed.meta.matchedRuleId, updated[0].id);
+});
+

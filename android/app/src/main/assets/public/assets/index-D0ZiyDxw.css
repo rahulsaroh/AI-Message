@@ -865,10 +865,6 @@
     max-height: calc(var(--spacing) * 36);
   }
 
-  .max-h-40 {
-    max-height: calc(var(--spacing) * 40);
-  }
-
   .max-h-44 {
     max-height: calc(var(--spacing) * 44);
   }
@@ -879,6 +875,10 @@
 
   .max-h-60 {
     max-height: calc(var(--spacing) * 60);
+  }
+
+  .max-h-\[38vh\] {
+    max-height: 38vh;
   }
 
   .max-h-\[75vh\] {
@@ -1039,6 +1039,10 @@
 
   .max-w-\[92vw\] {
     max-width: 92vw;
+  }
+
+  .max-w-\[116px\] {
+    max-width: 116px;
   }
 
   .max-w-\[140px\] {
@@ -2044,6 +2048,16 @@
   @supports (color: color-mix(in lab, red, red)) {
     .bg-teal-50\/50 {
       background-color: color-mix(in oklab, var(--color-teal-50) 50%, transparent);
+    }
+  }
+
+  .bg-teal-50\/60 {
+    background-color: #f0fdfa99;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-teal-50\/60 {
+      background-color: color-mix(in oklab, var(--color-teal-50) 60%, transparent);
     }
   }
 

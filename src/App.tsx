@@ -25,7 +25,7 @@ import type { IncomingLiveChatMessage } from './hooks/useCallPresence';
 import { ZoomIn } from 'lucide-react';
 import { formatZoomPercent } from './utils/uiZoom';
 import { INITIAL_CUSTOM_RULES, buildSeedThreads } from './data/seedData';
-import { classifyMessage, getCategoryLabel } from './utils/classifier';
+import { classifyMessage, getCategoryLabel, senderMatchesPattern, upsertSenderAutoRouteRule } from './utils/classifier';
 import {
   createCustomGroup,
   removeCustomGroup,
@@ -369,11 +369,15 @@ export default function App() {
           return prev.map((t, i) => {
             if (i !== idx) return t;
             if (t.messages.some((m) => m.id === incoming.id)) return t;
+            const hasRuleMatch = Boolean(cls.meta.matchedRuleId);
             return {
               ...t,
               senderName: t.senderName || incoming.fromName,
               channel: 'chat',
               archived: false,
+              category: hasRuleMatch ? cls.category : t.category,
+              categoryLockedByRule: hasRuleMatch || t.categoryLockedByRule,
+              classificationReason: hasRuleMatch ? cls.meta.reason : t.classificationReason,
               unreadCount: isCurrentlyOpen ? 0 : t.unreadCount + 1,
               messages: [...t.messages, newMsg],
             };
@@ -384,8 +388,15 @@ export default function App() {
           senderName: incoming.fromName,
           senderHandle: incoming.fromPhone,
           channel: 'chat',
-          category: incoming.text ? cls.category : 'friends',
-          classificationReason: 'Live Postline internet chat',
+          category: cls.meta.matchedRuleId
+            ? cls.category
+            : incoming.text
+            ? cls.category
+            : 'friends',
+          categoryLockedByRule: Boolean(cls.meta.matchedRuleId),
+          classificationReason: cls.meta.matchedRuleId
+            ? cls.meta.reason
+            : 'Live Postline internet chat',
           unreadCount: 1,
           messages: [newMsg],
         };
@@ -978,42 +989,57 @@ export default function App() {
   };
 
   const handleMoveCategory = (threadId: string, newCategory: MessageCategory) => {
-    const target = threads.find((t) => t.id === threadId);
+    const currentThreads = threadsRef.current;
+    const target = currentThreads.find((t) => t.id === threadId);
     if (!target) return;
 
-    const patternKey = target.senderHandle.toLowerCase();
-    const existingRuleIdx = rules.findIndex(
-      (r) => !r.builtIn && r.matchType === 'sender' && r.pattern.toLowerCase() === patternKey
-    );
-
-    let nextRules: ClassificationRule[];
     const groupLabel = getCategoryLabel(newCategory, customGroups);
-    if (existingRuleIdx >= 0) {
-      nextRules = rules.map((r, idx) =>
-        idx === existingRuleIdx
-          ? {
-              ...r,
-              targetCategory: newCategory,
-              enabled: true,
-              label: `Always group ${target.senderName} in ${groupLabel}`,
-            }
-          : r
-      );
-    } else {
-      const newRule: ClassificationRule = {
-        id: `rule-${Date.now()}`,
-        label: `Always group ${target.senderName} in ${groupLabel}`,
-        matchType: 'sender',
-        pattern: target.senderHandle,
-        targetCategory: newCategory,
-        enabled: true,
-      };
-      nextRules = [newRule, ...rules];
-    }
+    const nextRules = upsertSenderAutoRouteRule(rulesRef.current, {
+      senderName: target.senderName,
+      senderHandle: target.senderHandle,
+      targetCategory: newCategory,
+      groupLabel,
+    });
+    const activeRuleId = nextRules[0].id;
+    const targetHandleKey = normalizeHandleKey(target.senderHandle);
 
+    rulesRef.current = nextRules;
     setRules(nextRules);
-    setThreads((prev) => reclassifyThreads(prev, nextRules));
-    showToast(`Moved ${target.senderName} to ${groupLabel} and saved sender rule`);
+
+    let movedCount = 0;
+    setThreads((prev) => {
+      const reclassified = reclassifyThreads(prev, nextRules);
+      return reclassified.map((t) => {
+        const sameSender =
+          t.id === threadId ||
+          normalizeHandleKey(t.senderHandle) === targetHandleKey ||
+          senderMatchesPattern(t.senderName, t.senderHandle, target.senderHandle);
+        if (!sameSender) return t;
+        movedCount += 1;
+        return {
+          ...t,
+          category: newCategory,
+          categoryLockedByRule: true,
+          classificationReason: `Matched sender rule "${target.senderHandle}"`,
+          messages: t.messages.map((m) =>
+            m.direction === 'incoming'
+              ? {
+                  ...m,
+                  meta: {
+                    ...m.meta,
+                    matchedRuleId: activeRuleId,
+                    reason: `Matched sender rule "${target.senderHandle}"`,
+                    confidence: 'high',
+                  },
+                }
+              : m
+          ),
+        };
+      });
+    });
+
+    const countLabel = movedCount > 1 ? ` (${movedCount} chats)` : '';
+    showToast(`Moved ${target.senderName}${countLabel} to ${groupLabel} · Future messages auto-grouped`);
   };
 
   const handleCreateCustomGroup = (rawName: string): CustomGroup | null => {
@@ -1038,8 +1064,9 @@ export default function App() {
   const handleDeleteCustomGroup = (id: CustomGroupId) => {
     const target = customGroups.find((g) => g.id === id);
     const nextGroups = removeCustomGroup(customGroups, id);
-    const nextRules = rules.filter((r) => r.targetCategory !== id);
+    const nextRules = rulesRef.current.filter((r) => r.targetCategory !== id);
     setCustomGroups(nextGroups);
+    rulesRef.current = nextRules;
     setRules(nextRules);
     setThreads((prev) => reclassifyThreads(prev, nextRules));
     setPrivacySettings((prev) => ({
@@ -1298,8 +1325,9 @@ export default function App() {
       meta: result.meta,
     };
 
-    const existing = threads.find(
-      (t) => t.senderHandle.toLowerCase() === payload.senderHandle.toLowerCase()
+    const simKey = normalizeHandleKey(payload.senderHandle);
+    const existing = threadsRef.current.find(
+      (t) => normalizeHandleKey(t.senderHandle) === simKey
     );
 
     if (existing) {
@@ -1309,6 +1337,7 @@ export default function App() {
             ? {
                 ...t,
                 category: result.category,
+                categoryLockedByRule: Boolean(result.meta.matchedRuleId),
                 classificationReason: result.meta.reason,
                 unreadCount: t.unreadCount + 1,
                 messages: [...t.messages, newMsg],

@@ -40,12 +40,19 @@ import {
   getSmsPermissionStatus,
   isNativeAndroid,
   listenForIncomingSms,
+  listenForSmsInboxChanges,
+  readAllNativeSmsInbox,
   readNativeSmsInbox,
   requestDefaultSmsRole,
   requestSmsPermissions,
   sendNativeSms,
 } from './native/smsBridge';
-import { isDuplicateIncomingSms, mapNativeSmsToThreads, normalizeHandleKey } from './native/smsMapper';
+import {
+  isDuplicateIncomingSms,
+  mapNativeSmsToThreads,
+  mergeNativeSmsIntoThreads,
+  normalizeHandleKey,
+} from './native/smsMapper';
 import type { NativeSmsRecord } from './native/smsMapper';
 import type {
   AppView,
@@ -74,6 +81,8 @@ const STORAGE_KEYS = {
   scheduled: 'postline_scheduled_v1',
   blocked: 'postline_blocked_v1',
   privacy: 'postline_privacy_v1',
+  smsSynced: 'postline_sms_synced_v1',
+  smsFullHistorySynced: 'postline_sms_full_history_v1',
 };
 
 const DEFAULT_PRIVACY: PrivacySettings = {
@@ -164,10 +173,43 @@ export default function App() {
   const [nativeAndroid] = useState<boolean>(() => isNativeAndroid());
   const [smsSyncing, setSmsSyncing] = useState(false);
   const [smsPermissionGranted, setSmsPermissionGranted] = useState(false);
+  const [smsSynced, setSmsSynced] = useState<boolean>(() =>
+    loadFromStorage<boolean>(STORAGE_KEYS.smsSynced, false)
+  );
+  const [smsFullHistorySynced, setSmsFullHistorySynced] = useState<boolean>(() =>
+    loadFromStorage<boolean>(STORAGE_KEYS.smsFullHistorySynced, false)
+  );
+  const [smsSyncProgress, setSmsSyncProgress] = useState<{ loaded: number; total: number } | null>(null);
   const [isDefaultSms, setIsDefaultSms] = useState(false);
+  const smsSyncedRef = useRef(smsSynced);
+  const smsFullHistorySyncedRef = useRef(smsFullHistorySynced);
+  const smsSyncInFlightRef = useRef(false);
+  const smsGrantedRef = useRef(smsPermissionGranted);
   const rulesRef = useRef(rules);
   const privacyRef = useRef(privacySettings);
   const blockedRef = useRef(blockedNumbers);
+
+  useEffect(() => {
+    smsSyncedRef.current = smsSynced;
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.smsSynced, JSON.stringify(smsSynced));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [smsSynced]);
+
+  useEffect(() => {
+    smsFullHistorySyncedRef.current = smsFullHistorySynced;
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.smsFullHistorySynced, JSON.stringify(smsFullHistorySynced));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [smsFullHistorySynced]);
+
+  useEffect(() => {
+    smsGrantedRef.current = smsPermissionGranted;
+  }, [smsPermissionGranted]);
 
   useEffect(() => {
     privacyRef.current = privacySettings;
@@ -390,8 +432,31 @@ export default function App() {
     }, 2800);
   };
 
+  const refreshAndroidSmsSilently = async () => {
+    if (!nativeAndroid || !smsGrantedRef.current || smsSyncInFlightRef.current) return;
+    if (!smsFullHistorySyncedRef.current) {
+      void syncAndroidSms(false);
+      return;
+    }
+    try {
+      const rawMessages = await readNativeSmsInbox(250);
+      if (rawMessages.length === 0) return;
+      setThreads((prev) => {
+        const { threads: merged, addedCount } = mergeNativeSmsIntoThreads(
+          prev,
+          rawMessages,
+          rulesRef.current
+        );
+        return addedCount > 0 ? merged : prev;
+      });
+    } catch {
+      // Silent background sync; ignore transient errors
+    }
+  };
+
   const syncAndroidSms = async (promptIfNeeded: boolean) => {
-    if (!nativeAndroid) return;
+    if (!nativeAndroid || smsSyncInFlightRef.current) return;
+    smsSyncInFlightRef.current = true;
     setSmsSyncing(true);
     try {
       const status = promptIfNeeded
@@ -399,26 +464,56 @@ export default function App() {
         : await getSmsPermissionStatus();
       const granted = status?.sms === 'granted';
       setSmsPermissionGranted(granted);
+      smsGrantedRef.current = granted;
       setIsDefaultSms(Boolean(status?.isDefaultSmsApp));
       if (!granted) {
+        setSmsSynced(false);
+        setSmsFullHistorySynced(false);
         if (promptIfNeeded) {
           showToast('Grant SMS permission to load real messages');
         }
         return;
       }
-      const rawMessages = await readNativeSmsInbox(250);
+
+      const rawMessages = await readAllNativeSmsInbox({
+        batchSize: 500,
+        onProgress: (loaded, total) => {
+          setSmsSyncProgress({ loaded, total });
+        },
+      });
+
       if (rawMessages.length > 0) {
-        const mapped = mapNativeSmsToThreads(rawMessages, rules);
-        setThreads(mapped);
-        setSelectedThreadId((prev) => (mapped.some((t) => t.id === prev) ? prev : mapped[0]?.id ?? null));
-        showToast(`Synced ${rawMessages.length} real SMS messages`);
-      } else {
+        if (smsSyncedRef.current && !promptIfNeeded) {
+          setThreads((prev) => {
+            const { threads: merged, addedCount } = mergeNativeSmsIntoThreads(
+              prev,
+              rawMessages,
+              rulesRef.current
+            );
+            return addedCount > 0 ? merged : prev;
+          });
+          if (!smsFullHistorySyncedRef.current) {
+            showToast(`Synced full history (${rawMessages.length.toLocaleString()} SMS messages)`);
+          }
+        } else {
+          const mapped = mapNativeSmsToThreads(rawMessages, rulesRef.current);
+          setThreads(mapped);
+          setSelectedThreadId((prev) => (mapped.some((t) => t.id === prev) ? prev : mapped[0]?.id ?? null));
+          showToast(`Synced all ${rawMessages.length.toLocaleString()} SMS messages`);
+        }
+      } else if (promptIfNeeded) {
         showToast('No SMS messages found on device');
       }
+      setSmsSynced(true);
+      setSmsFullHistorySynced(true);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to sync Android SMS');
+      if (promptIfNeeded) {
+        showToast(err instanceof Error ? err.message : 'Unable to sync Android SMS');
+      }
     } finally {
+      smsSyncInFlightRef.current = false;
       setSmsSyncing(false);
+      setSmsSyncProgress(null);
     }
   };
 
@@ -435,7 +530,8 @@ export default function App() {
 
   useEffect(() => {
     if (!nativeAndroid) return;
-    let cleanup = () => {};
+    let cleanupSms = () => {};
+    let cleanupInbox = () => {};
     void syncAndroidSms(false);
     void listenForIncomingSms((sms: NativeSmsRecord) => {
       setThreads((prev) => {
@@ -463,8 +559,9 @@ export default function App() {
               ? {
                   ...t,
                   senderName: sms.contactName?.trim() || t.senderName,
-                  category: cls.category,
-                  classificationReason: cls.meta.reason,
+                  archived: false,
+                  category: t.categoryLockedByRule ? t.category : cls.category,
+                  classificationReason: t.categoryLockedByRule ? t.classificationReason : cls.meta.reason,
                   unreadCount: t.unreadCount + 1,
                   messages: [...t.messages, newMsg],
                 }
@@ -486,9 +583,27 @@ export default function App() {
       });
       showToast(`New SMS from ${sms.contactName?.trim() || sms.address}`);
     }).then((unsub) => {
-      cleanup = unsub;
+      cleanupSms = unsub;
     });
-    return () => cleanup();
+
+    void listenForSmsInboxChanges(() => {
+      void refreshAndroidSmsSilently();
+    }).then((unsub) => {
+      cleanupInbox = unsub;
+    });
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshAndroidSmsSilently();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      cleanupSms();
+      cleanupInbox();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [nativeAndroid]);
 
   const handleSelectThread = (id: string | null) => {
@@ -1073,10 +1188,25 @@ export default function App() {
         onQuickInstall={install}
       />
 
-      {nativeAndroid && (
+      {nativeAndroid && smsSyncing && smsSyncProgress && smsSynced && (
+        <div className="bg-teal-50 border-b border-teal-200 px-4 py-1.5 flex items-center justify-between gap-2 text-xs text-teal-950 shrink-0">
+          <span>
+            Syncing full message history… {smsSyncProgress.loaded.toLocaleString()} / {smsSyncProgress.total.toLocaleString()}
+          </span>
+          <span className="font-mono tabular-nums text-teal-800">
+            {smsSyncProgress.total > 0
+              ? `${Math.min(100, Math.round((smsSyncProgress.loaded / smsSyncProgress.total) * 100))}%`
+              : ''}
+          </span>
+        </div>
+      )}
+
+      {nativeAndroid && !smsSynced && (
         <div className="bg-teal-50 border-b border-teal-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-teal-950 shrink-0">
           <span>
-            {smsPermissionGranted
+            {smsSyncing && smsSyncProgress
+              ? `Syncing all SMS history (${smsSyncProgress.loaded.toLocaleString()} / ${smsSyncProgress.total.toLocaleString()})…`
+              : smsPermissionGranted
               ? isDefaultSms
                 ? 'Connected to real Android SMS (Default SMS app)'
                 : 'Connected to real Android SMS'

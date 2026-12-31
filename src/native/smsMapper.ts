@@ -101,6 +101,135 @@ export function mapNativeSmsToThreads(
   });
 }
 
+export function mergeNativeSmsIntoThreads(
+  existingThreads: MessageThread[],
+  records: NativeSmsRecord[],
+  rules: ClassificationRule[] = []
+): { threads: MessageThread[]; addedCount: number } {
+  const mappedIncoming = mapNativeSmsToThreads(records, rules);
+  if (existingThreads.length === 0) {
+    return {
+      threads: mappedIncoming,
+      addedCount: mappedIncoming.reduce((sum, t) => sum + t.messages.length, 0),
+    };
+  }
+
+  const unreadRecordIds = new Set<string>();
+  for (const rec of records) {
+    if (rec.direction === 'incoming' && rec.read === false) {
+      unreadRecordIds.add(`sms-${rec.id}`);
+    }
+  }
+
+  const nextThreads = existingThreads.map((t) => ({
+    ...t,
+    messages: [...t.messages],
+  }));
+  const threadIndexByKey = new Map<string, number>();
+  for (let i = 0; i < nextThreads.length; i++) {
+    const key = normalizeHandleKey(nextThreads[i].senderHandle);
+    if (!threadIndexByKey.has(key)) {
+      threadIndexByKey.set(key, i);
+    }
+  }
+
+  let addedCount = 0;
+
+  for (const incomingThread of mappedIncoming) {
+    const key = normalizeHandleKey(incomingThread.senderHandle);
+    const existingIdx = threadIndexByKey.get(key);
+
+    if (existingIdx === undefined) {
+      threadIndexByKey.set(key, nextThreads.length);
+      nextThreads.push(incomingThread);
+      addedCount += incomingThread.messages.length;
+      continue;
+    }
+
+    const existing = nextThreads[existingIdx];
+    const previousLatestTs = existing.messages.reduce((max, m) => (m.timestamp > max ? m.timestamp : max), 0);
+    const existingIds = new Set<string>();
+    const existingTimesByContent = new Map<string, number[]>();
+    for (const m of existing.messages) {
+      existingIds.add(m.id);
+      const contentKey = `${m.direction}|${m.text}`;
+      const times = existingTimesByContent.get(contentKey);
+      if (times) {
+        times.push(m.timestamp);
+      } else {
+        existingTimesByContent.set(contentKey, [m.timestamp]);
+      }
+    }
+
+    let addedInThread = 0;
+    let addedUnreadIncoming = 0;
+    let hasNewerIncoming = false;
+
+    for (const msg of incomingThread.messages) {
+      if (existingIds.has(msg.id)) continue;
+      const contentKey = `${msg.direction}|${msg.text}`;
+      const times = existingTimesByContent.get(contentKey);
+      if (times && times.some((ts) => Math.abs(ts - msg.timestamp) < 15000)) {
+        continue;
+      }
+
+      existing.messages.push(msg);
+      existingIds.add(msg.id);
+      if (times) {
+        times.push(msg.timestamp);
+      } else {
+        existingTimesByContent.set(contentKey, [msg.timestamp]);
+      }
+
+      addedInThread += 1;
+      addedCount += 1;
+
+      if (msg.direction === 'incoming') {
+        if (unreadRecordIds.has(msg.id)) {
+          addedUnreadIncoming += 1;
+        }
+        if (msg.timestamp > previousLatestTs) {
+          hasNewerIncoming = true;
+        }
+      }
+    }
+
+    if (addedInThread > 0) {
+      existing.messages.sort((a, b) => a.timestamp - b.timestamp);
+      if (addedUnreadIncoming > 0) {
+        existing.unreadCount += addedUnreadIncoming;
+      }
+      if (hasNewerIncoming || addedUnreadIncoming > 0) {
+        existing.archived = false;
+      }
+      if (incomingThread.senderName && existing.senderName === existing.senderHandle) {
+        existing.senderName = incomingThread.senderName;
+      }
+      const latestIncoming = [...existing.messages].reverse().find((m) => m.direction === 'incoming');
+      if (latestIncoming && !existing.categoryLockedByRule && hasNewerIncoming) {
+        const cls = classifyMessage({
+          senderName: existing.senderName,
+          senderHandle: existing.senderHandle,
+          text: latestIncoming.text,
+          customRules: rules,
+        });
+        existing.category = cls.category;
+        existing.classificationReason = cls.meta.reason;
+      }
+    }
+  }
+
+  if (addedCount > 0) {
+    nextThreads.sort((a, b) => {
+      const at = a.messages[a.messages.length - 1]?.timestamp ?? 0;
+      const bt = b.messages[b.messages.length - 1]?.timestamp ?? 0;
+      return bt - at;
+    });
+  }
+
+  return { threads: nextThreads, addedCount };
+}
+
 export function isDuplicateIncomingSms(
   existingThreads: MessageThread[],
   incoming: NativeSmsRecord

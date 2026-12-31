@@ -8,16 +8,27 @@ export interface SmsPermissionStatus {
   isDefaultSmsApp: boolean;
 }
 
+export interface SmsInboxPage {
+  messages: NativeSmsRecord[];
+  total: number;
+  offset: number;
+  hasMore: boolean;
+}
+
 interface PostlineSmsNativePlugin {
   getPermissionStatus(): Promise<SmsPermissionStatus>;
   requestSmsPermissions(): Promise<SmsPermissionStatus>;
   isDefaultSmsApp(): Promise<{ isDefault: boolean }>;
   requestDefaultSmsRole(): Promise<{ isDefault: boolean }>;
-  readInbox(options?: { limit?: number }): Promise<{ messages: NativeSmsRecord[] }>;
+  readInbox(options?: { limit?: number; offset?: number }): Promise<SmsInboxPage>;
   sendSms(options: { phoneNumber: string; text: string }): Promise<{ sent: boolean }>;
   addListener(
     eventName: 'smsReceived',
     listenerFunc: (sms: NativeSmsRecord) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'smsInboxChanged',
+    listenerFunc: () => void
   ): Promise<PluginListenerHandle>;
 }
 
@@ -43,10 +54,48 @@ export async function requestDefaultSmsRole(): Promise<boolean> {
   return res.isDefault;
 }
 
-export async function readNativeSmsInbox(limit = 200): Promise<NativeSmsRecord[]> {
+export async function readNativeSmsInboxPage(options?: {
+  limit?: number;
+  offset?: number;
+}): Promise<SmsInboxPage> {
+  if (!isNativeAndroid()) {
+    return { messages: [], total: 0, offset: 0, hasMore: false };
+  }
+  const res = await PostlineSms.readInbox({
+    limit: options?.limit ?? 500,
+    offset: options?.offset ?? 0,
+  });
+  const messages = res.messages ?? [];
+  const offset = typeof res.offset === 'number' ? res.offset : (options?.offset ?? 0);
+  const total = typeof res.total === 'number' ? res.total : offset + messages.length;
+  const hasMore = typeof res.hasMore === 'boolean' ? res.hasMore : false;
+  return { messages, total, offset, hasMore };
+}
+
+export async function readNativeSmsInbox(limit = 250): Promise<NativeSmsRecord[]> {
+  const page = await readNativeSmsInboxPage({ limit, offset: 0 });
+  return page.messages;
+}
+
+export async function readAllNativeSmsInbox(options?: {
+  batchSize?: number;
+  onProgress?: (loaded: number, total: number) => void;
+}): Promise<NativeSmsRecord[]> {
   if (!isNativeAndroid()) return [];
-  const res = await PostlineSms.readInbox({ limit });
-  return res.messages ?? [];
+  const batchSize = options?.batchSize ?? 500;
+  const allMessages: NativeSmsRecord[] = [];
+  let offset = 0;
+
+  while (true) {
+    const page = await readNativeSmsInboxPage({ limit: batchSize, offset });
+    if (page.messages.length === 0) break;
+    allMessages.push(...page.messages);
+    offset += page.messages.length;
+    options?.onProgress?.(allMessages.length, Math.max(page.total, allMessages.length));
+    if (!page.hasMore) break;
+  }
+
+  return allMessages;
 }
 
 export async function sendNativeSms(phoneNumber: string, text: string): Promise<boolean> {
@@ -60,6 +109,16 @@ export async function listenForIncomingSms(
 ): Promise<() => void> {
   if (!isNativeAndroid()) return () => {};
   const handle = await PostlineSms.addListener('smsReceived', onReceive);
+  return () => {
+    void handle.remove();
+  };
+}
+
+export async function listenForSmsInboxChanges(
+  onChange: () => void
+): Promise<() => void> {
+  if (!isNativeAndroid()) return () => {};
+  const handle = await PostlineSms.addListener('smsInboxChanged', onChange);
   return () => {
     void handle.remove();
   };

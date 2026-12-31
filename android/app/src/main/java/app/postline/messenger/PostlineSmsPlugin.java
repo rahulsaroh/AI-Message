@@ -8,9 +8,12 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.database.ContentObserver;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.ContactsContract;
 import android.provider.Telephony;
 import android.telephony.SmsManager;
@@ -33,6 +36,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @CapacitorPlugin(
     name = "PostlineSms",
@@ -54,18 +59,47 @@ import java.util.Map;
 public class PostlineSmsPlugin extends Plugin {
     private static PostlineSmsPlugin activeInstance;
     private BroadcastReceiver smsReceiver;
+    private ContentObserver inboxObserver;
+    private final ExecutorService smsExecutor = Executors.newSingleThreadExecutor();
+    private final Map<String, String> contactCache = new HashMap<>();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable notifyInboxChangedRunnable = () -> {
+        JSObject payload = new JSObject();
+        payload.put("timestamp", System.currentTimeMillis());
+        notifyListeners("smsInboxChanged", payload, true);
+    };
 
     @Override
     public void load() {
         super.load();
         activeInstance = this;
         registerIncomingReceiver();
+        ensureInboxObserver();
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        if (getPermissionState("sms") == PermissionState.GRANTED) {
+            ensureInboxObserver();
+            mainHandler.removeCallbacks(notifyInboxChangedRunnable);
+            mainHandler.post(notifyInboxChangedRunnable);
+        }
     }
 
     @Override
     protected void handleOnDestroy() {
         if (activeInstance == this) {
             activeInstance = null;
+        }
+        mainHandler.removeCallbacks(notifyInboxChangedRunnable);
+        if (inboxObserver != null) {
+            try {
+                getContext().getContentResolver().unregisterContentObserver(inboxObserver);
+            } catch (Exception ignored) {
+                // Already unregistered
+            }
+            inboxObserver = null;
         }
         if (smsReceiver != null) {
             try {
@@ -75,7 +109,30 @@ public class PostlineSmsPlugin extends Plugin {
             }
             smsReceiver = null;
         }
+        smsExecutor.shutdownNow();
         super.handleOnDestroy();
+    }
+
+    private void ensureInboxObserver() {
+        if (inboxObserver != null) return;
+        if (getPermissionState("sms") != PermissionState.GRANTED) return;
+        inboxObserver = new ContentObserver(mainHandler) {
+            @Override
+            public void onChange(boolean selfChange) {
+                super.onChange(selfChange);
+                mainHandler.removeCallbacks(notifyInboxChangedRunnable);
+                mainHandler.postDelayed(notifyInboxChangedRunnable, 250);
+            }
+        };
+        try {
+            getContext().getContentResolver().registerContentObserver(
+                Telephony.Sms.CONTENT_URI,
+                true,
+                inboxObserver
+            );
+        } catch (SecurityException ignored) {
+            inboxObserver = null;
+        }
     }
 
     static void emitIncomingFromDeliver(String address, String body, long timestamp) {
@@ -158,6 +215,7 @@ public class PostlineSmsPlugin extends Plugin {
 
     @PermissionCallback
     private void permissionsCallback(PluginCall call) {
+        ensureInboxObserver();
         getPermissionStatus(call);
     }
 
@@ -217,83 +275,111 @@ public class PostlineSmsPlugin extends Plugin {
             return;
         }
 
-        int limit = call.getInt("limit", 150);
-        if (limit < 1) limit = 150;
-        if (limit > 500) limit = 500;
+        int requestedLimit = call.getInt("limit", 500);
+        int requestedOffset = call.getInt("offset", 0);
+        final int offset = Math.max(0, requestedOffset);
+        final int limit = requestedLimit <= 0 ? Integer.MAX_VALUE : Math.min(requestedLimit, 2000);
 
-        JSArray list = new JSArray();
-        Map<String, String> contactCache = new HashMap<>();
-        ContentResolver resolver = getContext().getContentResolver();
-        String[] projection = new String[] {
-            Telephony.Sms._ID,
-            Telephony.Sms.THREAD_ID,
-            Telephony.Sms.ADDRESS,
-            Telephony.Sms.BODY,
-            Telephony.Sms.DATE,
-            Telephony.Sms.TYPE,
-            Telephony.Sms.READ
-        };
-
-        Cursor cursor = null;
-        try {
-            cursor = resolver.query(
-                Telephony.Sms.CONTENT_URI,
-                projection,
-                null,
-                null,
-                Telephony.Sms.DATE + " DESC"
-            );
-            if (cursor != null) {
-                int idIdx = cursor.getColumnIndex(Telephony.Sms._ID);
-                int threadIdx = cursor.getColumnIndex(Telephony.Sms.THREAD_ID);
-                int addrIdx = cursor.getColumnIndex(Telephony.Sms.ADDRESS);
-                int bodyIdx = cursor.getColumnIndex(Telephony.Sms.BODY);
-                int dateIdx = cursor.getColumnIndex(Telephony.Sms.DATE);
-                int typeIdx = cursor.getColumnIndex(Telephony.Sms.TYPE);
-                int readIdx = cursor.getColumnIndex(Telephony.Sms.READ);
-
-                int count = 0;
-                while (cursor.moveToNext() && count < limit) {
-                    int type = typeIdx >= 0 ? cursor.getInt(typeIdx) : Telephony.Sms.MESSAGE_TYPE_INBOX;
-                    if (type != Telephony.Sms.MESSAGE_TYPE_INBOX && type != Telephony.Sms.MESSAGE_TYPE_SENT) {
-                        continue;
-                    }
-                    String address = addrIdx >= 0 ? cursor.getString(addrIdx) : "Unknown";
-                    if (address == null || address.trim().isEmpty()) address = "Unknown";
-
-                    String contactName = contactCache.get(address);
-                    if (contactName == null) {
-                        contactName = resolveContactName(address);
-                        contactCache.put(address, contactName != null ? contactName : "");
-                    }
-
-                    JSObject item = new JSObject();
-                    item.put("id", idIdx >= 0 ? cursor.getString(idIdx) : String.valueOf(count));
-                    item.put("threadId", threadIdx >= 0 ? cursor.getString(threadIdx) : address);
-                    item.put("address", address);
-                    if (contactName != null && !contactName.isEmpty()) {
-                        item.put("contactName", contactName);
-                    }
-                    item.put("body", bodyIdx >= 0 && cursor.getString(bodyIdx) != null ? cursor.getString(bodyIdx) : "");
-                    item.put("timestamp", dateIdx >= 0 ? cursor.getLong(dateIdx) : System.currentTimeMillis());
-                    item.put("direction", type == Telephony.Sms.MESSAGE_TYPE_SENT ? "outgoing" : "incoming");
-                    item.put("read", readIdx < 0 || cursor.getInt(readIdx) == 1);
-                    list.put(item);
-                    count++;
+        smsExecutor.execute(() -> {
+            if (offset == 0) {
+                synchronized (contactCache) {
+                    contactCache.clear();
                 }
             }
-            JSObject result = new JSObject();
-            result.put("messages", list);
-            call.resolve(result);
-        } catch (SecurityException se) {
-            call.reject("Missing READ_SMS permission: " + se.getMessage(), se);
-        } catch (Exception e) {
-            call.reject("Failed to read SMS inbox: " + e.getMessage(), e);
-        } finally {
-            if (cursor != null) {
-                cursor.close();
+
+            JSArray list = new JSArray();
+            ContentResolver resolver = getContext().getContentResolver();
+            String[] projection = new String[] {
+                Telephony.Sms._ID,
+                Telephony.Sms.THREAD_ID,
+                Telephony.Sms.ADDRESS,
+                Telephony.Sms.BODY,
+                Telephony.Sms.DATE,
+                Telephony.Sms.TYPE,
+                Telephony.Sms.READ
+            };
+            String selection = Telephony.Sms.TYPE + " IN (?, ?, ?)";
+            String[] selectionArgs = new String[] {
+                String.valueOf(Telephony.Sms.MESSAGE_TYPE_INBOX),
+                String.valueOf(Telephony.Sms.MESSAGE_TYPE_SENT),
+                String.valueOf(Telephony.Sms.MESSAGE_TYPE_OUTBOX)
+            };
+
+            Cursor cursor = null;
+            int total = 0;
+            int count = 0;
+            try {
+                cursor = resolver.query(
+                    Telephony.Sms.CONTENT_URI,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    Telephony.Sms.DATE + " DESC"
+                );
+                if (cursor != null) {
+                    total = cursor.getCount();
+                    int idIdx = cursor.getColumnIndex(Telephony.Sms._ID);
+                    int threadIdx = cursor.getColumnIndex(Telephony.Sms.THREAD_ID);
+                    int addrIdx = cursor.getColumnIndex(Telephony.Sms.ADDRESS);
+                    int bodyIdx = cursor.getColumnIndex(Telephony.Sms.BODY);
+                    int dateIdx = cursor.getColumnIndex(Telephony.Sms.DATE);
+                    int typeIdx = cursor.getColumnIndex(Telephony.Sms.TYPE);
+                    int readIdx = cursor.getColumnIndex(Telephony.Sms.READ);
+
+                    if (offset < total && cursor.moveToPosition(offset)) {
+                        do {
+                            int type = typeIdx >= 0 ? cursor.getInt(typeIdx) : Telephony.Sms.MESSAGE_TYPE_INBOX;
+                            String address = addrIdx >= 0 ? cursor.getString(addrIdx) : "Unknown";
+                            if (address == null || address.trim().isEmpty()) address = "Unknown";
+
+                            String contactName;
+                            synchronized (contactCache) {
+                                contactName = contactCache.get(address);
+                            }
+                            if (contactName == null) {
+                                contactName = resolveContactName(address);
+                                synchronized (contactCache) {
+                                    contactCache.put(address, contactName != null ? contactName : "");
+                                }
+                            }
+
+                            JSObject item = new JSObject();
+                            item.put("id", idIdx >= 0 ? cursor.getString(idIdx) : String.valueOf(offset + count));
+                            item.put("threadId", threadIdx >= 0 ? cursor.getString(threadIdx) : address);
+                            item.put("address", address);
+                            if (contactName != null && !contactName.isEmpty()) {
+                                item.put("contactName", contactName);
+                            }
+                            item.put("body", bodyIdx >= 0 && cursor.getString(bodyIdx) != null ? cursor.getString(bodyIdx) : "");
+                            item.put("timestamp", dateIdx >= 0 ? cursor.getLong(dateIdx) : System.currentTimeMillis());
+                            item.put(
+                                "direction",
+                                (type == Telephony.Sms.MESSAGE_TYPE_SENT || type == Telephony.Sms.MESSAGE_TYPE_OUTBOX)
+                                    ? "outgoing"
+                                    : "incoming"
+                            );
+                            item.put("read", readIdx < 0 || cursor.getInt(readIdx) == 1);
+                            list.put(item);
+                            count++;
+                        } while (count < limit && cursor.moveToNext());
+                    }
+                }
+                JSObject result = new JSObject();
+                result.put("messages", list);
+                result.put("total", total);
+                result.put("offset", offset);
+                result.put("hasMore", (offset + count) < total);
+                call.resolve(result);
+            } catch (SecurityException se) {
+                call.reject("Missing READ_SMS permission: " + se.getMessage(), se);
+            } catch (Exception e) {
+                call.reject("Failed to read SMS inbox: " + e.getMessage(), e);
+            } finally {
+                if (cursor != null) {
+                    cursor.close();
+                }
             }
-        }
+        });
     }
 
     @PluginMethod

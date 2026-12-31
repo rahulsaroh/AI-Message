@@ -40,7 +40,11 @@ export function TopBar({
 
   return (
     <>
-      <header className="sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-8 shrink-0">
+      <header
+        className={`${
+          profile ? 'hidden md:flex' : 'flex'
+        } sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-4 lg:px-6 items-center justify-between gap-8 shrink-0`}
+      >
         {/* Zone 1: Brand wordmark only */}
         <button
           type="button"
@@ -73,35 +77,35 @@ export function TopBar({
           })}
         </nav>
 
-        {/* Zone 3: Account chip + primary CTA */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenAccount}
-            aria-label={profile ? `Account ${profile.displayName}` : 'Sign in with phone number'}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
-          >
-            <User className="h-3.5 w-3.5 text-teal-700 shrink-0" aria-hidden="true" />
-            <span className="max-w-[96px] truncate">
-              {profile ? profile.displayName : 'Sign in'}
-            </span>
-          </button>
-          {!isInstalled ? (
+        {/* Zone 3: Account chip + primary CTA (hidden once signed in) */}
+        {!profile && (
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={handleInstallClick}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+              onClick={onOpenAccount}
+              aria-label="Sign in with phone number"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Install App</span>
-              <span className="sm:hidden">Install</span>
+              <User className="h-3.5 w-3.5 text-teal-700 shrink-0" aria-hidden="true" />
+              <span className="max-w-[96px] truncate">Sign in</span>
             </button>
-          ) : (
-            <span className="hidden sm:inline text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">
-              Installed
-            </span>
-          )}
-        </div>
+            {!isInstalled ? (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Install App</span>
+                <span className="sm:hidden">Install</span>
+              </button>
+            ) : (
+              <span className="hidden sm:inline text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">
+                Installed
+              </span>
+            )}
+          </div>
+        )}
       </header>
 
       {/* Mobile bottom tab navigation (total sticky height: 56px top + 56px bottom = 112px / 844px = 13.2% < 15%) */}

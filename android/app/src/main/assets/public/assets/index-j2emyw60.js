@@ -12779,7 +12779,7 @@ function TopBar({ activeView, onChangeView, onOpenInstall, onOpenAccount, profil
 		else onOpenInstall();
 	};
 	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
-		className: "sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-8 shrink-0",
+		className: `${profile ? "hidden md:flex" : "flex"} sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-4 lg:px-6 items-center justify-between gap-8 shrink-0`,
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 				type: "button",
@@ -12804,19 +12804,19 @@ function TopBar({ activeView, onChangeView, onOpenInstall, onOpenAccount, profil
 					}, item.id);
 				})
 			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			!profile && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "flex items-center gap-2 shrink-0",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
 					onClick: onOpenAccount,
-					"aria-label": profile ? `Account ${profile.displayName}` : "Sign in with phone number",
+					"aria-label": "Sign in with phone number",
 					className: "inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx(User, {
 						className: "h-3.5 w-3.5 text-teal-700 shrink-0",
 						"aria-hidden": "true"
 					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 						className: "max-w-[96px] truncate",
-						children: profile ? profile.displayName : "Sign in"
+						children: "Sign in"
 					})]
 				}), !isInstalled ? /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
@@ -13777,6 +13777,8 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 	const [copiedCode, setCopiedCode] = import_react.useState(null);
 	const [mobileShowDetail, setMobileShowDetail] = import_react.useState(false);
 	const [summaryExpanded, setSummaryExpanded] = import_react.useState(false);
+	const [visibleThreadCount, setVisibleThreadCount] = import_react.useState(100);
+	const [visibleMessageCount, setVisibleMessageCount] = import_react.useState(120);
 	const messagesEndRef = import_react.useRef(null);
 	const fileInputRef = import_react.useRef(null);
 	const typingTimerRef = import_react.useRef(null);
@@ -13815,6 +13817,13 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 		unlockedCategories
 	]);
 	const activeThread = import_react.useMemo(() => filteredThreads.find((t) => t.id === selectedThreadId) ?? filteredThreads[0] ?? null, [selectedThreadId, filteredThreads]);
+	const visibleThreads = import_react.useMemo(() => filteredThreads.slice(0, visibleThreadCount), [filteredThreads, visibleThreadCount]);
+	const visibleMessages = import_react.useMemo(() => {
+		if (!activeThread) return [];
+		const total = activeThread.messages.length;
+		return total > visibleMessageCount ? activeThread.messages.slice(total - visibleMessageCount) : activeThread.messages;
+	}, [activeThread, visibleMessageCount]);
+	const hiddenOlderMessageCount = activeThread ? Math.max(0, activeThread.messages.length - visibleMessages.length) : 0;
 	const replyText = activeThread ? draftsByThread[activeThread.id] ?? "" : "";
 	const setReplyText = (val) => {
 		if (!activeThread) return;
@@ -13849,14 +13858,27 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 			setReactPickerMsgId(null);
 			setShowScheduleMenu(false);
 			setSummaryExpanded(false);
+			setVisibleMessageCount(120);
 		}
 	}, [activeThread?.id]);
+	import_react.useEffect(() => {
+		setVisibleThreadCount(100);
+	}, [
+		categoryFilter,
+		channelFilter,
+		searchQuery
+	]);
+	const lastMessageId = activeThread?.messages[activeThread.messages.length - 1]?.id ?? null;
 	import_react.useEffect(() => {
 		messagesEndRef.current?.scrollIntoView({
 			behavior: "smooth",
 			block: "end"
 		});
-	}, [activeThread?.messages.length, isActivePeerTyping]);
+	}, [
+		activeThread?.id,
+		lastMessageId,
+		isActivePeerTyping
+	]);
 	import_react.useEffect(() => {
 		return () => {
 			if (typingTimerRef.current !== null) window.clearTimeout(typingTimerRef.current);
@@ -14294,7 +14316,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 								children: "Simulate a message"
 							})
 						]
-					}) : filteredThreads.map((thread) => {
+					}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [visibleThreads.map((thread) => {
 						const latest = getLatestMessage(thread);
 						const isSelected = activeThread?.id === thread.id;
 						const digits = digitsOnly(thread.senderHandle);
@@ -14395,7 +14417,19 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 								]
 							})]
 						}, thread.id);
-					})
+					}), filteredThreads.length > visibleThreads.length && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "p-3 text-center",
+						children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							type: "button",
+							onClick: () => setVisibleThreadCount((prev) => prev + 100),
+							className: "px-3.5 py-2 rounded-lg text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 transition-colors cursor-pointer",
+							children: [
+								"Show more conversations (",
+								filteredThreads.length - visibleThreads.length,
+								" remaining)"
+							]
+						})
+					})] })
 				})]
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("main", {
@@ -14767,7 +14801,20 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex-1 overflow-y-auto slim-scroll px-4 lg:px-6 py-5 space-y-4",
 						children: [
-							activeThread.messages.map((msg) => {
+							hiddenOlderMessageCount > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "flex justify-center pb-1",
+								children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => setVisibleMessageCount((prev) => prev + 120),
+									className: "px-3.5 py-1.5 rounded-full text-xs font-semibold text-teal-800 bg-white border border-slate-200 hover:bg-teal-50 transition-colors cursor-pointer",
+									children: [
+										"Load older messages (",
+										hiddenOlderMessageCount.toLocaleString(),
+										" earlier)"
+									]
+								})
+							}),
+							visibleMessages.map((msg) => {
 								const isOut = msg.direction === "outgoing";
 								const suspiciousLinks = !isOut ? detectSuspiciousLinks(msg.text) : [];
 								const pickerOpen = reactPickerMsgId === msg.id;
@@ -24641,9 +24688,49 @@ async function requestDefaultSmsRole() {
 	if (!isNativeAndroid()) return false;
 	return (await PostlineSms.requestDefaultSmsRole()).isDefault;
 }
-async function readNativeSmsInbox(limit = 200) {
+async function readNativeSmsInboxPage(options) {
+	if (!isNativeAndroid()) return {
+		messages: [],
+		total: 0,
+		offset: 0,
+		hasMore: false
+	};
+	const res = await PostlineSms.readInbox({
+		limit: options?.limit ?? 500,
+		offset: options?.offset ?? 0
+	});
+	const messages = res.messages ?? [];
+	const offset = typeof res.offset === "number" ? res.offset : options?.offset ?? 0;
+	return {
+		messages,
+		total: typeof res.total === "number" ? res.total : offset + messages.length,
+		offset,
+		hasMore: typeof res.hasMore === "boolean" ? res.hasMore : false
+	};
+}
+async function readNativeSmsInbox(limit = 250) {
+	return (await readNativeSmsInboxPage({
+		limit,
+		offset: 0
+	})).messages;
+}
+async function readAllNativeSmsInbox(options) {
 	if (!isNativeAndroid()) return [];
-	return (await PostlineSms.readInbox({ limit })).messages ?? [];
+	const batchSize = options?.batchSize ?? 500;
+	const allMessages = [];
+	let offset = 0;
+	while (true) {
+		const page = await readNativeSmsInboxPage({
+			limit: batchSize,
+			offset
+		});
+		if (page.messages.length === 0) break;
+		allMessages.push(...page.messages);
+		offset += page.messages.length;
+		options?.onProgress?.(allMessages.length, Math.max(page.total, allMessages.length));
+		if (!page.hasMore) break;
+	}
+	return allMessages;
 }
 async function sendNativeSms(phoneNumber, text) {
 	if (!isNativeAndroid()) return false;
@@ -24655,6 +24742,13 @@ async function sendNativeSms(phoneNumber, text) {
 async function listenForIncomingSms(onReceive) {
 	if (!isNativeAndroid()) return () => {};
 	const handle = await PostlineSms.addListener("smsReceived", onReceive);
+	return () => {
+		handle.remove();
+	};
+}
+async function listenForSmsInboxChanges(onChange) {
+	if (!isNativeAndroid()) return () => {};
+	const handle = await PostlineSms.addListener("smsInboxChanged", onChange);
 	return () => {
 		handle.remove();
 	};
@@ -24729,6 +24823,90 @@ function mapNativeSmsToThreads(records, rules = []) {
 		return (b.messages[b.messages.length - 1]?.timestamp ?? 0) - at;
 	});
 }
+function mergeNativeSmsIntoThreads(existingThreads, records, rules = []) {
+	const mappedIncoming = mapNativeSmsToThreads(records, rules);
+	if (existingThreads.length === 0) return {
+		threads: mappedIncoming,
+		addedCount: mappedIncoming.reduce((sum, t) => sum + t.messages.length, 0)
+	};
+	const unreadRecordIds = /* @__PURE__ */ new Set();
+	for (const rec of records) if (rec.direction === "incoming" && rec.read === false) unreadRecordIds.add(`sms-${rec.id}`);
+	const nextThreads = existingThreads.map((t) => ({
+		...t,
+		messages: [...t.messages]
+	}));
+	const threadIndexByKey = /* @__PURE__ */ new Map();
+	for (let i = 0; i < nextThreads.length; i++) {
+		const key = normalizeHandleKey(nextThreads[i].senderHandle);
+		if (!threadIndexByKey.has(key)) threadIndexByKey.set(key, i);
+	}
+	let addedCount = 0;
+	for (const incomingThread of mappedIncoming) {
+		const key = normalizeHandleKey(incomingThread.senderHandle);
+		const existingIdx = threadIndexByKey.get(key);
+		if (existingIdx === void 0) {
+			threadIndexByKey.set(key, nextThreads.length);
+			nextThreads.push(incomingThread);
+			addedCount += incomingThread.messages.length;
+			continue;
+		}
+		const existing = nextThreads[existingIdx];
+		const previousLatestTs = existing.messages.reduce((max, m) => m.timestamp > max ? m.timestamp : max, 0);
+		const existingIds = /* @__PURE__ */ new Set();
+		const existingTimesByContent = /* @__PURE__ */ new Map();
+		for (const m of existing.messages) {
+			existingIds.add(m.id);
+			const contentKey = `${m.direction}|${m.text}`;
+			const times = existingTimesByContent.get(contentKey);
+			if (times) times.push(m.timestamp);
+			else existingTimesByContent.set(contentKey, [m.timestamp]);
+		}
+		let addedInThread = 0;
+		let addedUnreadIncoming = 0;
+		let hasNewerIncoming = false;
+		for (const msg of incomingThread.messages) {
+			if (existingIds.has(msg.id)) continue;
+			const contentKey = `${msg.direction}|${msg.text}`;
+			const times = existingTimesByContent.get(contentKey);
+			if (times && times.some((ts) => Math.abs(ts - msg.timestamp) < 15e3)) continue;
+			existing.messages.push(msg);
+			existingIds.add(msg.id);
+			if (times) times.push(msg.timestamp);
+			else existingTimesByContent.set(contentKey, [msg.timestamp]);
+			addedInThread += 1;
+			addedCount += 1;
+			if (msg.direction === "incoming") {
+				if (unreadRecordIds.has(msg.id)) addedUnreadIncoming += 1;
+				if (msg.timestamp > previousLatestTs) hasNewerIncoming = true;
+			}
+		}
+		if (addedInThread > 0) {
+			existing.messages.sort((a, b) => a.timestamp - b.timestamp);
+			if (addedUnreadIncoming > 0) existing.unreadCount += addedUnreadIncoming;
+			if (hasNewerIncoming || addedUnreadIncoming > 0) existing.archived = false;
+			if (incomingThread.senderName && existing.senderName === existing.senderHandle) existing.senderName = incomingThread.senderName;
+			const latestIncoming = [...existing.messages].reverse().find((m) => m.direction === "incoming");
+			if (latestIncoming && !existing.categoryLockedByRule && hasNewerIncoming) {
+				const cls = classifyMessage({
+					senderName: existing.senderName,
+					senderHandle: existing.senderHandle,
+					text: latestIncoming.text,
+					customRules: rules
+				});
+				existing.category = cls.category;
+				existing.classificationReason = cls.meta.reason;
+			}
+		}
+	}
+	if (addedCount > 0) nextThreads.sort((a, b) => {
+		const at = a.messages[a.messages.length - 1]?.timestamp ?? 0;
+		return (b.messages[b.messages.length - 1]?.timestamp ?? 0) - at;
+	});
+	return {
+		threads: nextThreads,
+		addedCount
+	};
+}
 function isDuplicateIncomingSms(existingThreads, incoming) {
 	const key = normalizeHandleKey(incoming.address);
 	for (const t of existingThreads) {
@@ -24749,7 +24927,9 @@ var STORAGE_KEYS = {
 	profile: "postline_profile_v1",
 	scheduled: "postline_scheduled_v1",
 	blocked: "postline_blocked_v1",
-	privacy: "postline_privacy_v1"
+	privacy: "postline_privacy_v1",
+	smsSynced: "postline_sms_synced_v1",
+	smsFullHistorySynced: "postline_sms_full_history_v1"
 };
 var DEFAULT_PRIVACY = {
 	incognitoRead: false,
@@ -24814,10 +24994,32 @@ function App() {
 	const [nativeAndroid] = import_react.useState(() => isNativeAndroid());
 	const [smsSyncing, setSmsSyncing] = import_react.useState(false);
 	const [smsPermissionGranted, setSmsPermissionGranted] = import_react.useState(false);
+	const [smsSynced, setSmsSynced] = import_react.useState(() => loadFromStorage(STORAGE_KEYS.smsSynced, false));
+	const [smsFullHistorySynced, setSmsFullHistorySynced] = import_react.useState(() => loadFromStorage(STORAGE_KEYS.smsFullHistorySynced, false));
+	const [smsSyncProgress, setSmsSyncProgress] = import_react.useState(null);
 	const [isDefaultSms, setIsDefaultSms] = import_react.useState(false);
+	const smsSyncedRef = import_react.useRef(smsSynced);
+	const smsFullHistorySyncedRef = import_react.useRef(smsFullHistorySynced);
+	const smsSyncInFlightRef = import_react.useRef(false);
+	const smsGrantedRef = import_react.useRef(smsPermissionGranted);
 	const rulesRef = import_react.useRef(rules);
 	const privacyRef = import_react.useRef(privacySettings);
 	const blockedRef = import_react.useRef(blockedNumbers);
+	import_react.useEffect(() => {
+		smsSyncedRef.current = smsSynced;
+		try {
+			window.localStorage.setItem(STORAGE_KEYS.smsSynced, JSON.stringify(smsSynced));
+		} catch {}
+	}, [smsSynced]);
+	import_react.useEffect(() => {
+		smsFullHistorySyncedRef.current = smsFullHistorySynced;
+		try {
+			window.localStorage.setItem(STORAGE_KEYS.smsFullHistorySynced, JSON.stringify(smsFullHistorySynced));
+		} catch {}
+	}, [smsFullHistorySynced]);
+	import_react.useEffect(() => {
+		smsGrantedRef.current = smsPermissionGranted;
+	}, [smsPermissionGranted]);
 	import_react.useEffect(() => {
 		privacyRef.current = privacySettings;
 	}, [privacySettings]);
@@ -24987,29 +25189,68 @@ function App() {
 			setToastMessage((prev) => prev === msg ? null : prev);
 		}, 2800);
 	};
+	const refreshAndroidSmsSilently = async () => {
+		if (!nativeAndroid || !smsGrantedRef.current || smsSyncInFlightRef.current) return;
+		if (!smsFullHistorySyncedRef.current) {
+			syncAndroidSms(false);
+			return;
+		}
+		try {
+			const rawMessages = await readNativeSmsInbox(250);
+			if (rawMessages.length === 0) return;
+			setThreads((prev) => {
+				const { threads: merged, addedCount } = mergeNativeSmsIntoThreads(prev, rawMessages, rulesRef.current);
+				return addedCount > 0 ? merged : prev;
+			});
+		} catch {}
+	};
 	const syncAndroidSms = async (promptIfNeeded) => {
-		if (!nativeAndroid) return;
+		if (!nativeAndroid || smsSyncInFlightRef.current) return;
+		smsSyncInFlightRef.current = true;
 		setSmsSyncing(true);
 		try {
 			const status = promptIfNeeded ? await requestSmsPermissions() : await getSmsPermissionStatus();
 			const granted = status?.sms === "granted";
 			setSmsPermissionGranted(granted);
+			smsGrantedRef.current = granted;
 			setIsDefaultSms(Boolean(status?.isDefaultSmsApp));
 			if (!granted) {
+				setSmsSynced(false);
+				setSmsFullHistorySynced(false);
 				if (promptIfNeeded) showToast("Grant SMS permission to load real messages");
 				return;
 			}
-			const rawMessages = await readNativeSmsInbox(250);
+			const rawMessages = await readAllNativeSmsInbox({
+				batchSize: 500,
+				onProgress: (loaded, total) => {
+					setSmsSyncProgress({
+						loaded,
+						total
+					});
+				}
+			});
 			if (rawMessages.length > 0) {
-				const mapped = mapNativeSmsToThreads(rawMessages, rules);
-				setThreads(mapped);
-				setSelectedThreadId((prev) => mapped.some((t) => t.id === prev) ? prev : mapped[0]?.id ?? null);
-				showToast(`Synced ${rawMessages.length} real SMS messages`);
-			} else showToast("No SMS messages found on device");
+				if (smsSyncedRef.current && !promptIfNeeded) {
+					setThreads((prev) => {
+						const { threads: merged, addedCount } = mergeNativeSmsIntoThreads(prev, rawMessages, rulesRef.current);
+						return addedCount > 0 ? merged : prev;
+					});
+					if (!smsFullHistorySyncedRef.current) showToast(`Synced full history (${rawMessages.length.toLocaleString()} SMS messages)`);
+				} else {
+					const mapped = mapNativeSmsToThreads(rawMessages, rulesRef.current);
+					setThreads(mapped);
+					setSelectedThreadId((prev) => mapped.some((t) => t.id === prev) ? prev : mapped[0]?.id ?? null);
+					showToast(`Synced all ${rawMessages.length.toLocaleString()} SMS messages`);
+				}
+			} else if (promptIfNeeded) showToast("No SMS messages found on device");
+			setSmsSynced(true);
+			setSmsFullHistorySynced(true);
 		} catch (err) {
-			showToast(err instanceof Error ? err.message : "Unable to sync Android SMS");
+			if (promptIfNeeded) showToast(err instanceof Error ? err.message : "Unable to sync Android SMS");
 		} finally {
+			smsSyncInFlightRef.current = false;
 			setSmsSyncing(false);
+			setSmsSyncProgress(null);
 		}
 	};
 	const handleRequestDefaultSms = async () => {
@@ -25024,7 +25265,8 @@ function App() {
 	};
 	import_react.useEffect(() => {
 		if (!nativeAndroid) return;
-		let cleanup = () => {};
+		let cleanupSms = () => {};
+		let cleanupInbox = () => {};
 		syncAndroidSms(false);
 		listenForIncomingSms((sms) => {
 			setThreads((prev) => {
@@ -25049,8 +25291,9 @@ function App() {
 				if (existingIdx >= 0) return prev.map((t, idx) => idx === existingIdx ? {
 					...t,
 					senderName: sms.contactName?.trim() || t.senderName,
-					category: cls.category,
-					classificationReason: cls.meta.reason,
+					archived: false,
+					category: t.categoryLockedByRule ? t.category : cls.category,
+					classificationReason: t.categoryLockedByRule ? t.classificationReason : cls.meta.reason,
 					unreadCount: t.unreadCount + 1,
 					messages: [...t.messages, newMsg]
 				} : t);
@@ -25068,9 +25311,22 @@ function App() {
 			});
 			showToast(`New SMS from ${sms.contactName?.trim() || sms.address}`);
 		}).then((unsub) => {
-			cleanup = unsub;
+			cleanupSms = unsub;
 		});
-		return () => cleanup();
+		listenForSmsInboxChanges(() => {
+			refreshAndroidSmsSilently();
+		}).then((unsub) => {
+			cleanupInbox = unsub;
+		});
+		const handleVisibilityChange = () => {
+			if (document.visibilityState === "visible") refreshAndroidSmsSilently();
+		};
+		document.addEventListener("visibilitychange", handleVisibilityChange);
+		return () => {
+			cleanupSms();
+			cleanupInbox();
+			document.removeEventListener("visibilitychange", handleVisibilityChange);
+		};
 	}, [nativeAndroid]);
 	const handleSelectThread = (id) => {
 		setSelectedThreadId(id);
@@ -25520,9 +25776,21 @@ function App() {
 				isInstallable,
 				onQuickInstall: install
 			}),
-			nativeAndroid && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			nativeAndroid && smsSyncing && smsSyncProgress && smsSynced && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "bg-teal-50 border-b border-teal-200 px-4 py-1.5 flex items-center justify-between gap-2 text-xs text-teal-950 shrink-0",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
+					"Syncing full message history… ",
+					smsSyncProgress.loaded.toLocaleString(),
+					" / ",
+					smsSyncProgress.total.toLocaleString()
+				] }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+					className: "font-mono tabular-nums text-teal-800",
+					children: smsSyncProgress.total > 0 ? `${Math.min(100, Math.round(smsSyncProgress.loaded / smsSyncProgress.total * 100))}%` : ""
+				})]
+			}),
+			nativeAndroid && !smsSynced && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "bg-teal-50 border-b border-teal-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-teal-950 shrink-0",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: smsPermissionGranted ? isDefaultSms ? "Connected to real Android SMS (Default SMS app)" : "Connected to real Android SMS" : "Android SMS bridge ready — grant permission to load real messages" }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: smsSyncing && smsSyncProgress ? `Syncing all SMS history (${smsSyncProgress.loaded.toLocaleString()} / ${smsSyncProgress.total.toLocaleString()})…` : smsPermissionGranted ? isDefaultSms ? "Connected to real Android SMS (Default SMS app)" : "Connected to real Android SMS" : "Android SMS bridge ready — grant permission to load real messages" }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex items-center gap-2 shrink-0",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",

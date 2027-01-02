@@ -34,6 +34,25 @@ interface PostlineSmsNativePlugin {
   sendSms(options: { phoneNumber: string; text: string; subscriptionId?: number }): Promise<{ sent: boolean }>;
   deleteSmsThread(options: { address: string }): Promise<{ deleted: number }>;
   deleteSmsMessage(options: { id: string }): Promise<{ deleted: number }>;
+  getNotificationPermissionStatus(): Promise<{
+    state: 'granted' | 'denied' | 'default';
+    enabledInSystem: boolean;
+  }>;
+  requestNotificationPermission(): Promise<{
+    state: 'granted' | 'denied' | 'default';
+    enabledInSystem: boolean;
+  }>;
+  showMessageNotification(options: {
+    senderName: string;
+    senderHandle: string;
+    body: string;
+    channel: 'sms' | 'chat';
+    timestamp?: number;
+    skipDedup?: boolean;
+  }): Promise<{ shown: boolean }>;
+  clearNotification(options: { senderHandle: string }): Promise<void>;
+  setActiveConversation(options: { senderHandle?: string | null; visible: boolean }): Promise<void>;
+  consumePendingNotificationTap(): Promise<{ senderHandle?: string; channel?: 'sms' | 'chat' }>;
   addListener(
     eventName: 'smsReceived',
     listenerFunc: (sms: NativeSmsRecord) => void
@@ -41,6 +60,18 @@ interface PostlineSmsNativePlugin {
   addListener(
     eventName: 'smsInboxChanged',
     listenerFunc: () => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'notificationTapped',
+    listenerFunc: (payload: { senderHandle: string; channel: 'sms' | 'chat' }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'notificationMarkedRead',
+    listenerFunc: (payload: { senderHandle: string; channel: 'sms' | 'chat' }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'notificationInlineReply',
+    listenerFunc: (payload: { senderHandle: string; channel: 'sms' | 'chat'; text: string }) => void
   ): Promise<PluginListenerHandle>;
 }
 
@@ -186,4 +217,121 @@ export async function listenForSmsInboxChanges(
   return () => {
     void handle.remove();
   };
+}
+
+export async function getNativeNotificationStatus(): Promise<{
+  state: 'granted' | 'denied' | 'default';
+  enabledInSystem: boolean;
+} | null> {
+  if (!isNativeAndroid() || !Capacitor.isPluginAvailable('PostlineSms')) return null;
+  try {
+    return await PostlineSms.getNotificationPermissionStatus();
+  } catch {
+    return null;
+  }
+}
+
+export async function requestNativeNotificationPermission(): Promise<{
+  state: 'granted' | 'denied' | 'default';
+  enabledInSystem: boolean;
+} | null> {
+  if (!isNativeAndroid() || !Capacitor.isPluginAvailable('PostlineSms')) return null;
+  try {
+    return await PostlineSms.requestNotificationPermission();
+  } catch {
+    return null;
+  }
+}
+
+export async function showNativeMessageNotification(options: {
+  senderName: string;
+  senderHandle: string;
+  body: string;
+  channel: 'sms' | 'chat';
+  timestamp?: number;
+  skipDedup?: boolean;
+}): Promise<boolean> {
+  if (!isNativeAndroid() || !Capacitor.isPluginAvailable('PostlineSms')) return false;
+  try {
+    const res = await PostlineSms.showMessageNotification(options);
+    return Boolean(res?.shown);
+  } catch {
+    return false;
+  }
+}
+
+export async function clearNativeNotification(senderHandle: string): Promise<void> {
+  if (!isNativeAndroid() || !senderHandle.trim() || !Capacitor.isPluginAvailable('PostlineSms')) return;
+  try {
+    await PostlineSms.clearNotification({ senderHandle: senderHandle.trim() });
+  } catch {
+    // Ignore on older APK builds without this method
+  }
+}
+
+export async function setNativeActiveConversation(
+  senderHandle: string | null,
+  visible: boolean
+): Promise<void> {
+  if (!isNativeAndroid() || !Capacitor.isPluginAvailable('PostlineSms')) return;
+  try {
+    await PostlineSms.setActiveConversation({ senderHandle, visible });
+  } catch {
+    // Ignore on older APK builds without this method
+  }
+}
+
+export async function consumePendingNotificationTap(): Promise<{
+  senderHandle?: string;
+  channel?: 'sms' | 'chat';
+} | null> {
+  if (!isNativeAndroid() || !Capacitor.isPluginAvailable('PostlineSms')) return null;
+  try {
+    const res = await PostlineSms.consumePendingNotificationTap();
+    return res?.senderHandle ? res : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function listenForNotificationTaps(
+  onTap: (payload: { senderHandle: string; channel: 'sms' | 'chat' }) => void
+): Promise<() => void> {
+  if (!isNativeAndroid() || !Capacitor.isPluginAvailable('PostlineSms')) return () => {};
+  try {
+    const handle = await PostlineSms.addListener('notificationTapped', onTap);
+    return () => {
+      void handle.remove();
+    };
+  } catch {
+    return () => {};
+  }
+}
+
+export async function listenForNotificationMarkRead(
+  onMarkRead: (payload: { senderHandle: string; channel: 'sms' | 'chat' }) => void
+): Promise<() => void> {
+  if (!isNativeAndroid() || !Capacitor.isPluginAvailable('PostlineSms')) return () => {};
+  try {
+    const handle = await PostlineSms.addListener('notificationMarkedRead', onMarkRead);
+    return () => {
+      void handle.remove();
+    };
+  } catch {
+    return () => {};
+  }
+}
+
+export async function listenForNotificationInlineReply(
+  onReply: (payload: { senderHandle: string; channel: 'sms' | 'chat'; text: string }) => void
+): Promise<() => void> {
+  if (!isNativeAndroid() || !Capacitor.isPluginAvailable('PostlineSms')) return () => {};
+  try {
+    const handle = await PostlineSms.addListener('notificationInlineReply', onReply);
+    return () => {
+      void handle.remove();
+    };
+  } catch {
+    return () => {};
+  }
 }

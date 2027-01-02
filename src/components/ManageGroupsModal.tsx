@@ -279,7 +279,7 @@ export function ManageGroupsModal({
         </div>
 
         <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 shrink-0">
-          Built-in folders (OTP, Family, Friends, Banks, Promo, Spam) are always kept.
+          Built-in folders (OTP, Family, Friends, Others, Banks, Company &amp; Promo, Spam) are always kept.
         </div>
       </div>
     </div>

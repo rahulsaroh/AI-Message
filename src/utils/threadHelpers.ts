@@ -26,15 +26,27 @@ export function getLatestMessage(thread: MessageThread) {
   return thread.messages[thread.messages.length - 1];
 }
 
-export function reclassifyThreads(threads: MessageThread[], rules: ClassificationRule[]): MessageThread[] {
+export function reclassifyThreads(
+  threads: MessageThread[],
+  rules: ClassificationRule[],
+  savedContactKeys?: Set<string>
+): MessageThread[] {
   return threads.map((thread) => {
     const latestIncoming = [...thread.messages].reverse().find((m) => m.direction === 'incoming') ?? getLatestMessage(thread);
     if (!latestIncoming) return thread;
+    const digits = thread.senderHandle.replace(/\D/g, '');
+    const key = digits.length >= 10 ? digits.slice(-10) : thread.senderHandle.trim().toLowerCase();
+    const isSavedContact =
+      thread.isSavedContact === true ||
+      thread.relationship === 'family' ||
+      thread.relationship === 'friend' ||
+      Boolean(savedContactKeys && savedContactKeys.has(key));
     const result = classifyMessage({
       senderName: thread.senderName,
       senderHandle: thread.senderHandle,
       text: latestIncoming.text,
       relationship: thread.relationship,
+      isSavedContact,
       customRules: rules,
     });
     const updatedMessages = thread.messages.map((msg) => {
@@ -44,12 +56,14 @@ export function reclassifyThreads(threads: MessageThread[], rules: Classificatio
         senderHandle: thread.senderHandle,
         text: msg.text,
         relationship: thread.relationship,
+        isSavedContact,
         customRules: rules,
       });
       return { ...msg, meta: msgResult.meta };
     });
     return {
       ...thread,
+      isSavedContact: thread.isSavedContact ?? (savedContactKeys?.has(key) ? true : undefined),
       category: result.category,
       categoryLockedByRule: Boolean(result.meta.matchedRuleId),
       classificationReason: result.meta.reason,
@@ -64,6 +78,7 @@ export function countUnreadByCategory(threads: MessageThread[]): Record<string, 
     otp: 0,
     family: 0,
     friends: 0,
+    others: 0,
     bank: 0,
     promo: 0,
     spam: 0,

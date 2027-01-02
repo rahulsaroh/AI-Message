@@ -52,7 +52,7 @@ export function RulesView({
             Auto-Grouping Rules
           </h1>
           <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed max-w-2xl">
-            Rules run entirely on your device in priority order: sender overrides first, then custom keywords, followed by spam, OTP, bank, family, and promo detectors. Updating a rule re-sorts your inbox immediately.
+            Rules run entirely on your device in priority order: sender overrides first (including permanent Family moves), then custom keywords, followed by spam, OTP, bank, family, company &amp; promo, saved-contact friends, and others. Updating a rule re-sorts your inbox immediately.
           </p>
         </div>
 

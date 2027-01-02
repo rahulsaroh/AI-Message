@@ -306,10 +306,26 @@ const RAW_SEED_THREADS: RawThreadSeed[] = [
       },
     ],
   },
+  {
+    id: 't-other-unsaved',
+    senderName: '+1 415 555 0194',
+    senderHandle: '+14155550194',
+    channel: 'sms',
+    unreadCount: 1,
+    messages: [
+      {
+        id: 'm-other-1',
+        text: 'Hi, is this still available? Got your number from the neighborhood board.',
+        timestamp: minsAgo(36),
+        direction: 'incoming',
+      },
+    ],
+  },
 ];
 
 export function buildSeedThreads(rules: ClassificationRule[] = INITIAL_CUSTOM_RULES): MessageThread[] {
   return RAW_SEED_THREADS.map((raw) => {
+    const isSavedContact = raw.relationship === 'family' || raw.relationship === 'friend';
     const classifiedMessages = raw.messages.map((m) => {
       if (m.direction !== 'incoming') {
         return { ...m, channel: m.channel ?? raw.channel };
@@ -319,6 +335,7 @@ export function buildSeedThreads(rules: ClassificationRule[] = INITIAL_CUSTOM_RU
         senderHandle: raw.senderHandle,
         text: m.text,
         relationship: raw.relationship,
+        isSavedContact,
         customRules: rules,
       });
       return { ...m, channel: m.channel ?? raw.channel, meta: res.meta };
@@ -330,6 +347,7 @@ export function buildSeedThreads(rules: ClassificationRule[] = INITIAL_CUSTOM_RU
       senderHandle: raw.senderHandle,
       text: latestIncoming.text,
       relationship: raw.relationship,
+      isSavedContact,
       customRules: rules,
     });
 
@@ -344,6 +362,7 @@ export function buildSeedThreads(rules: ClassificationRule[] = INITIAL_CUSTOM_RU
       avatarUrl: raw.avatarUrl,
       isGroup: raw.isGroup,
       relationship: raw.relationship,
+      isSavedContact,
       unreadCount: raw.unreadCount,
       messages: classifiedMessages,
     };

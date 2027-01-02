@@ -1,4 +1,4 @@
-export type BuiltInCategory = 'otp' | 'family' | 'friends' | 'bank' | 'promo' | 'spam';
+export type BuiltInCategory = 'otp' | 'family' | 'friends' | 'others' | 'bank' | 'promo' | 'spam';
 
 export type CustomGroupId = `custom:${string}`;
 
@@ -45,7 +45,7 @@ export interface PrivacySettings {
   pinSalt?: string;
 }
 
-export type RetentionWindow = 'off' | '15m' | '1h' | '24h' | '7d' | '30d';
+export type RetentionWindow = 'off' | '15m' | '1h' | '24h' | '3d' | '7d' | '15d' | '30d';
 
 export type TrashRetentionDays = 7 | 14 | 30;
 
@@ -63,10 +63,13 @@ export interface QuickResponse {
   text: string;
 }
 
+export type ThemeMode = 'light' | 'dark' | 'system';
+
 export interface AppSettings {
   otpAutoDelete: RetentionWindow;
   promoAutoDelete: RetentionWindow;
   spamAutoDelete: RetentionWindow;
+  groupAutoDelete: Record<string, RetentionWindow>;
   trashEnabled: boolean;
   trashRetentionDays: TrashRetentionDays;
   stripImageLocation: boolean;
@@ -77,6 +80,9 @@ export interface AppSettings {
   mutedSimIds: number[];
   uiScale: number;
   pinchZoomEnabled: boolean;
+  messagePopupsEnabled: boolean;
+  messageSoundEnabled: boolean;
+  themeMode: ThemeMode;
 }
 
 export interface IncomingCallInvite {
@@ -215,6 +221,7 @@ export interface MessageThread {
   avatarUrl?: string;
   isGroup?: boolean;
   relationship?: 'family' | 'friend';
+  isSavedContact?: boolean;
   unreadCount: number;
   pinned?: boolean;
   muted?: boolean;

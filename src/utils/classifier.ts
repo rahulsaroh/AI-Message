@@ -12,6 +12,7 @@ export interface ClassifyInput {
   senderHandle: string;
   text: string;
   relationship?: 'family' | 'friend';
+  isSavedContact?: boolean;
   customRules?: ClassificationRule[];
 }
 
@@ -24,6 +25,7 @@ export const BUILT_IN_CATEGORIES: BuiltInCategory[] = [
   'otp',
   'family',
   'friends',
+  'others',
   'bank',
   'promo',
   'spam',
@@ -33,17 +35,19 @@ export const CATEGORY_LABELS: Record<BuiltInCategory, string> = {
   otp: 'OTP',
   family: 'Family',
   friends: 'Friends',
+  others: 'Others',
   bank: 'Banks',
-  promo: 'Promo',
+  promo: 'Company & Promo',
   spam: 'Spam',
 };
 
 export const CATEGORY_DESCRIPTIONS: Record<BuiltInCategory, string> = {
   otp: 'One-time login codes and verification pins',
-  family: 'Direct messages and group chats with family',
-  friends: 'Personal SMS and encrypted chats with friends',
+  family: 'Contacts moved from Friends stay here permanently',
+  friends: 'Saved contacts stored in your phone',
+  others: 'Unsaved numbers and other personal messages',
   bank: 'Card charges, UPI transfers, deposits, and balances',
-  promo: 'Offers, coupons, and retail shipping updates',
+  promo: 'Company updates, deliveries, flights, and promotions',
   spam: 'Suspected phishing links, scams, and cold blasts',
 };
 
@@ -86,7 +90,21 @@ const BANK_MERCHANT_REGEX = /\b(?:at|to|from)\s+([A-Z][A-Za-z0-9 &.'-]{2,32}?)(?
 
 const PROMO_REGEX = /\b(sale|discount|%\s*off|flat\s+\d+%|coupon|promo\s*code|limited\s+offer|deal\s+of\s+the\s+day|flash\s+sale|free\s+shipping|order\s+shipped|out\s+for\s+delivery|delivered today|unsubscribe|reply\s+stop)\b/i;
 
+const COMPANY_UPDATE_REGEX = /\b(flight|pnr|boarding|gate\s+[a-z0-9]+|booking\s+(?:confirmed|id)|tracking\s+(?:id|no|number)|package|parcel|courier|shipped|delivery|appointment|reminder|invoice|receipt|bill\s+(?:generated|due|amount)|recharge|plan\s+(?:expires|expiring|activated)|subscription|policy|ticket|support\s+team|customer\s+care|dear\s+customer|do\s+not\s+reply|no-?reply|status:\s*on\s*time|confirmed\.|scheduled\s+for)\b/i;
+
 const FAMILY_NAMES_REGEX = /\b(mom|mum|mother|dad|father|sister|brother|bro|sis|aunt|uncle|grandma|grandpa|home group|family)\b/i;
+
+export function isBusinessSenderId(senderHandle: string): boolean {
+  const trimmed = senderHandle.trim();
+  if (!trimmed || trimmed.startsWith('@')) return false;
+  // Standard personal phone numbers (7+ digits, optionally with +, spaces, dashes, parens)
+  const digitsOnly = trimmed.replace(/\D/g, '');
+  if (/^[\d\s+\-().]+$/.test(trimmed)) {
+    return digitsOnly.length > 0 && digitsOnly.length <= 6;
+  }
+  // Alphanumeric SMS header / brand sender ID (e.g. VM-HDFCBK, AD-AIRTEL, ZOMATO, GITHUB)
+  return /^[A-Za-z0-9_-]{3,15}$/.test(trimmed) && /[A-Za-z]/.test(trimmed);
+}
 
 export function extractOtpCode(text: string): string | undefined {
   const structured = text.match(OTP_CODE_REGEX);
@@ -214,7 +232,7 @@ export function upsertSenderAutoRouteRule(
 }
 
 export function classifyMessage(input: ClassifyInput): ClassifyResult {
-  const { senderName, senderHandle, text, relationship, customRules = [] } = input;
+  const { senderName, senderHandle, text, relationship, isSavedContact, customRules = [] } = input;
   const normalizedText = text.toLowerCase();
 
   // 1. Custom sender override rules always win (e.g. user moved or dragged a thread manually)
@@ -307,34 +325,52 @@ export function classifyMessage(input: ClassifyInput): ClassifyResult {
     };
   }
 
-  // 6. Family contacts
-  if (relationship === 'family' || FAMILY_NAMES_REGEX.test(senderName)) {
+  // 6. Family contacts (explicitly moved or labeled saved contacts)
+  if (relationship === 'family' || (isSavedContact !== false && FAMILY_NAMES_REGEX.test(senderName))) {
     return {
       category: 'family',
       meta: {
-        reason: relationship === 'family' ? 'Saved family contact' : 'Matched family contact label',
+        reason: relationship === 'family' ? 'Moved to Family permanently' : 'Matched family contact label',
         confidence: 'high',
       },
     };
   }
 
-  // 7. Promotions & delivery updates
-  if (PROMO_REGEX.test(text)) {
+  // 7. Company & Promo (offers, deliveries, flights, service alerts, and business sender IDs)
+  const isPromo = PROMO_REGEX.test(text);
+  const isCompanyUpdate = COMPANY_UPDATE_REGEX.test(text);
+  const isBusinessSender = !isSavedContact && relationship !== 'friend' && isBusinessSenderId(senderHandle);
+  if (isPromo || (!isSavedContact && relationship !== 'friend' && (isCompanyUpdate || isBusinessSender))) {
     return {
       category: 'promo',
       meta: {
-        reason: 'Matched offer or delivery keywords',
-        confidence: 'medium',
+        reason: isPromo
+          ? 'Matched promotional or delivery keywords'
+          : isCompanyUpdate
+          ? 'Matched company or service update'
+          : 'Detected company sender ID',
+        confidence: isPromo || isCompanyUpdate ? 'high' : 'medium',
       },
     };
   }
 
-  // 8. Friends / personal conversations fallback
+  // 8. Friends (strictly saved contacts from your phone)
+  if (isSavedContact === true || relationship === 'friend') {
+    return {
+      category: 'friends',
+      meta: {
+        reason: 'Saved contact in your phone',
+        confidence: 'high',
+      },
+    };
+  }
+
+  // 9. Others (unsaved numbers & other personal messages)
   return {
-    category: 'friends',
+    category: 'others',
     meta: {
-      reason: relationship === 'friend' ? 'Saved friend contact' : 'Personal conversation',
-      confidence: relationship === 'friend' ? 'high' : 'medium',
+      reason: 'Unsaved number — not in your contacts',
+      confidence: 'medium',
     },
   };
 }

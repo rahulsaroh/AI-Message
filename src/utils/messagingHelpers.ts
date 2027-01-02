@@ -16,7 +16,9 @@ export const RETENTION_WINDOW_MS: Record<RetentionWindow, number | null> = {
   '15m': 15 * 60 * 1000,
   '1h': 60 * 60 * 1000,
   '24h': 24 * 60 * 60 * 1000,
+  '3d': 3 * 24 * 60 * 60 * 1000,
   '7d': 7 * 24 * 60 * 60 * 1000,
+  '15d': 15 * 24 * 60 * 60 * 1000,
   '30d': 30 * 24 * 60 * 60 * 1000,
 };
 
@@ -24,8 +26,10 @@ export const RETENTION_WINDOW_LABELS: Record<RetentionWindow, string> = {
   off: 'Never',
   '15m': '15 minutes',
   '1h': '1 hour',
-  '24h': '24 hours',
+  '24h': '1 day',
+  '3d': '3 days',
   '7d': '7 days',
+  '15d': '15 days',
   '30d': '30 days',
 };
 
@@ -33,6 +37,15 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   otpAutoDelete: '24h',
   promoAutoDelete: 'off',
   spamAutoDelete: 'off',
+  groupAutoDelete: {
+    otp: '24h',
+    family: 'off',
+    friends: 'off',
+    others: 'off',
+    bank: 'off',
+    promo: 'off',
+    spam: 'off',
+  },
   trashEnabled: true,
   trashRetentionDays: 30,
   stripImageLocation: true,
@@ -43,7 +56,41 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   mutedSimIds: [],
   uiScale: 1,
   pinchZoomEnabled: true,
+  messagePopupsEnabled: true,
+  messageSoundEnabled: true,
+  themeMode: 'light',
 };
+
+export function getGroupRetentionWindow(
+  settings: AppSettings,
+  category: MessageCategory
+): RetentionWindow {
+  const configured = settings.groupAutoDelete?.[category];
+  if (configured && configured in RETENTION_WINDOW_MS) {
+    return configured;
+  }
+  if (category === 'otp') return settings.otpAutoDelete ?? 'off';
+  if (category === 'promo') return settings.promoAutoDelete ?? 'off';
+  if (category === 'spam') return settings.spamAutoDelete ?? 'off';
+  return 'off';
+}
+
+export function setGroupRetentionWindow(
+  settings: AppSettings,
+  category: MessageCategory,
+  window: RetentionWindow
+): AppSettings {
+  return {
+    ...settings,
+    groupAutoDelete: {
+      ...(settings.groupAutoDelete ?? {}),
+      [category]: window,
+    },
+    ...(category === 'otp' ? { otpAutoDelete: window } : {}),
+    ...(category === 'promo' ? { promoAutoDelete: window } : {}),
+    ...(category === 'spam' ? { spamAutoDelete: window } : {}),
+  };
+}
 
 export interface BankTransactionItem {
   id: string;
@@ -247,33 +294,27 @@ export function applyRetentionSettings(
   removedOtp: number;
   removedPromo: number;
   removedSpam: number;
+  removedByCategory: Record<string, number>;
   totalRemoved: number;
 } {
-  const cutoffs: Partial<Record<MessageCategory, number>> = {};
-  const otpMs = RETENTION_WINDOW_MS[settings.otpAutoDelete];
-  const promoMs = RETENTION_WINDOW_MS[settings.promoAutoDelete];
-  const spamMs = RETENTION_WINDOW_MS[settings.spamAutoDelete];
-  if (otpMs !== null) cutoffs.otp = otpMs;
-  if (promoMs !== null) cutoffs.promo = promoMs;
-  if (spamMs !== null) cutoffs.spam = spamMs;
-
-  if (Object.keys(cutoffs).length === 0) {
-    return { threads, removedOtp: 0, removedPromo: 0, removedSpam: 0, totalRemoved: 0 };
-  }
-
   let removedOtp = 0;
   let removedPromo = 0;
   let removedSpam = 0;
+  let totalRemoved = 0;
+  const removedByCategory: Record<string, number> = {};
   const nextThreads: MessageThread[] = [];
 
   for (const thread of threads) {
-    const maxAgeMs = cutoffs[thread.category];
-    if (maxAgeMs === undefined) {
+    const window = getGroupRetentionWindow(settings, thread.category);
+    const maxAgeMs = RETENTION_WINDOW_MS[window];
+    if (maxAgeMs === null) {
       nextThreads.push(thread);
       continue;
     }
     const kept = thread.messages.filter((msg) => {
       if (msg.direction === 'incoming' && !msg.starred && now - msg.timestamp >= maxAgeMs) {
+        totalRemoved += 1;
+        removedByCategory[thread.category] = (removedByCategory[thread.category] ?? 0) + 1;
         if (thread.category === 'otp') removedOtp += 1;
         else if (thread.category === 'promo') removedPromo += 1;
         else if (thread.category === 'spam') removedSpam += 1;
@@ -290,12 +331,12 @@ export function applyRetentionSettings(
     }
   }
 
-  const totalRemoved = removedOtp + removedPromo + removedSpam;
   return {
     threads: totalRemoved > 0 ? nextThreads : threads,
     removedOtp,
     removedPromo,
     removedSpam,
+    removedByCategory,
     totalRemoved,
   };
 }

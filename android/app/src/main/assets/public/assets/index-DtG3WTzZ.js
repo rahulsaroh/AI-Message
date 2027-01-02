@@ -11323,6 +11323,19 @@ var Archive = createLucideIcon("archive", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ArrowDownLeft = createLucideIcon("arrow-down-left", [["path", {
+	d: "M17 7 7 17",
+	key: "15tmo1"
+}], ["path", {
+	d: "M17 17H7V7",
+	key: "1org7z"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var ArrowLeft = createLucideIcon("arrow-left", [["path", {
 	d: "m12 19-7-7 7-7",
 	key: "1l729n"
@@ -11342,6 +11355,19 @@ var ArrowRight = createLucideIcon("arrow-right", [["path", {
 }], ["path", {
 	d: "m12 5 7 7-7 7",
 	key: "xquz4c"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ArrowUpRight = createLucideIcon("arrow-up-right", [["path", {
+	d: "M7 7h10v10",
+	key: "1tivn9"
+}], ["path", {
+	d: "M7 17 17 7",
+	key: "1vkiza"
 }]]);
 /**
 * @license lucide-react v0.546.0 - ISC
@@ -11410,6 +11436,30 @@ var Camera = createLucideIcon("camera", [["path", {
 	r: "3",
 	key: "1vg3eu"
 }]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ChartColumn = createLucideIcon("chart-column", [
+	["path", {
+		d: "M3 3v16a2 2 0 0 0 2 2h16",
+		key: "c24i48"
+	}],
+	["path", {
+		d: "M18 17V9",
+		key: "2bz60n"
+	}],
+	["path", {
+		d: "M13 17V5",
+		key: "1frdt8"
+	}],
+	["path", {
+		d: "M8 17v-3",
+		key: "17ska0"
+	}]
+]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -12209,6 +12259,16 @@ var Monitor = createLucideIcon("monitor", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Moon = createLucideIcon("moon", [["path", {
+	d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
+	key: "kfwtm"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Package = createLucideIcon("package", [
 	["path", {
 		d: "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z",
@@ -12802,6 +12862,52 @@ var Star = createLucideIcon("star", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Sun = createLucideIcon("sun", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "4",
+		key: "4exip2"
+	}],
+	["path", {
+		d: "M12 2v2",
+		key: "tus03m"
+	}],
+	["path", {
+		d: "M12 20v2",
+		key: "1lh1kg"
+	}],
+	["path", {
+		d: "m4.93 4.93 1.41 1.41",
+		key: "149t6j"
+	}],
+	["path", {
+		d: "m17.66 17.66 1.41 1.41",
+		key: "ptbguv"
+	}],
+	["path", {
+		d: "M2 12h2",
+		key: "1t8f8n"
+	}],
+	["path", {
+		d: "M20 12h2",
+		key: "1q8mjw"
+	}],
+	["path", {
+		d: "m6.34 17.66-1.41 1.41",
+		key: "1m8zz5"
+	}],
+	["path", {
+		d: "m19.07 4.93-1.41 1.41",
+		key: "1shlcs"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Tag = createLucideIcon("tag", [["path", {
 	d: "M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z",
 	key: "vktsd0"
@@ -12890,6 +12996,26 @@ var TriangleAlert = createLucideIcon("triangle-alert", [
 	["path", {
 		d: "M12 17h.01",
 		key: "p32p05"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Upload = createLucideIcon("upload", [
+	["path", {
+		d: "M12 3v12",
+		key: "1x0j5s"
+	}],
+	["path", {
+		d: "m17 8-5-5-5 5",
+		key: "7q97r8"
+	}],
+	["path", {
+		d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+		key: "ih7n3h"
 	}]
 ]);
 /**
@@ -13374,6 +13500,13 @@ function Avatar({ name, category, src, size = "md" }) {
 			"aria-hidden": "true"
 		})
 	});
+	if (category === "others") return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: `${dim} shrink-0 rounded-full bg-slate-100 text-slate-600 border border-slate-200/80 flex items-center justify-center`,
+		children: /* @__PURE__ */ import_jsx_runtime.jsx(User, {
+			className: "h-4 w-4",
+			"aria-hidden": "true"
+		})
+	});
 	const initials = getInitials(safeName);
 	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: `${dim} shrink-0 rounded-full bg-slate-200/80 text-slate-700 font-semibold flex items-center justify-center`,
@@ -13502,6 +13635,673 @@ function AttachmentSheet({ open, quickResponses, showQuickResponses, onToggleQui
 			})
 		})]
 	});
+}
+// src/utils/messagingHelpers.ts
+var QUICK_REACTION_EMOJIS = [
+	"👍",
+	"❤️",
+	"😂",
+	"😮",
+	"🙏"
+];
+var DEFAULT_OTP_MAX_AGE_MS = 9e5;
+var RETENTION_WINDOW_MS = {
+	off: null,
+	"15m": 9e5,
+	"1h": 36e5,
+	"24h": 864e5,
+	"3d": 2592e5,
+	"7d": 6048e5,
+	"15d": 1296e6,
+	"30d": 2592e6
+};
+var RETENTION_WINDOW_LABELS = {
+	off: "Never",
+	"15m": "15 minutes",
+	"1h": "1 hour",
+	"24h": "1 day",
+	"3d": "3 days",
+	"7d": "7 days",
+	"15d": "15 days",
+	"30d": "30 days"
+};
+var DEFAULT_APP_SETTINGS = {
+	otpAutoDelete: "24h",
+	promoAutoDelete: "off",
+	spamAutoDelete: "off",
+	groupAutoDelete: {
+		otp: "24h",
+		family: "off",
+		friends: "off",
+		others: "off",
+		bank: "off",
+		promo: "off",
+		spam: "off"
+	},
+	trashEnabled: true,
+	trashRetentionDays: 30,
+	stripImageLocation: true,
+	linkPreviewsEnabled: true,
+	linkPreviewsContactsOnly: true,
+	deleteFromCarrierSms: false,
+	defaultSimId: null,
+	mutedSimIds: [],
+	uiScale: 1,
+	pinchZoomEnabled: true,
+	messagePopupsEnabled: true,
+	messageSoundEnabled: true,
+	themeMode: "light"
+};
+function getGroupRetentionWindow(settings, category) {
+	const configured = settings.groupAutoDelete?.[category];
+	if (configured && configured in RETENTION_WINDOW_MS) return configured;
+	if (category === "otp") return settings.otpAutoDelete ?? "off";
+	if (category === "promo") return settings.promoAutoDelete ?? "off";
+	if (category === "spam") return settings.spamAutoDelete ?? "off";
+	return "off";
+}
+function setGroupRetentionWindow(settings, category, window) {
+	return {
+		...settings,
+		groupAutoDelete: {
+			...settings.groupAutoDelete ?? {},
+			[category]: window
+		},
+		...category === "otp" ? { otpAutoDelete: window } : {},
+		...category === "promo" ? { promoAutoDelete: window } : {},
+		...category === "spam" ? { spamAutoDelete: window } : {}
+	};
+}
+function parseCurrencyAmount(raw) {
+	if (!raw) return null;
+	const trimmed = raw.trim();
+	const currencyMatch = trimmed.match(/^(₹|\$|£|€|INR|USD|EUR|GBP|Rs\.?)/i);
+	const symbol = currencyMatch ? currencyMatch[1].replace(".", "").toUpperCase() : "$";
+	const currency = {
+		INR: "₹",
+		RS: "₹",
+		USD: "$",
+		EUR: "€",
+		GBP: "£"
+	}[symbol] ?? symbol;
+	const numeric = Number(trimmed.replace(/[^0-9.]/g, ""));
+	if (!Number.isFinite(numeric) || numeric <= 0) return null;
+	return {
+		value: numeric,
+		currency
+	};
+}
+function formatCurrency(value, currency = "$") {
+	const abs = Math.abs(value);
+	const formatted = abs.toLocaleString(void 0, {
+		minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
+		maximumFractionDigits: 2
+	});
+	return `${value < 0 ? "-" : ""}${currency}${formatted}`;
+}
+function extractBankSummary(threads) {
+	const transactions = [];
+	const currencyMap = /* @__PURE__ */ new Map();
+	for (const thread of threads) {
+		if (thread.category !== "bank" || thread.archived) continue;
+		for (const msg of thread.messages) {
+			if (msg.direction !== "incoming" || !msg.meta?.amount || !msg.meta.transactionType) continue;
+			const parsed = parseCurrencyAmount(msg.meta.amount);
+			if (!parsed) continue;
+			let bucket = currencyMap.get(parsed.currency);
+			if (!bucket) {
+				bucket = {
+					currency: parsed.currency,
+					totalCredit: 0,
+					totalDebit: 0,
+					netFlow: 0,
+					transactionCount: 0
+				};
+				currencyMap.set(parsed.currency, bucket);
+			}
+			if (msg.meta.transactionType === "credit") bucket.totalCredit += parsed.value;
+			else bucket.totalDebit += parsed.value;
+			bucket.netFlow = bucket.totalCredit - bucket.totalDebit;
+			bucket.transactionCount += 1;
+			transactions.push({
+				id: msg.id,
+				threadId: thread.id,
+				senderName: thread.senderName,
+				transactionType: msg.meta.transactionType,
+				amountValue: parsed.value,
+				amountLabel: formatCurrency(parsed.value, parsed.currency),
+				currency: parsed.currency,
+				merchant: msg.meta.merchant,
+				accountLast4: msg.meta.accountLast4,
+				timestamp: msg.timestamp
+			});
+		}
+	}
+	transactions.sort((a, b) => b.timestamp - a.timestamp);
+	const byCurrency = Array.from(currencyMap.values()).sort((a, b) => b.transactionCount - a.transactionCount);
+	const primary = byCurrency[0];
+	return {
+		totalCredit: primary?.totalCredit ?? 0,
+		totalDebit: primary?.totalDebit ?? 0,
+		netFlow: primary?.netFlow ?? 0,
+		currency: primary?.currency ?? "$",
+		transactionCount: transactions.length,
+		byCurrency,
+		transactions
+	};
+}
+var SHORTENER_DOMAINS = [
+	"bit.ly",
+	"tinyurl.com",
+	"t.co",
+	"goo.gl",
+	"ow.ly",
+	"is.gd",
+	"cutt.ly",
+	"rb.gy",
+	"shorturl.at"
+];
+var URGENT_PHISHING_RE = /\b(verify|suspended|kyc|claim|prize|winner|urgent|click here|locked|reward)\b/i;
+function detectSuspiciousLinks(text) {
+	if (!text) return [];
+	const urlMatches = text.match(/https?:\/\/[^\s)]+|www\.[^\s)]+/gi) ?? [];
+	const flagged = [];
+	for (const rawUrl of urlMatches) {
+		const lower = rawUrl.toLowerCase();
+		const isShortened = SHORTENER_DOMAINS.some((domain) => lower.includes(`//${domain}/`) || lower.startsWith(`www.${domain}/`));
+		const isIpUrl = /^https?:\/\/\d{1,3}(?:\.\d{1,3}){3}/.test(lower);
+		const isInsecureLogin = lower.startsWith("http://") && /(login|verify|bank|secure|kyc|account|pay)/i.test(lower);
+		const isSuspiciousTld = /\.(xyz|top|click|zip|mov|icu|buzz|loan)\b/i.test(lower);
+		const isUrgentWithLink = URGENT_PHISHING_RE.test(text);
+		if (isShortened || isIpUrl || isInsecureLogin || isSuspiciousTld || isUrgentWithLink) flagged.push(rawUrl);
+	}
+	return Array.from(new Set(flagged));
+}
+function countMessagesOlderThan(threads, category, window, now = Date.now()) {
+	const maxAgeMs = RETENTION_WINDOW_MS[window];
+	if (maxAgeMs === null) return 0;
+	let count = 0;
+	for (const thread of threads) {
+		if (thread.category !== category) continue;
+		for (const msg of thread.messages) if (msg.direction === "incoming" && !msg.starred && now - msg.timestamp >= maxAgeMs) count += 1;
+	}
+	return count;
+}
+function applyRetentionSettings(threads, settings, now = Date.now()) {
+	let removedOtp = 0;
+	let removedPromo = 0;
+	let removedSpam = 0;
+	let totalRemoved = 0;
+	const removedByCategory = {};
+	const nextThreads = [];
+	for (const thread of threads) {
+		const maxAgeMs = RETENTION_WINDOW_MS[getGroupRetentionWindow(settings, thread.category)];
+		if (maxAgeMs === null) {
+			nextThreads.push(thread);
+			continue;
+		}
+		const kept = thread.messages.filter((msg) => {
+			if (msg.direction === "incoming" && !msg.starred && now - msg.timestamp >= maxAgeMs) {
+				totalRemoved += 1;
+				removedByCategory[thread.category] = (removedByCategory[thread.category] ?? 0) + 1;
+				if (thread.category === "otp") removedOtp += 1;
+				else if (thread.category === "promo") removedPromo += 1;
+				else if (thread.category === "spam") removedSpam += 1;
+				return false;
+			}
+			return true;
+		});
+		if (kept.length > 0) nextThreads.push({
+			...thread,
+			unreadCount: Math.min(thread.unreadCount, kept.length),
+			messages: kept
+		});
+	}
+	return {
+		threads: totalRemoved > 0 ? nextThreads : threads,
+		removedOtp,
+		removedPromo,
+		removedSpam,
+		removedByCategory,
+		totalRemoved
+	};
+}
+function pruneExpiredOtps(threads, maxAgeMs = DEFAULT_OTP_MAX_AGE_MS, now = Date.now()) {
+	let removedCount = 0;
+	const nextThreads = [];
+	for (const thread of threads) {
+		if (thread.category !== "otp") {
+			nextThreads.push(thread);
+			continue;
+		}
+		const kept = thread.messages.filter((msg) => {
+			if (msg.direction === "incoming" && !msg.starred && now - msg.timestamp >= maxAgeMs) {
+				removedCount += 1;
+				return false;
+			}
+			return true;
+		});
+		if (kept.length > 0) nextThreads.push({
+			...thread,
+			unreadCount: Math.min(thread.unreadCount, kept.length),
+			messages: kept
+		});
+	}
+	return {
+		threads: nextThreads,
+		removedCount
+	};
+}
+function toggleReaction(existing, emoji, actorId) {
+	const list = existing ? existing.map((r) => ({
+		emoji: r.emoji,
+		by: [...r.by]
+	})) : [];
+	const idx = list.findIndex((r) => r.emoji === emoji);
+	if (idx === -1) {
+		list.push({
+			emoji,
+			by: [actorId]
+		});
+		return list;
+	}
+	const entry = list[idx];
+	if (entry.by.includes(actorId)) {
+		entry.by = entry.by.filter((id) => id !== actorId);
+		if (entry.by.length === 0) list.splice(idx, 1);
+	} else entry.by.push(actorId);
+	return list;
+}
+function getDueScheduledMessages(scheduled, now = Date.now()) {
+	const due = [];
+	const remaining = [];
+	for (const item of scheduled) if (item.sendAt <= now) due.push(item);
+	else remaining.push(item);
+	due.sort((a, b) => a.sendAt - b.sendAt);
+	remaining.sort((a, b) => a.sendAt - b.sendAt);
+	return {
+		due,
+		remaining
+	};
+}
+function getScheduledPresetTimestamp(preset, now = Date.now()) {
+	if (preset === "1m") return now + 6e4;
+	if (preset === "10m") return now + 6e5;
+	if (preset === "1h") return now + 36e5;
+	const d = new Date(now);
+	d.setDate(d.getDate() + 1);
+	d.setHours(9, 0, 0, 0);
+	return d.getTime();
+}
+function sortThreadsPinnedFirst(threads) {
+	return [...threads].sort((a, b) => {
+		const aPin = a.pinned ? 1 : 0;
+		const bPin = b.pinned ? 1 : 0;
+		if (aPin !== bPin) return bPin - aPin;
+		const at = a.messages[a.messages.length - 1]?.timestamp ?? 0;
+		return (b.messages[b.messages.length - 1]?.timestamp ?? 0) - at;
+	});
+}
+function formatVoiceDuration(sec) {
+	const clamped = Math.max(0, Math.floor(sec));
+	const m = Math.floor(clamped / 60);
+	const s = clamped % 60;
+	return `${m}:${String(s).padStart(2, "0")}`;
+}
+// src/utils/spendingInsights.ts
+var MONTH_NAMES = [
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec"
+];
+function buildSpendingInsights(threads, preferredCurrency) {
+	const summary = extractBankSummary(threads);
+	const availableCurrencies = summary.byCurrency.map((c) => c.currency);
+	const currency = preferredCurrency && availableCurrencies.includes(preferredCurrency) ? preferredCurrency : summary.currency;
+	const filtered = summary.transactions.filter((tx) => tx.currency === currency);
+	const merchantMap = /* @__PURE__ */ new Map();
+	const monthMap = /* @__PURE__ */ new Map();
+	let totalDebit = 0;
+	let totalCredit = 0;
+	let debitCount = 0;
+	let creditCount = 0;
+	for (const tx of filtered) {
+		const d = new Date(tx.timestamp);
+		const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+		const label = `${MONTH_NAMES[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`;
+		const monthBucket = monthMap.get(monthKey) ?? {
+			label,
+			debit: 0,
+			credit: 0
+		};
+		if (tx.transactionType === "debit") {
+			totalDebit += tx.amountValue;
+			debitCount += 1;
+			monthBucket.debit += tx.amountValue;
+			const merchantName = (tx.merchant || tx.senderName || "Other").trim();
+			const existing = merchantMap.get(merchantName) ?? {
+				total: 0,
+				count: 0
+			};
+			existing.total += tx.amountValue;
+			existing.count += 1;
+			merchantMap.set(merchantName, existing);
+		} else {
+			totalCredit += tx.amountValue;
+			creditCount += 1;
+			monthBucket.credit += tx.amountValue;
+		}
+		monthMap.set(monthKey, monthBucket);
+	}
+	const topMerchants = Array.from(merchantMap.entries()).map(([merchant, stats]) => ({
+		merchant,
+		currency,
+		totalSpent: stats.total,
+		count: stats.count,
+		sharePercent: totalDebit > 0 ? Math.round(stats.total / totalDebit * 100) : 0,
+		amountLabel: formatCurrency(stats.total, currency)
+	})).sort((a, b) => b.totalSpent - a.totalSpent).slice(0, 6);
+	const monthlyBuckets = Array.from(monthMap.entries()).sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([monthKey, val]) => ({
+		monthKey,
+		label: val.label,
+		currency,
+		debit: val.debit,
+		credit: val.credit
+	}));
+	return {
+		currency,
+		availableCurrencies,
+		totalDebit,
+		totalCredit,
+		netFlow: totalCredit - totalDebit,
+		averageDebit: debitCount > 0 ? totalDebit / debitCount : 0,
+		debitCount,
+		creditCount,
+		topMerchants,
+		monthlyBuckets
+	};
+}
+// src/components/SpendingInsightsModal.tsx
+function SpendingInsightsModal({ open, threads, onClose }) {
+	const [selectedCurrency, setSelectedCurrency] = import_react.useState(void 0);
+	const report = import_react.useMemo(() => buildSpendingInsights(threads, selectedCurrency), [threads, selectedCurrency]);
+	if (!open) return null;
+	const maxBucketValue = Math.max(1, ...report.monthlyBuckets.map((b) => Math.max(b.debit, b.credit)));
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-0 sm:p-4",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": "Spending insights",
+		onClick: onClose,
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "w-full sm:max-w-lg max-h-[88vh] overflow-y-auto slim-scroll bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl",
+			onClick: (e) => e.stopPropagation(),
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between gap-3",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-2.5 min-w-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "h-8 w-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(ChartColumn, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "min-w-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "text-base font-bold text-slate-900 truncate",
+							children: "Spending insights"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs text-slate-500",
+							children: "Parsed automatically from your Bank SMS alerts"
+						})]
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: onClose,
+					"aria-label": "Close spending insights",
+					className: "h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer shrink-0",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+						className: "h-4 w-4",
+						"aria-hidden": "true"
+					})
+				})]
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "p-5 space-y-5",
+				children: [report.availableCurrencies.length > 1 && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "flex items-center gap-1.5",
+					role: "tablist",
+					"aria-label": "Currency filter",
+					children: report.availableCurrencies.map((curr) => {
+						const active = curr === report.currency;
+						return /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							role: "tab",
+							"aria-selected": active,
+							onClick: () => setSelectedCurrency(curr),
+							className: `px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${active ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`,
+							children: curr
+						}, curr);
+					})
+				}), report.debitCount === 0 && report.creditCount === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "py-10 text-center",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "text-sm font-medium text-slate-700",
+						children: "No bank transactions detected yet"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "text-xs text-slate-500 mt-1",
+						children: "Incoming debit and credit alerts in your Banks tab appear here automatically."
+					})]
+				}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "grid grid-cols-3 gap-2.5",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "p-3 rounded-xl bg-slate-50 border border-slate-100",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex items-center gap-1 text-[11px] font-medium text-slate-500",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(ArrowUpRight, {
+											className: "h-3.5 w-3.5 text-rose-500",
+											"aria-hidden": "true"
+										}), "Spent"]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm sm:text-base font-bold text-slate-900 tabular-nums mt-1",
+										children: formatCurrency(report.totalDebit, report.currency)
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "text-[11px] text-slate-500 mt-0.5 tabular-nums",
+										children: [
+											report.debitCount,
+											" ",
+											report.debitCount === 1 ? "debit" : "debits"
+										]
+									})
+								]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "p-3 rounded-xl bg-slate-50 border border-slate-100",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex items-center gap-1 text-[11px] font-medium text-slate-500",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(ArrowDownLeft, {
+											className: "h-3.5 w-3.5 text-emerald-600",
+											"aria-hidden": "true"
+										}), "Received"]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm sm:text-base font-bold text-slate-900 tabular-nums mt-1",
+										children: formatCurrency(report.totalCredit, report.currency)
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "text-[11px] text-slate-500 mt-0.5 tabular-nums",
+										children: [
+											report.creditCount,
+											" ",
+											report.creditCount === 1 ? "credit" : "credits"
+										]
+									})
+								]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "p-3 rounded-xl bg-teal-50/70 border border-teal-200/70",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-[11px] font-medium text-teal-800",
+										children: "Net flow"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: `text-sm sm:text-base font-bold tabular-nums mt-1 ${report.netFlow >= 0 ? "text-teal-800" : "text-rose-600"}`,
+										children: [report.netFlow >= 0 ? "+" : "", formatCurrency(report.netFlow, report.currency)]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "text-[11px] text-slate-500 mt-0.5 tabular-nums",
+										children: ["Avg ", formatCurrency(report.averageDebit, report.currency)]
+									})
+								]
+							})
+						]
+					}),
+					report.monthlyBuckets.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center justify-between mb-2.5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+							className: "text-xs font-bold uppercase tracking-wide text-slate-500",
+							children: "Monthly flow"
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-3 text-[11px] text-slate-500",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+								className: "inline-flex items-center gap-1",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "h-2 w-2 rounded-sm bg-emerald-500",
+									"aria-hidden": "true"
+								}), "In"]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+								className: "inline-flex items-center gap-1",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "h-2 w-2 rounded-sm bg-rose-500",
+									"aria-hidden": "true"
+								}), "Out"]
+							})]
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "grid gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-100",
+						children: report.monthlyBuckets.map((bucket) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "grid grid-cols-[54px_1fr] items-center gap-2.5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "text-[11px] font-semibold text-slate-600 tabular-nums",
+								children: bucket.label
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "space-y-1",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "flex-1 h-2 bg-slate-200/70 rounded-full overflow-hidden",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: "h-full bg-emerald-500 rounded-full transition-all",
+											style: { width: `${Math.max(bucket.credit > 0 ? 4 : 0, bucket.credit / maxBucketValue * 100)}%` }
+										})
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "text-[10px] font-medium text-slate-500 tabular-nums w-16 text-right",
+										children: formatCurrency(bucket.credit, report.currency)
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "flex-1 h-2 bg-slate-200/70 rounded-full overflow-hidden",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: "h-full bg-rose-500 rounded-full transition-all",
+											style: { width: `${Math.max(bucket.debit > 0 ? 4 : 0, bucket.debit / maxBucketValue * 100)}%` }
+										})
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "text-[10px] font-medium text-slate-500 tabular-nums w-16 text-right",
+										children: formatCurrency(bucket.debit, report.currency)
+									})]
+								})]
+							})]
+						}, bucket.monthKey))
+					})] }),
+					report.topMerchants.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+						className: "text-xs font-bold uppercase tracking-wide text-slate-500 mb-2.5",
+						children: "Top merchants"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "divide-y divide-slate-100 rounded-xl border border-slate-200 overflow-hidden bg-white",
+						children: report.topMerchants.map((item) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "px-3.5 py-2.5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center justify-between gap-2",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-xs font-semibold text-slate-900 truncate",
+									children: item.merchant
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-xs font-bold text-slate-900 tabular-nums shrink-0",
+									children: item.amountLabel
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center gap-2 mt-1.5",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "h-full bg-teal-600 rounded-full",
+										style: { width: `${Math.max(6, item.sharePercent)}%` }
+									})
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+									className: "text-[10px] text-slate-500 tabular-nums shrink-0",
+									children: [
+										item.sharePercent,
+										"% · ",
+										item.count,
+										"×"
+									]
+								})]
+							})]
+						}, item.merchant))
+					})] })
+				] })]
+			})]
+		})
+	});
+}
+// src/utils/searchFilters.ts
+var URL_TEST_RE = /https?:\/\/[^\s)]+|www\.[^\s)]+/i;
+function threadMatchesSearchFilter(thread, filter) {
+	if (filter === "all") return true;
+	if (filter === "unread") return thread.unreadCount > 0;
+	if (filter === "starred") return thread.messages.some((m) => Boolean(m.starred));
+	if (filter === "otp") return thread.category === "otp" || thread.messages.some((m) => Boolean(m.meta?.otpCode));
+	if (filter === "media") return thread.messages.some((m) => Boolean(m.attachment));
+	if (filter === "links") return thread.messages.some((m) => URL_TEST_RE.test(m.text));
+	return true;
+}
+function extractOtpFromText(text) {
+	if (!text) return void 0;
+	if (!/\b(otp|code|verification|passcode|pin|login|sign[- ]?in|one[- ]?time)\b/i.test(text)) return void 0;
+	return text.match(/\b(\d{4,8})\b/)?.[1];
+}
+function getOtpExpiryStatus(timestamp, expiresInMinutes = 10, now = Date.now()) {
+	const remainingMs = timestamp + Math.max(1, expiresInMinutes) * 60 * 1e3 - now;
+	if (remainingMs <= 0) return {
+		state: "expired",
+		label: "Expired"
+	};
+	const remainingMin = Math.ceil(remainingMs / 6e4);
+	if (remainingMin <= 2) return {
+		state: "expiring",
+		label: `Expires in ${remainingMin} min`
+	};
+	return {
+		state: "active",
+		label: `Expires in ${remainingMin} min`
+	};
 }
 // src/utils/samsungFeatures.ts
 var DEFAULT_QUICK_RESPONSES = [
@@ -13986,6 +14786,7 @@ var BUILT_IN_CATEGORIES = [
 	"otp",
 	"family",
 	"friends",
+	"others",
 	"bank",
 	"promo",
 	"spam"
@@ -13994,8 +14795,9 @@ var CATEGORY_LABELS = {
 	otp: "OTP",
 	family: "Family",
 	friends: "Friends",
+	others: "Others",
 	bank: "Banks",
-	promo: "Promo",
+	promo: "Company & Promo",
 	spam: "Spam"
 };
 function getCategoryLabel(category, customGroups = []) {
@@ -14037,7 +14839,15 @@ var BANK_AMOUNT_REGEX = /(?:(?:USD|INR|EUR|GBP|Rs\.?|₹|\$|€|£)\s*([0-9][0-9
 var BANK_ACCOUNT_REGEX = /(?:xx|x{2,}|\*{2,}|ending\s+(?:in\s+)?|a\/c\s+)(\d{3,4})\b/i;
 var BANK_MERCHANT_REGEX = /\b(?:at|to|from)\s+([A-Z][A-Za-z0-9 &.'-]{2,32}?)(?=\s+(?:on|via|ref|using|for)\b|[.,]|$)/;
 var PROMO_REGEX = /\b(sale|discount|%\s*off|flat\s+\d+%|coupon|promo\s*code|limited\s+offer|deal\s+of\s+the\s+day|flash\s+sale|free\s+shipping|order\s+shipped|out\s+for\s+delivery|delivered today|unsubscribe|reply\s+stop)\b/i;
+var COMPANY_UPDATE_REGEX = /\b(flight|pnr|boarding|gate\s+[a-z0-9]+|booking\s+(?:confirmed|id)|tracking\s+(?:id|no|number)|package|parcel|courier|shipped|delivery|appointment|reminder|invoice|receipt|bill\s+(?:generated|due|amount)|recharge|plan\s+(?:expires|expiring|activated)|subscription|policy|ticket|support\s+team|customer\s+care|dear\s+customer|do\s+not\s+reply|no-?reply|status:\s*on\s*time|confirmed\.|scheduled\s+for)\b/i;
 var FAMILY_NAMES_REGEX = /\b(mom|mum|mother|dad|father|sister|brother|bro|sis|aunt|uncle|grandma|grandpa|home group|family)\b/i;
+function isBusinessSenderId(senderHandle) {
+	const trimmed = senderHandle.trim();
+	if (!trimmed || trimmed.startsWith("@")) return false;
+	const digitsOnly = trimmed.replace(/\D/g, "");
+	if (/^[\d\s+\-().]+$/.test(trimmed)) return digitsOnly.length > 0 && digitsOnly.length <= 6;
+	return /^[A-Za-z0-9_-]{3,15}$/.test(trimmed) && /[A-Za-z]/.test(trimmed);
+}
 function extractOtpCode(text) {
 	const structured = text.match(OTP_CODE_REGEX);
 	if (structured) return structured[1] || structured[2];
@@ -14122,7 +14932,7 @@ function upsertSenderAutoRouteRule(rules, params) {
 	}, ...remaining];
 }
 function classifyMessage(input) {
-	const { senderName, senderHandle, text, relationship, customRules = [] } = input;
+	const { senderName, senderHandle, text, relationship, isSavedContact, customRules = [] } = input;
 	const normalizedText = text.toLowerCase();
 	for (const rule of customRules) {
 		if (!rule.enabled || rule.matchType !== "sender") continue;
@@ -14196,25 +15006,35 @@ function classifyMessage(input) {
 			}
 		};
 	}
-	if (relationship === "family" || FAMILY_NAMES_REGEX.test(senderName)) return {
+	if (relationship === "family" || isSavedContact !== false && FAMILY_NAMES_REGEX.test(senderName)) return {
 		category: "family",
 		meta: {
-			reason: relationship === "family" ? "Saved family contact" : "Matched family contact label",
+			reason: relationship === "family" ? "Moved to Family permanently" : "Matched family contact label",
 			confidence: "high"
 		}
 	};
-	if (PROMO_REGEX.test(text)) return {
+	const isPromo = PROMO_REGEX.test(text);
+	const isCompanyUpdate = COMPANY_UPDATE_REGEX.test(text);
+	const isBusinessSender = !isSavedContact && relationship !== "friend" && isBusinessSenderId(senderHandle);
+	if (isPromo || !isSavedContact && relationship !== "friend" && (isCompanyUpdate || isBusinessSender)) return {
 		category: "promo",
 		meta: {
-			reason: "Matched offer or delivery keywords",
-			confidence: "medium"
+			reason: isPromo ? "Matched promotional or delivery keywords" : isCompanyUpdate ? "Matched company or service update" : "Detected company sender ID",
+			confidence: isPromo || isCompanyUpdate ? "high" : "medium"
+		}
+	};
+	if (isSavedContact === true || relationship === "friend") return {
+		category: "friends",
+		meta: {
+			reason: "Saved contact in your phone",
+			confidence: "high"
 		}
 	};
 	return {
-		category: "friends",
+		category: "others",
 		meta: {
-			reason: relationship === "friend" ? "Saved friend contact" : "Personal conversation",
-			confidence: relationship === "friend" ? "high" : "medium"
+			reason: "Unsaved number — not in your contacts",
+			confidence: "medium"
 		}
 	};
 }
@@ -14430,6 +15250,11 @@ var BUILT_IN_GROUP_OPTIONS = [
 		id: "friends",
 		label: CATEGORY_LABELS.friends,
 		icon: UserCheck
+	},
+	{
+		id: "others",
+		label: CATEGORY_LABELS.others,
+		icon: User
 	},
 	{
 		id: "bank",
@@ -14662,292 +15487,6 @@ function MoveToGroupModal({ open, thread, threads, customGroups = [], messageTex
 		})
 	});
 }
-// src/utils/messagingHelpers.ts
-var QUICK_REACTION_EMOJIS = [
-	"👍",
-	"❤️",
-	"😂",
-	"😮",
-	"🙏"
-];
-var DEFAULT_OTP_MAX_AGE_MS = 9e5;
-var RETENTION_WINDOW_MS = {
-	off: null,
-	"15m": 9e5,
-	"1h": 36e5,
-	"24h": 864e5,
-	"7d": 6048e5,
-	"30d": 2592e6
-};
-var RETENTION_WINDOW_LABELS = {
-	off: "Never",
-	"15m": "15 minutes",
-	"1h": "1 hour",
-	"24h": "24 hours",
-	"7d": "7 days",
-	"30d": "30 days"
-};
-var DEFAULT_APP_SETTINGS = {
-	otpAutoDelete: "24h",
-	promoAutoDelete: "off",
-	spamAutoDelete: "off",
-	trashEnabled: true,
-	trashRetentionDays: 30,
-	stripImageLocation: true,
-	linkPreviewsEnabled: true,
-	linkPreviewsContactsOnly: true,
-	deleteFromCarrierSms: false,
-	defaultSimId: null,
-	mutedSimIds: [],
-	uiScale: 1,
-	pinchZoomEnabled: true
-};
-function parseCurrencyAmount(raw) {
-	if (!raw) return null;
-	const trimmed = raw.trim();
-	const currencyMatch = trimmed.match(/^(₹|\$|£|€|INR|USD|EUR|GBP|Rs\.?)/i);
-	const symbol = currencyMatch ? currencyMatch[1].replace(".", "").toUpperCase() : "$";
-	const currency = {
-		INR: "₹",
-		RS: "₹",
-		USD: "$",
-		EUR: "€",
-		GBP: "£"
-	}[symbol] ?? symbol;
-	const numeric = Number(trimmed.replace(/[^0-9.]/g, ""));
-	if (!Number.isFinite(numeric) || numeric <= 0) return null;
-	return {
-		value: numeric,
-		currency
-	};
-}
-function formatCurrency(value, currency = "$") {
-	const abs = Math.abs(value);
-	const formatted = abs.toLocaleString(void 0, {
-		minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
-		maximumFractionDigits: 2
-	});
-	return `${value < 0 ? "-" : ""}${currency}${formatted}`;
-}
-function extractBankSummary(threads) {
-	const transactions = [];
-	const currencyMap = /* @__PURE__ */ new Map();
-	for (const thread of threads) {
-		if (thread.category !== "bank" || thread.archived) continue;
-		for (const msg of thread.messages) {
-			if (msg.direction !== "incoming" || !msg.meta?.amount || !msg.meta.transactionType) continue;
-			const parsed = parseCurrencyAmount(msg.meta.amount);
-			if (!parsed) continue;
-			let bucket = currencyMap.get(parsed.currency);
-			if (!bucket) {
-				bucket = {
-					currency: parsed.currency,
-					totalCredit: 0,
-					totalDebit: 0,
-					netFlow: 0,
-					transactionCount: 0
-				};
-				currencyMap.set(parsed.currency, bucket);
-			}
-			if (msg.meta.transactionType === "credit") bucket.totalCredit += parsed.value;
-			else bucket.totalDebit += parsed.value;
-			bucket.netFlow = bucket.totalCredit - bucket.totalDebit;
-			bucket.transactionCount += 1;
-			transactions.push({
-				id: msg.id,
-				threadId: thread.id,
-				senderName: thread.senderName,
-				transactionType: msg.meta.transactionType,
-				amountValue: parsed.value,
-				amountLabel: formatCurrency(parsed.value, parsed.currency),
-				currency: parsed.currency,
-				merchant: msg.meta.merchant,
-				accountLast4: msg.meta.accountLast4,
-				timestamp: msg.timestamp
-			});
-		}
-	}
-	transactions.sort((a, b) => b.timestamp - a.timestamp);
-	const byCurrency = Array.from(currencyMap.values()).sort((a, b) => b.transactionCount - a.transactionCount);
-	const primary = byCurrency[0];
-	return {
-		totalCredit: primary?.totalCredit ?? 0,
-		totalDebit: primary?.totalDebit ?? 0,
-		netFlow: primary?.netFlow ?? 0,
-		currency: primary?.currency ?? "$",
-		transactionCount: transactions.length,
-		byCurrency,
-		transactions
-	};
-}
-var SHORTENER_DOMAINS = [
-	"bit.ly",
-	"tinyurl.com",
-	"t.co",
-	"goo.gl",
-	"ow.ly",
-	"is.gd",
-	"cutt.ly",
-	"rb.gy",
-	"shorturl.at"
-];
-var URGENT_PHISHING_RE = /\b(verify|suspended|kyc|claim|prize|winner|urgent|click here|locked|reward)\b/i;
-function detectSuspiciousLinks(text) {
-	if (!text) return [];
-	const urlMatches = text.match(/https?:\/\/[^\s)]+|www\.[^\s)]+/gi) ?? [];
-	const flagged = [];
-	for (const rawUrl of urlMatches) {
-		const lower = rawUrl.toLowerCase();
-		const isShortened = SHORTENER_DOMAINS.some((domain) => lower.includes(`//${domain}/`) || lower.startsWith(`www.${domain}/`));
-		const isIpUrl = /^https?:\/\/\d{1,3}(?:\.\d{1,3}){3}/.test(lower);
-		const isInsecureLogin = lower.startsWith("http://") && /(login|verify|bank|secure|kyc|account|pay)/i.test(lower);
-		const isSuspiciousTld = /\.(xyz|top|click|zip|mov|icu|buzz|loan)\b/i.test(lower);
-		const isUrgentWithLink = URGENT_PHISHING_RE.test(text);
-		if (isShortened || isIpUrl || isInsecureLogin || isSuspiciousTld || isUrgentWithLink) flagged.push(rawUrl);
-	}
-	return Array.from(new Set(flagged));
-}
-function countMessagesOlderThan(threads, category, window, now = Date.now()) {
-	const maxAgeMs = RETENTION_WINDOW_MS[window];
-	if (maxAgeMs === null) return 0;
-	let count = 0;
-	for (const thread of threads) {
-		if (thread.category !== category) continue;
-		for (const msg of thread.messages) if (msg.direction === "incoming" && !msg.starred && now - msg.timestamp >= maxAgeMs) count += 1;
-	}
-	return count;
-}
-function applyRetentionSettings(threads, settings, now = Date.now()) {
-	const cutoffs = {};
-	const otpMs = RETENTION_WINDOW_MS[settings.otpAutoDelete];
-	const promoMs = RETENTION_WINDOW_MS[settings.promoAutoDelete];
-	const spamMs = RETENTION_WINDOW_MS[settings.spamAutoDelete];
-	if (otpMs !== null) cutoffs.otp = otpMs;
-	if (promoMs !== null) cutoffs.promo = promoMs;
-	if (spamMs !== null) cutoffs.spam = spamMs;
-	if (Object.keys(cutoffs).length === 0) return {
-		threads,
-		removedOtp: 0,
-		removedPromo: 0,
-		removedSpam: 0,
-		totalRemoved: 0
-	};
-	let removedOtp = 0;
-	let removedPromo = 0;
-	let removedSpam = 0;
-	const nextThreads = [];
-	for (const thread of threads) {
-		const maxAgeMs = cutoffs[thread.category];
-		if (maxAgeMs === void 0) {
-			nextThreads.push(thread);
-			continue;
-		}
-		const kept = thread.messages.filter((msg) => {
-			if (msg.direction === "incoming" && !msg.starred && now - msg.timestamp >= maxAgeMs) {
-				if (thread.category === "otp") removedOtp += 1;
-				else if (thread.category === "promo") removedPromo += 1;
-				else if (thread.category === "spam") removedSpam += 1;
-				return false;
-			}
-			return true;
-		});
-		if (kept.length > 0) nextThreads.push({
-			...thread,
-			unreadCount: Math.min(thread.unreadCount, kept.length),
-			messages: kept
-		});
-	}
-	const totalRemoved = removedOtp + removedPromo + removedSpam;
-	return {
-		threads: totalRemoved > 0 ? nextThreads : threads,
-		removedOtp,
-		removedPromo,
-		removedSpam,
-		totalRemoved
-	};
-}
-function pruneExpiredOtps(threads, maxAgeMs = DEFAULT_OTP_MAX_AGE_MS, now = Date.now()) {
-	let removedCount = 0;
-	const nextThreads = [];
-	for (const thread of threads) {
-		if (thread.category !== "otp") {
-			nextThreads.push(thread);
-			continue;
-		}
-		const kept = thread.messages.filter((msg) => {
-			if (msg.direction === "incoming" && !msg.starred && now - msg.timestamp >= maxAgeMs) {
-				removedCount += 1;
-				return false;
-			}
-			return true;
-		});
-		if (kept.length > 0) nextThreads.push({
-			...thread,
-			unreadCount: Math.min(thread.unreadCount, kept.length),
-			messages: kept
-		});
-	}
-	return {
-		threads: nextThreads,
-		removedCount
-	};
-}
-function toggleReaction(existing, emoji, actorId) {
-	const list = existing ? existing.map((r) => ({
-		emoji: r.emoji,
-		by: [...r.by]
-	})) : [];
-	const idx = list.findIndex((r) => r.emoji === emoji);
-	if (idx === -1) {
-		list.push({
-			emoji,
-			by: [actorId]
-		});
-		return list;
-	}
-	const entry = list[idx];
-	if (entry.by.includes(actorId)) {
-		entry.by = entry.by.filter((id) => id !== actorId);
-		if (entry.by.length === 0) list.splice(idx, 1);
-	} else entry.by.push(actorId);
-	return list;
-}
-function getDueScheduledMessages(scheduled, now = Date.now()) {
-	const due = [];
-	const remaining = [];
-	for (const item of scheduled) if (item.sendAt <= now) due.push(item);
-	else remaining.push(item);
-	due.sort((a, b) => a.sendAt - b.sendAt);
-	remaining.sort((a, b) => a.sendAt - b.sendAt);
-	return {
-		due,
-		remaining
-	};
-}
-function getScheduledPresetTimestamp(preset, now = Date.now()) {
-	if (preset === "1m") return now + 6e4;
-	if (preset === "10m") return now + 6e5;
-	if (preset === "1h") return now + 36e5;
-	const d = new Date(now);
-	d.setDate(d.getDate() + 1);
-	d.setHours(9, 0, 0, 0);
-	return d.getTime();
-}
-function sortThreadsPinnedFirst(threads) {
-	return [...threads].sort((a, b) => {
-		const aPin = a.pinned ? 1 : 0;
-		const bPin = b.pinned ? 1 : 0;
-		if (aPin !== bPin) return bPin - aPin;
-		const at = a.messages[a.messages.length - 1]?.timestamp ?? 0;
-		return (b.messages[b.messages.length - 1]?.timestamp ?? 0) - at;
-	});
-}
-function formatVoiceDuration(sec) {
-	const clamped = Math.max(0, Math.floor(sec));
-	const m = Math.floor(clamped / 60);
-	const s = clamped % 60;
-	return `${m}:${String(s).padStart(2, "0")}`;
-}
 // src/utils/travelParser.ts
 var FLIGHT_RE = /\b(UA|AA|DL|BA|AI|6E|EK|LH|SQ|UK|AF|KL)\s*-?\s*(\d{2,4})\b/i;
 var TRAIN_RE = /\b(?:train|amtrak|rajdhani|shatabdi|vande bharat)\s*(?:#|no\.?\s*)?(\d{3,6})\b/i;
@@ -15081,15 +15620,19 @@ function formatMessageTime(timestamp) {
 function getLatestMessage(thread) {
 	return thread.messages[thread.messages.length - 1];
 }
-function reclassifyThreads(threads, rules) {
+function reclassifyThreads(threads, rules, savedContactKeys) {
 	return threads.map((thread) => {
 		const latestIncoming = [...thread.messages].reverse().find((m) => m.direction === "incoming") ?? getLatestMessage(thread);
 		if (!latestIncoming) return thread;
+		const digits = thread.senderHandle.replace(/\D/g, "");
+		const key = digits.length >= 10 ? digits.slice(-10) : thread.senderHandle.trim().toLowerCase();
+		const isSavedContact = thread.isSavedContact === true || thread.relationship === "family" || thread.relationship === "friend" || Boolean(savedContactKeys && savedContactKeys.has(key));
 		const result = classifyMessage({
 			senderName: thread.senderName,
 			senderHandle: thread.senderHandle,
 			text: latestIncoming.text,
 			relationship: thread.relationship,
+			isSavedContact,
 			customRules: rules
 		});
 		const updatedMessages = thread.messages.map((msg) => {
@@ -15099,6 +15642,7 @@ function reclassifyThreads(threads, rules) {
 				senderHandle: thread.senderHandle,
 				text: msg.text,
 				relationship: thread.relationship,
+				isSavedContact,
 				customRules: rules
 			});
 			return {
@@ -15108,6 +15652,7 @@ function reclassifyThreads(threads, rules) {
 		});
 		return {
 			...thread,
+			isSavedContact: thread.isSavedContact ?? (savedContactKeys?.has(key) ? true : void 0),
 			category: result.category,
 			categoryLockedByRule: Boolean(result.meta.matchedRuleId),
 			classificationReason: result.meta.reason,
@@ -15121,6 +15666,7 @@ function countUnreadByCategory(threads) {
 		otp: 0,
 		family: 0,
 		friends: 0,
+		others: 0,
 		bank: 0,
 		promo: 0,
 		spam: 0
@@ -15591,13 +16137,18 @@ var CATEGORY_ITEMS = [
 		icon: UserCheck
 	},
 	{
+		id: "others",
+		label: "Others",
+		icon: User
+	},
+	{
 		id: "bank",
 		label: "Banks",
 		icon: Landmark
 	},
 	{
 		id: "promo",
-		label: "Promo",
+		label: "Company & Promo",
 		icon: Tag
 	},
 	{
@@ -15638,6 +16189,8 @@ function digitsOnly(input) {
 }
 function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, currentActorId, categoryFilter, onChangeCategoryFilter, selectedThreadId, onSelectThread, onSendReply, onScheduleReply, onSendScheduledNow, onCancelScheduled, onToggleReaction, onToggleStarMessage, onTogglePinThread, onToggleMuteThread, onToggleArchiveThread, onToggleUnreadThread, onBulkAction, onDeleteSingleMessage, onForwardToThread, onForwardToPhone, onCleanupExpiredOtps, onTypingChange, onMoveCategory, onAddRule, onDeleteThread, onOpenSimulator, onOpenNewMessage, onOpenContacts, onOpenRecycleBin, onNotify, onStartCall, privacySettings, otpRetention, trashCount, quickResponses, activeSims, defaultSimId, stripImageLocation, linkPreviewsEnabled, linkPreviewsContactsOnly, unlockedCategories, onOpenPrivacyModal, onRequestUnlockCategory, onOpenSafetyNumber, onOpenManageGroups, customGroups, mobileShowDetail, onChangeMobileShowDetail, onRegisterOverlayCloser }) {
 	const [channelFilter, setChannelFilter] = import_react.useState("all");
+	const [searchFilter, setSearchFilter] = import_react.useState("all");
+	const [showSpendingInsights, setShowSpendingInsights] = import_react.useState(false);
 	const [searchQuery, setSearchQuery] = import_react.useState("");
 	const [draftsByThread, setDraftsByThread] = import_react.useState({});
 	const [replyChannel, setReplyChannel] = import_react.useState("chat");
@@ -15697,6 +16250,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 				} else if (t.category !== categoryFilter) return false;
 			}
 			if (channelFilter !== "all" && t.channel !== channelFilter) return false;
+			if (!threadMatchesSearchFilter(t, searchFilter)) return false;
 			if (q) return `${t.senderName} ${t.senderHandle} ${t.messages.map((m) => m.text).join(" ")}`.toLowerCase().includes(q);
 			return true;
 		}));
@@ -15704,6 +16258,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 		threads,
 		categoryFilter,
 		channelFilter,
+		searchFilter,
 		searchQuery,
 		privacySettings,
 		unlockedCategories
@@ -16428,6 +16983,46 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 									})
 								]
 							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "flex items-center gap-1.5 overflow-x-auto pb-0.5 slim-scroll",
+								role: "group",
+								"aria-label": "Search filters",
+								children: [
+									{
+										id: "all",
+										label: "All"
+									},
+									{
+										id: "unread",
+										label: "Unread"
+									},
+									{
+										id: "starred",
+										label: "Starred"
+									},
+									{
+										id: "otp",
+										label: "OTP"
+									},
+									{
+										id: "media",
+										label: "Media"
+									},
+									{
+										id: "links",
+										label: "Links"
+									}
+								].map((chip) => {
+									const active = searchFilter === chip.id;
+									return /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										"aria-pressed": active,
+										onClick: () => setSearchFilter(chip.id),
+										className: `px-2.5 py-1 text-[11px] font-semibold rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${active ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`,
+										children: chip.label
+									}, chip.id);
+								})
+							}),
 							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "lg:hidden flex items-center gap-1.5 overflow-x-auto pb-0.5 slim-scroll",
 								children: [
@@ -16512,13 +17107,24 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 							categoryFilter === "bank" && bankSummary.byCurrency.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-2.5",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex items-center justify-between text-xs",
+									className: "flex items-center justify-between text-xs gap-2",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "font-semibold text-slate-900",
 										children: "Local Expense Passbook"
-									}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-										className: "font-mono text-[11px] text-slate-500 tabular-nums",
-										children: [bankSummary.transactionCount, " alerts"]
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex items-center gap-2",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+											className: "font-mono text-[11px] text-slate-500 tabular-nums",
+											children: [bankSummary.transactionCount, " alerts"]
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => setShowSpendingInsights(true),
+											className: "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-semibold transition-colors cursor-pointer",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(ChartColumn, {
+												className: "h-3 w-3",
+												"aria-hidden": "true"
+											}), "Insights"]
+										})]
 									})]
 								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									className: "space-y-2 divide-y divide-slate-200/80",
@@ -16862,7 +17468,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 						children: "Select a conversation"
 					}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 						className: "text-sm text-slate-500 mt-1 max-w-sm",
-						children: "Every incoming SMS and live internet chat is sorted automatically into OTP, Family, Friends, Banks, Promo, or Spam."
+						children: "Every incoming SMS and live internet chat is sorted automatically into OTP, Family, Friends, Others, Banks, Company & Promo, or Spam."
 					})]
 				}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -17017,6 +17623,17 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 										"aria-hidden": "true"
 									})
 								}),
+								activeThread.category === "friends" && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => onMoveCategory(activeThread.id, "family"),
+									title: "Move permanently to Family",
+									"aria-label": "Move to Family",
+									className: "hidden sm:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200/80 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Users, {
+										className: "h-3.5 w-3.5 shrink-0",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "To Family" })]
+								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 									htmlFor: "move-category-select",
 									className: "sr-only",
@@ -17026,7 +17643,7 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 									id: "move-category-select",
 									value: activeThread.category,
 									onChange: (e) => onMoveCategory(activeThread.id, e.target.value),
-									className: "hidden sm:block px-2 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer",
+									className: "hidden sm:block max-w-[148px] px-2 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer truncate",
 									children: getAllCategoryIds(customGroups).map((cat) => /* @__PURE__ */ import_jsx_runtime.jsxs("option", {
 										value: cat,
 										children: ["Group: ", getCategoryLabel(cat, customGroups)]
@@ -17080,6 +17697,19 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 										role: "menu",
 										className: "absolute right-0 top-10 z-40 w-56 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 text-sm",
 										children: [
+											activeThread.category === "friends" && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												role: "menuitem",
+												onClick: () => {
+													setShowThreadMenu(false);
+													onMoveCategory(activeThread.id, "family");
+												},
+												className: "w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left text-teal-800 hover:bg-teal-50/70 font-medium cursor-pointer",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(Users, {
+													className: "h-4 w-4 text-teal-700 shrink-0",
+													"aria-hidden": "true"
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Move to Family (permanent)" })]
+											}),
 											/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 												type: "button",
 												role: "menuitem",
@@ -17180,8 +17810,8 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 									className: "font-mono text-base font-bold tracking-wider tabular-nums mr-2",
 									children: latestActiveIncoming.meta.otpCode
 								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "text-xs text-teal-800",
-									children: latestActiveIncoming.meta.otpExpiresInMinutes ? `Expires in ${latestActiveIncoming.meta.otpExpiresInMinutes} min` : "One-time code detected"
+									className: `text-xs ${getOtpExpiryStatus(latestActiveIncoming.timestamp, latestActiveIncoming.meta.otpExpiresInMinutes).state === "expired" ? "text-rose-600 font-semibold" : "text-teal-800"}`,
+									children: getOtpExpiryStatus(latestActiveIncoming.timestamp, latestActiveIncoming.meta.otpExpiresInMinutes).label
 								})]
 							})]
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
@@ -18237,6 +18867,11 @@ function InboxView({ threads, scheduledMessages, onlineUsers, typingByPhone, cur
 						})
 					]
 				})
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(SpendingInsightsModal, {
+				open: showSpendingInsights,
+				threads,
+				onClose: () => setShowSpendingInsights(false)
 			})
 		]
 	});
@@ -24104,7 +24739,7 @@ function RulesView({ rules, customGroups = [], onOpenManageGroups, onAddRule, on
 					children: "Auto-Grouping Rules"
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 					className: "text-sm sm:text-base text-slate-600 mt-2 leading-relaxed max-w-2xl",
-					children: "Rules run entirely on your device in priority order: sender overrides first, then custom keywords, followed by spam, OTP, bank, family, and promo detectors. Updating a rule re-sorts your inbox immediately."
+					children: "Rules run entirely on your device in priority order: sender overrides first (including permanent Family moves), then custom keywords, followed by spam, OTP, bank, family, company & promo, saved-contact friends, and others. Updating a rule re-sorts your inbox immediately."
 				})] }),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
 					onSubmit: handleSubmit,
@@ -24315,12 +24950,225 @@ function applyRootZoom(scale) {
 	const clamped = clampUiScale(scale);
 	document.documentElement.style.fontSize = `${(clamped * 100).toFixed(1)}%`;
 }
+// src/native/smsBridge.ts
+var PostlineSms = registerPlugin("PostlineSms");
+function isNativeAndroid() {
+	return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+}
+async function getSmsPermissionStatus() {
+	if (!isNativeAndroid()) return null;
+	return PostlineSms.getPermissionStatus();
+}
+async function requestSmsPermissions() {
+	if (!isNativeAndroid()) return null;
+	return PostlineSms.requestSmsPermissions();
+}
+async function requestContactsPermission() {
+	if (!isNativeAndroid()) return false;
+	const res = await PostlineSms.requestContactsPermission();
+	return Boolean(res.granted);
+}
+async function readNativeContacts() {
+	if (!isNativeAndroid()) return [];
+	return (await PostlineSms.readContacts()).contacts ?? [];
+}
+async function getActiveSims() {
+	if (!isNativeAndroid() || !Capacitor.isPluginAvailable("PostlineSms")) return [];
+	try {
+		const res = await PostlineSms.getSimSubscriptions();
+		return Array.isArray(res?.sims) ? res.sims : [];
+	} catch {
+		return [];
+	}
+}
+async function requestDefaultSmsRole() {
+	if (!isNativeAndroid()) return false;
+	return (await PostlineSms.requestDefaultSmsRole()).isDefault;
+}
+async function readNativeSmsInboxPage(options) {
+	if (!isNativeAndroid()) return {
+		messages: [],
+		total: 0,
+		offset: 0,
+		hasMore: false
+	};
+	const res = await PostlineSms.readInbox({
+		limit: options?.limit ?? 500,
+		offset: options?.offset ?? 0
+	});
+	const messages = res.messages ?? [];
+	const offset = typeof res.offset === "number" ? res.offset : options?.offset ?? 0;
+	return {
+		messages,
+		total: typeof res.total === "number" ? res.total : offset + messages.length,
+		offset,
+		hasMore: typeof res.hasMore === "boolean" ? res.hasMore : false
+	};
+}
+async function readNativeSmsInbox(limit = 250) {
+	return (await readNativeSmsInboxPage({
+		limit,
+		offset: 0
+	})).messages;
+}
+async function readAllNativeSmsInbox(options) {
+	if (!isNativeAndroid()) return [];
+	const batchSize = options?.batchSize ?? 500;
+	const allMessages = [];
+	let offset = 0;
+	while (true) {
+		const page = await readNativeSmsInboxPage({
+			limit: batchSize,
+			offset
+		});
+		if (page.messages.length === 0) break;
+		allMessages.push(...page.messages);
+		offset += page.messages.length;
+		options?.onProgress?.(allMessages.length, Math.max(page.total, allMessages.length));
+		if (!page.hasMore) break;
+	}
+	return allMessages;
+}
+async function sendNativeSms(phoneNumber, text, subscriptionId) {
+	if (!isNativeAndroid()) return false;
+	return (await PostlineSms.sendSms({
+		phoneNumber,
+		text,
+		...typeof subscriptionId === "number" ? { subscriptionId } : {}
+	})).sent;
+}
+async function deleteNativeSmsThread(address) {
+	if (!isNativeAndroid() || !address.trim()) return 0;
+	try {
+		const res = await PostlineSms.deleteSmsThread({ address: address.trim() });
+		return typeof res?.deleted === "number" ? res.deleted : 0;
+	} catch {
+		return 0;
+	}
+}
+async function deleteNativeSmsMessage(messageId) {
+	if (!isNativeAndroid() || !messageId.startsWith("sms-")) return 0;
+	const rawId = messageId.slice(4).trim();
+	if (!/^\d+$/.test(rawId)) return 0;
+	try {
+		const res = await PostlineSms.deleteSmsMessage({ id: rawId });
+		return typeof res?.deleted === "number" ? res.deleted : 0;
+	} catch {
+		return 0;
+	}
+}
+async function listenForIncomingSms(onReceive) {
+	if (!isNativeAndroid()) return () => {};
+	const handle = await PostlineSms.addListener("smsReceived", onReceive);
+	return () => {
+		handle.remove();
+	};
+}
+async function listenForSmsInboxChanges(onChange) {
+	if (!isNativeAndroid()) return () => {};
+	const handle = await PostlineSms.addListener("smsInboxChanged", onChange);
+	return () => {
+		handle.remove();
+	};
+}
+async function getNativeNotificationStatus() {
+	if (!isNativeAndroid() || !Capacitor.isPluginAvailable("PostlineSms")) return null;
+	try {
+		return await PostlineSms.getNotificationPermissionStatus();
+	} catch {
+		return null;
+	}
+}
+async function requestNativeNotificationPermission() {
+	if (!isNativeAndroid() || !Capacitor.isPluginAvailable("PostlineSms")) return null;
+	try {
+		return await PostlineSms.requestNotificationPermission();
+	} catch {
+		return null;
+	}
+}
+async function showNativeMessageNotification(options) {
+	if (!isNativeAndroid() || !Capacitor.isPluginAvailable("PostlineSms")) return false;
+	try {
+		const res = await PostlineSms.showMessageNotification(options);
+		return Boolean(res?.shown);
+	} catch {
+		return false;
+	}
+}
+async function clearNativeNotification(senderHandle) {
+	if (!isNativeAndroid() || !senderHandle.trim() || !Capacitor.isPluginAvailable("PostlineSms")) return;
+	try {
+		await PostlineSms.clearNotification({ senderHandle: senderHandle.trim() });
+	} catch {}
+}
+async function setNativeActiveConversation(senderHandle, visible) {
+	if (!isNativeAndroid() || !Capacitor.isPluginAvailable("PostlineSms")) return;
+	try {
+		await PostlineSms.setActiveConversation({
+			senderHandle,
+			visible
+		});
+	} catch {}
+}
+async function consumePendingNotificationTap() {
+	if (!isNativeAndroid() || !Capacitor.isPluginAvailable("PostlineSms")) return null;
+	try {
+		const res = await PostlineSms.consumePendingNotificationTap();
+		return res?.senderHandle ? res : null;
+	} catch {
+		return null;
+	}
+}
+async function listenForNotificationTaps(onTap) {
+	if (!isNativeAndroid() || !Capacitor.isPluginAvailable("PostlineSms")) return () => {};
+	try {
+		const handle = await PostlineSms.addListener("notificationTapped", onTap);
+		return () => {
+			handle.remove();
+		};
+	} catch {
+		return () => {};
+	}
+}
+async function listenForNotificationMarkRead(onMarkRead) {
+	if (!isNativeAndroid() || !Capacitor.isPluginAvailable("PostlineSms")) return () => {};
+	try {
+		const handle = await PostlineSms.addListener("notificationMarkedRead", onMarkRead);
+		return () => {
+			handle.remove();
+		};
+	} catch {
+		return () => {};
+	}
+}
+async function listenForNotificationInlineReply(onReply) {
+	if (!isNativeAndroid() || !Capacitor.isPluginAvailable("PostlineSms")) return () => {};
+	try {
+		const handle = await PostlineSms.addListener("notificationInlineReply", onReply);
+		return () => {
+			handle.remove();
+		};
+	} catch {
+		return () => {};
+	}
+}
 // src/utils/notifications.ts
 function getNotificationPermissionState() {
+	if (isNativeAndroid()) return "default";
 	if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
 	return Notification.permission;
 }
+async function getNotificationPermissionStateAsync() {
+	if (isNativeAndroid()) {
+		const nativeStatus = await getNativeNotificationStatus();
+		if (nativeStatus) return nativeStatus.state;
+		return "default";
+	}
+	return getNotificationPermissionState();
+}
 async function requestNotificationPermission() {
+	if (isNativeAndroid()) return (await requestNativeNotificationPermission())?.state ?? "denied";
 	if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
 	try {
 		return await Notification.requestPermission();
@@ -24328,17 +25176,19 @@ async function requestNotificationPermission() {
 		return Notification.permission;
 	}
 }
-function showBackgroundNotification(title, body, tag) {
+function showBackgroundNotification(title, body, tag, onClick) {
 	if (typeof window === "undefined" || !("Notification" in window)) return false;
 	if (Notification.permission !== "granted") return false;
 	try {
 		const n = new Notification(title, {
 			body,
 			tag,
-			icon: "/pwa-192x192.png"
+			icon: "/pwa-192x192.png",
+			badge: "/pwa-192x192.png"
 		});
 		n.onclick = () => {
 			window.focus();
+			onClick?.();
 			n.close();
 		};
 		return true;
@@ -24346,17 +25196,71 @@ function showBackgroundNotification(title, body, tag) {
 		return false;
 	}
 }
+async function showIncomingSystemNotification(options) {
+	if (isNativeAndroid()) return showNativeMessageNotification({
+		senderName: options.senderName,
+		senderHandle: options.senderHandle,
+		body: options.body,
+		channel: options.channel,
+		timestamp: options.timestamp,
+		skipDedup: options.skipDedup
+	});
+	const label = options.channel === "chat" ? "Chat" : "SMS";
+	return showBackgroundNotification(`${options.senderName} · ${label}`, options.body, options.tag, options.onClick);
+}
+var sharedAudioCtx = null;
+function playMessageChime() {
+	if (typeof window === "undefined") return;
+	try {
+		const AudioCtx = window.AudioContext || window.webkitAudioContext;
+		if (!AudioCtx) return;
+		if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+		if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume().catch(() => {});
+		const ctx = sharedAudioCtx;
+		const now = ctx.currentTime;
+		const notes = [{
+			freq: 660,
+			start: now,
+			duration: .14,
+			gain: .08
+		}, {
+			freq: 880,
+			start: now + .1,
+			duration: .2,
+			gain: .06
+		}];
+		for (const note of notes) {
+			const osc = ctx.createOscillator();
+			const gainNode = ctx.createGain();
+			osc.type = "sine";
+			osc.frequency.setValueAtTime(note.freq, note.start);
+			gainNode.gain.setValueAtTime(1e-4, note.start);
+			gainNode.gain.exponentialRampToValueAtTime(note.gain, note.start + .015);
+			gainNode.gain.exponentialRampToValueAtTime(1e-4, note.start + note.duration);
+			osc.connect(gainNode);
+			gainNode.connect(ctx.destination);
+			osc.start(note.start);
+			osc.stop(note.start + note.duration + .02);
+		}
+	} catch {}
+}
 // src/components/SettingsView.tsx
 var OTP_OPTIONS = [
 	"off",
 	"15m",
 	"1h",
 	"24h",
-	"7d"
-];
-var BULK_OPTIONS = [
-	"off",
+	"3d",
 	"7d",
+	"15d",
+	"30d"
+];
+var GROUP_RETENTION_OPTIONS = [
+	"off",
+	"24h",
+	"3d",
+	"7d",
+	"15d",
 	"30d"
 ];
 var TRASH_DAYS_OPTIONS = [
@@ -24375,16 +25279,27 @@ function ToggleSwitch({ checked, label, onClick }) {
 		children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { className: `block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${checked ? "translate-x-5.5" : "translate-x-0.5"}` })
 	});
 }
-function SettingsView({ settings, privacySettings, threads, trashCount, quickResponses, activeSims, profile, nativeAndroid, smsPermissionGranted, smsSyncing, isDefaultSms, isInstalled, isInstallable, onUpdateSettings, onOpenRecycleBin, onAddQuickResponse, onUpdateQuickResponse, onDeleteQuickResponse, onRunCleanupNow, onToggleIncognito, onToggleAutoBlock, onOpenPrivacyModal, onOpenAccount, onOpenInstall, onQuickInstall, onSyncAllSms, onRequestDefaultSms }) {
+function SettingsView({ settings, privacySettings, threads, customGroups, trashCount, quickResponses, activeSims, profile, nativeAndroid, smsPermissionGranted, smsSyncing, isDefaultSms, isInstalled, isInstallable, onUpdateSettings, onOpenRecycleBin, onAddQuickResponse, onUpdateQuickResponse, onDeleteQuickResponse, onRunCleanupNow, onToggleIncognito, onToggleAutoBlock, onOpenPrivacyModal, onOpenAccount, onOpenInstall, onQuickInstall, onSyncAllSms, onRequestDefaultSms, onSendTestNotification, onOpenExportBackup, onOpenImportBackup }) {
 	const [notifPermission, setNotifPermission] = import_react.useState(() => getNotificationPermissionState());
+	import_react.useEffect(() => {
+		let active = true;
+		getNotificationPermissionStateAsync().then((state) => {
+			if (active) setNotifPermission(state);
+		});
+		return () => {
+			active = false;
+		};
+	}, []);
 	const [editingQrId, setEditingQrId] = import_react.useState(null);
 	const [qrTitle, setQrTitle] = import_react.useState("");
 	const [qrText, setQrText] = import_react.useState("");
 	const [showQrForm, setShowQrForm] = import_react.useState(false);
-	const expiredOtpCount = countMessagesOlderThan(threads, "otp", settings.otpAutoDelete);
-	const expiredPromoCount = countMessagesOlderThan(threads, "promo", settings.promoAutoDelete);
-	const expiredSpamCount = countMessagesOlderThan(threads, "spam", settings.spamAutoDelete);
-	const totalExpiredCount = expiredOtpCount + expiredPromoCount + expiredSpamCount;
+	const allGroupIds = getAllCategoryIds(customGroups);
+	const expiredCountByGroup = allGroupIds.reduce((acc, catId) => {
+		acc[catId] = countMessagesOlderThan(threads, catId, getGroupRetentionWindow(settings, catId));
+		return acc;
+	}, {});
+	const totalExpiredCount = Object.values(expiredCountByGroup).reduce((sum, n) => sum + n, 0);
 	const totalMessages = threads.reduce((sum, t) => sum + t.messages.length, 0);
 	const handleEnableNotifications = async () => {
 		const next = await requestNotificationPermission();
@@ -24452,89 +25367,40 @@ function SettingsView({ settings, privacySettings, threads, trashCount, quickRes
 								]
 							})]
 						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "divide-y divide-slate-100",
-							children: [
-								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "px-4 py-3.5 flex items-center justify-between gap-4",
+							children: allGroupIds.map((catId) => {
+								const label = getCategoryLabel(catId, customGroups);
+								const currentWindow = getGroupRetentionWindow(settings, catId);
+								const expiredHere = expiredCountByGroup[catId] ?? 0;
+								const options = catId === "otp" ? OTP_OPTIONS : GROUP_RETENTION_OPTIONS;
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "px-4 py-3 flex items-center justify-between gap-4",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "min-w-0",
 										children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-											className: "text-sm font-medium text-slate-900",
-											children: "Remove OTP messages"
+											className: "text-sm font-medium text-slate-900 truncate",
+											children: label
 										}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 											className: "text-xs text-slate-500 mt-0.5",
-											children: "Automatically delete old verification codes. Starred OTPs are kept."
+											children: currentWindow === "off" ? "Messages kept until you delete them." : expiredHere > 0 ? `${expiredHere} expired message${expiredHere === 1 ? "" : "s"} ready to remove.` : `Deletes incoming messages after ${RETENTION_WINDOW_LABELS[currentWindow]}.`
 										})]
 									}), /* @__PURE__ */ import_jsx_runtime.jsx("select", {
-										"aria-label": "Remove OTP messages after",
-										value: settings.otpAutoDelete,
-										onChange: (e) => onUpdateSettings({
-											...settings,
-											otpAutoDelete: e.target.value
-										}),
-										className: "px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer shrink-0",
-										children: OTP_OPTIONS.map((opt) => /* @__PURE__ */ import_jsx_runtime.jsx("option", {
+										"aria-label": `Auto-delete ${label} messages after`,
+										value: currentWindow,
+										onChange: (e) => onUpdateSettings(setGroupRetentionWindow(settings, catId, e.target.value)),
+										className: "w-36 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer shrink-0",
+										children: options.map((opt) => /* @__PURE__ */ import_jsx_runtime.jsx("option", {
 											value: opt,
 											children: opt === "off" ? "Never" : `After ${RETENTION_WINDOW_LABELS[opt]}`
 										}, opt))
 									})]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "px-4 py-3.5 flex items-center justify-between gap-4",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "min-w-0",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-											className: "text-sm font-medium text-slate-900",
-											children: "Remove Promo messages"
-										}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-											className: "text-xs text-slate-500 mt-0.5",
-											children: "Clear old marketing offers and coupons from your inbox."
-										})]
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("select", {
-										"aria-label": "Remove Promo messages after",
-										value: settings.promoAutoDelete,
-										onChange: (e) => onUpdateSettings({
-											...settings,
-											promoAutoDelete: e.target.value
-										}),
-										className: "px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer shrink-0",
-										children: BULK_OPTIONS.map((opt) => /* @__PURE__ */ import_jsx_runtime.jsx("option", {
-											value: opt,
-											children: opt === "off" ? "Never" : `After ${RETENTION_WINDOW_LABELS[opt]}`
-										}, opt))
-									})]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "px-4 py-3.5 flex items-center justify-between gap-4",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "min-w-0",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-											className: "text-sm font-medium text-slate-900",
-											children: "Remove Spam messages"
-										}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-											className: "text-xs text-slate-500 mt-0.5",
-											children: "Automatically clear quarantined spam threads after a set time."
-										})]
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("select", {
-										"aria-label": "Remove Spam messages after",
-										value: settings.spamAutoDelete,
-										onChange: (e) => onUpdateSettings({
-											...settings,
-											spamAutoDelete: e.target.value
-										}),
-										className: "px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer shrink-0",
-										children: BULK_OPTIONS.map((opt) => /* @__PURE__ */ import_jsx_runtime.jsx("option", {
-											value: opt,
-											children: opt === "off" ? "Never" : `After ${RETENTION_WINDOW_LABELS[opt]}`
-										}, opt))
-									})]
-								})
-							]
+								}, catId);
+							})
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "px-4 py-2.5 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500",
-							children: "Removes expired messages inside Postline only — your phone's carrier SMS store is untouched."
+							children: "Starred messages are always kept. Removes expired messages inside Postline only — your phone's carrier SMS store is untouched."
 						})
 					]
 				}),
@@ -24563,102 +25429,156 @@ function SettingsView({ settings, privacySettings, threads, trashCount, quickRes
 						})]
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "divide-y divide-slate-100",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "px-4 py-3.5 space-y-3",
-							children: [
-								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex items-center justify-between gap-4",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "min-w-0",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-											className: "text-sm font-medium text-slate-900",
-											children: "Text & screen size"
-										}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-											className: "text-xs text-slate-500 mt-0.5",
-											children: "Scale messages, buttons, and layout across the app."
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 space-y-3",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex items-center justify-between gap-4",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "min-w-0",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "text-sm font-medium text-slate-900",
+												children: "Text & screen size"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+												className: "text-xs text-slate-500 mt-0.5",
+												children: "Scale messages, buttons, and layout across the app."
+											})]
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "text-sm font-semibold text-teal-700 tabular-nums shrink-0",
+											children: formatZoomPercent(settings.uiScale)
 										})]
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "text-sm font-semibold text-teal-700 tabular-nums shrink-0",
-										children: formatZoomPercent(settings.uiScale)
-									})]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex items-center gap-2.5",
-									children: [
-										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-											type: "button",
-											"aria-label": "Zoom out",
-											disabled: clampUiScale(settings.uiScale) <= MIN_UI_SCALE,
-											onClick: () => onUpdateSettings({
-												...settings,
-												uiScale: clampUiScale(settings.uiScale - UI_SCALE_STEP)
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex items-center gap-2.5",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+												type: "button",
+												"aria-label": "Zoom out",
+												disabled: clampUiScale(settings.uiScale) <= MIN_UI_SCALE,
+												onClick: () => onUpdateSettings({
+													...settings,
+													uiScale: clampUiScale(settings.uiScale - UI_SCALE_STEP)
+												}),
+												className: "h-8 w-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 flex items-center justify-center text-slate-700 cursor-pointer shrink-0",
+												children: /* @__PURE__ */ import_jsx_runtime.jsx(Minus, {
+													className: "h-3.5 w-3.5",
+													"aria-hidden": "true"
+												})
 											}),
-											className: "h-8 w-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 flex items-center justify-center text-slate-700 cursor-pointer shrink-0",
-											children: /* @__PURE__ */ import_jsx_runtime.jsx(Minus, {
-												className: "h-3.5 w-3.5",
-												"aria-hidden": "true"
+											/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+												type: "range",
+												"aria-label": "Text and screen zoom level",
+												min: MIN_UI_SCALE,
+												max: MAX_UI_SCALE,
+												step: UI_SCALE_STEP,
+												value: clampUiScale(settings.uiScale),
+												onChange: (e) => onUpdateSettings({
+													...settings,
+													uiScale: clampUiScale(Number(e.target.value))
+												}),
+												className: "flex-1 accent-teal-700 cursor-pointer"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+												type: "button",
+												"aria-label": "Zoom in",
+												disabled: clampUiScale(settings.uiScale) >= MAX_UI_SCALE,
+												onClick: () => onUpdateSettings({
+													...settings,
+													uiScale: clampUiScale(settings.uiScale + UI_SCALE_STEP)
+												}),
+												className: "h-8 w-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 flex items-center justify-center text-slate-700 cursor-pointer shrink-0",
+												children: /* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
+													className: "h-3.5 w-3.5",
+													"aria-hidden": "true"
+												})
 											})
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-											type: "range",
-											"aria-label": "Text and screen zoom level",
-											min: MIN_UI_SCALE,
-											max: MAX_UI_SCALE,
-											step: UI_SCALE_STEP,
-											value: clampUiScale(settings.uiScale),
-											onChange: (e) => onUpdateSettings({
-												...settings,
-												uiScale: clampUiScale(Number(e.target.value))
-											}),
-											className: "flex-1 accent-teal-700 cursor-pointer"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-											type: "button",
-											"aria-label": "Zoom in",
-											disabled: clampUiScale(settings.uiScale) >= MAX_UI_SCALE,
-											onClick: () => onUpdateSettings({
-												...settings,
-												uiScale: clampUiScale(settings.uiScale + UI_SCALE_STEP)
-											}),
-											className: "h-8 w-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 flex items-center justify-center text-slate-700 cursor-pointer shrink-0",
-											children: /* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
-												className: "h-3.5 w-3.5",
-												"aria-hidden": "true"
-											})
-										})
-									]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2.5 flex items-center justify-between gap-2",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-										className: "text-sm text-slate-800",
-										children: "Your messages and screen scale smoothly."
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "text-xs font-mono text-slate-500 tabular-nums shrink-0",
-										children: formatZoomPercent(settings.uiScale)
+										]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2.5 flex items-center justify-between gap-2",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "text-sm text-slate-800",
+											children: "Your messages and screen scale smoothly."
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "text-xs font-mono text-slate-500 tabular-nums shrink-0",
+											children: formatZoomPercent(settings.uiScale)
+										})]
+									})
+								]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex items-center justify-between gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Pinch to zoom"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: "Pinch out with two fingers anywhere to make text larger, or pinch in to make it smaller."
 									})]
-								})
-							]
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "px-4 py-3.5 flex items-center justify-between gap-4",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "min-w-0",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "text-sm font-medium text-slate-900",
-									children: "Pinch to zoom"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "text-xs text-slate-500 mt-0.5",
-									children: "Pinch out with two fingers anywhere to make text larger, or pinch in to make it smaller."
+								}), /* @__PURE__ */ import_jsx_runtime.jsx(ToggleSwitch, {
+									checked: settings.pinchZoomEnabled,
+									label: "Pinch to zoom",
+									onClick: () => onUpdateSettings({
+										...settings,
+										pinchZoomEnabled: !settings.pinchZoomEnabled
+									})
 								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx(ToggleSwitch, {
-								checked: settings.pinchZoomEnabled,
-								label: "Pinch to zoom",
-								onClick: () => onUpdateSettings({
-									...settings,
-									pinchZoomEnabled: !settings.pinchZoomEnabled
-								})
-							})]
-						})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex flex-wrap items-center justify-between gap-3",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Appearance"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: "Choose Light, Dark, or follow your device theme."
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100",
+									role: "radiogroup",
+									"aria-label": "Theme mode",
+									children: [
+										{
+											id: "light",
+											label: "Light",
+											icon: Sun
+										},
+										{
+											id: "dark",
+											label: "Dark",
+											icon: Moon
+										},
+										{
+											id: "system",
+											label: "Auto",
+											icon: Monitor
+										}
+									].map((opt) => {
+										const Icon = opt.icon;
+										const active = (settings.themeMode ?? "light") === opt.id;
+										return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											role: "radio",
+											"aria-checked": active,
+											onClick: () => onUpdateSettings({
+												...settings,
+												themeMode: opt.id
+											}),
+											className: `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${active ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`,
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
+												className: "h-3.5 w-3.5",
+												"aria-hidden": "true"
+											}), opt.label]
+										}, opt.id);
+									})
+								})]
+							})
+						]
 					})]
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
@@ -24989,19 +25909,88 @@ function SettingsView({ settings, privacySettings, threads, trashCount, quickRes
 										"aria-hidden": "true"
 									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 										className: "text-sm font-medium text-slate-900",
-										children: "Background alerts"
+										children: "Notification bar alerts"
 									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 										className: "text-xs text-slate-500 mt-0.5",
-										children: notifPermission === "granted" ? "Notifications enabled for incoming messages and calls." : notifPermission === "denied" ? "Blocked in browser/app settings — enable from system settings." : notifPermission === "unsupported" ? "Not supported on this device browser." : "Get notified when messages or calls arrive in the background."
+										children: notifPermission === "granted" ? "System alerts enabled for incoming messages and calls." : notifPermission === "denied" ? "Blocked in system settings — allow Postline notifications to see alerts." : notifPermission === "unsupported" ? "System notifications unavailable here — in-app popups still work." : "Allow alerts so messages show in your notification bar and popup."
 									})] })]
-								}), notifPermission === "default" ? /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-2 shrink-0",
+									children: [notifPermission === "default" && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => void handleEnableNotifications(),
+										className: "px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer",
+										children: "Enable"
+									}), notifPermission !== "default" && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: `text-xs font-semibold capitalize ${notifPermission === "granted" ? "text-teal-700" : "text-slate-500"}`,
+										children: notifPermission === "granted" ? "On" : notifPermission
+									})]
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex items-center justify-between gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Heads-up message popup"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: "Slide a tap-to-open preview banner down at the top when a new message arrives."
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
-									onClick: () => void handleEnableNotifications(),
-									className: "px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0",
-									children: "Enable"
-								}) : /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "text-xs font-medium text-slate-500 capitalize shrink-0",
-									children: notifPermission === "granted" ? "On" : notifPermission
+									role: "switch",
+									"aria-checked": settings.messagePopupsEnabled,
+									"aria-label": "Toggle heads-up message popup",
+									onClick: () => onUpdateSettings({
+										...settings,
+										messagePopupsEnabled: !settings.messagePopupsEnabled
+									}),
+									className: `relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors cursor-pointer ${settings.messagePopupsEnabled ? "bg-teal-700" : "bg-slate-200"}`,
+									children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { className: `inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${settings.messagePopupsEnabled ? "translate-x-5" : "translate-x-0"}` })
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex items-center justify-between gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Message alert sound"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: "Play a soft chime when a new message arrives while Postline is open."
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									role: "switch",
+									"aria-checked": settings.messageSoundEnabled,
+									"aria-label": "Toggle message alert sound",
+									onClick: () => onUpdateSettings({
+										...settings,
+										messageSoundEnabled: !settings.messageSoundEnabled
+									}),
+									className: `relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors cursor-pointer ${settings.messageSoundEnabled ? "bg-teal-700" : "bg-slate-200"}`,
+									children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { className: `inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${settings.messageSoundEnabled ? "translate-x-5" : "translate-x-0"}` })
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "px-4 py-3.5 flex items-center justify-between gap-4",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-sm font-medium text-slate-900",
+										children: "Test message alert"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "text-xs text-slate-500 mt-0.5",
+										children: "Send a sample notification banner, sound, and status bar alert right now."
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: onSendTestNotification,
+									className: "px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold transition-colors cursor-pointer shrink-0",
+									children: "Send test"
 								})]
 							})
 						]
@@ -25267,6 +26256,62 @@ function SettingsView({ settings, privacySettings, threads, trashCount, quickRes
 									className: "h-3.5 w-3.5",
 									"aria-hidden": "true"
 								}), "Install"]
+							})]
+						})]
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "bg-white border border-slate-200 rounded-xl overflow-hidden",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "px-4 py-3.5 border-b border-slate-100 flex items-center gap-2.5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
+							className: "h-4 w-4 text-teal-700 shrink-0",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "text-sm font-semibold text-slate-900",
+							children: "Backup & restore"
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "divide-y divide-slate-100",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "px-4 py-3.5 flex items-center justify-between gap-4",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-sm font-medium text-slate-900",
+									children: "Encrypted local backup"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-xs text-slate-500 mt-0.5",
+									children: "Save all chats, custom groups, rules, and Recycle Bin in a password-protected .postline file."
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: onOpenExportBackup,
+								className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, {
+									className: "h-3.5 w-3.5",
+									"aria-hidden": "true"
+								}), "Export"]
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "px-4 py-3.5 flex items-center justify-between gap-4",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-sm font-medium text-slate-900",
+									children: "Restore from file"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "text-xs text-slate-500 mt-0.5",
+									children: "Import a previously saved encrypted Postline backup."
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: onOpenImportBackup,
+								className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold transition-colors cursor-pointer shrink-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Upload, {
+									className: "h-3.5 w-3.5",
+									"aria-hidden": "true"
+								}), "Restore"]
 							})]
 						})]
 					})]
@@ -25900,10 +26945,24 @@ var RAW_SEED_THREADS = [
 			timestamp: daysAgo(2),
 			direction: "incoming"
 		}]
+	},
+	{
+		id: "t-other-unsaved",
+		senderName: "+1 415 555 0194",
+		senderHandle: "+14155550194",
+		channel: "sms",
+		unreadCount: 1,
+		messages: [{
+			id: "m-other-1",
+			text: "Hi, is this still available? Got your number from the neighborhood board.",
+			timestamp: minsAgo(36),
+			direction: "incoming"
+		}]
 	}
 ];
 function buildSeedThreads(rules = INITIAL_CUSTOM_RULES) {
 	return RAW_SEED_THREADS.map((raw) => {
+		const isSavedContact = raw.relationship === "family" || raw.relationship === "friend";
 		const classifiedMessages = raw.messages.map((m) => {
 			if (m.direction !== "incoming") return {
 				...m,
@@ -25914,6 +26973,7 @@ function buildSeedThreads(rules = INITIAL_CUSTOM_RULES) {
 				senderHandle: raw.senderHandle,
 				text: m.text,
 				relationship: raw.relationship,
+				isSavedContact,
 				customRules: rules
 			});
 			return {
@@ -25928,6 +26988,7 @@ function buildSeedThreads(rules = INITIAL_CUSTOM_RULES) {
 			senderHandle: raw.senderHandle,
 			text: latestIncoming.text,
 			relationship: raw.relationship,
+			isSavedContact,
 			customRules: rules
 		});
 		return {
@@ -25941,6 +27002,7 @@ function buildSeedThreads(rules = INITIAL_CUSTOM_RULES) {
 			avatarUrl: raw.avatarUrl,
 			isGroup: raw.isGroup,
 			relationship: raw.relationship,
+			isSavedContact,
 			unreadCount: raw.unreadCount,
 			messages: classifiedMessages
 		};
@@ -26219,7 +27281,9 @@ function mapNativeSmsToThreads(records, rules = []) {
 		const firstWithName = sorted.find((m) => m.contactName && m.contactName.trim().length > 0);
 		const latest = sorted[sorted.length - 1];
 		const senderHandle = latest.address;
-		const senderName = firstWithName?.contactName?.trim() || senderHandle;
+		const resolvedContactName = firstWithName?.contactName?.trim() || "";
+		const isSavedContact = resolvedContactName.length > 0 && normalizeHandleKey(resolvedContactName) !== normalizeHandleKey(senderHandle);
+		const senderName = resolvedContactName || senderHandle;
 		const messages = sorted.map((m) => {
 			const simField = typeof m.subId === "number" && m.subId >= 0 ? { simSubscriptionId: m.subId } : {};
 			if (m.direction === "outgoing") return {
@@ -26235,6 +27299,7 @@ function mapNativeSmsToThreads(records, rules = []) {
 				senderName,
 				senderHandle,
 				text: m.body,
+				isSavedContact,
 				customRules: rules
 			});
 			return {
@@ -26251,6 +27316,7 @@ function mapNativeSmsToThreads(records, rules = []) {
 			senderName,
 			senderHandle,
 			text: ([...messages].reverse().find((m) => m.direction === "incoming") ?? messages[messages.length - 1]).text,
+			isSavedContact,
 			customRules: rules
 		});
 		const unreadCount = sorted.filter((m) => m.direction === "incoming" && m.read === false).length;
@@ -26262,6 +27328,7 @@ function mapNativeSmsToThreads(records, rules = []) {
 			category: threadCls.category,
 			categoryLockedByRule: Boolean(threadCls.meta.matchedRuleId),
 			classificationReason: threadCls.meta.reason,
+			isSavedContact,
 			unreadCount,
 			...typeof latest.subId === "number" && latest.subId >= 0 ? { simSubscriptionId: latest.subId } : {},
 			messages
@@ -26334,12 +27401,15 @@ function mergeNativeSmsIntoThreads(existingThreads, records, rules = []) {
 			if (addedUnreadIncoming > 0) existing.unreadCount += addedUnreadIncoming;
 			if (hasNewerIncoming || addedUnreadIncoming > 0) existing.archived = false;
 			if (incomingThread.senderName && existing.senderName === existing.senderHandle) existing.senderName = incomingThread.senderName;
+			if (incomingThread.isSavedContact) existing.isSavedContact = true;
 			const latestIncoming = [...existing.messages].reverse().find((m) => m.direction === "incoming");
 			if (latestIncoming && !existing.categoryLockedByRule && hasNewerIncoming) {
 				const cls = classifyMessage({
 					senderName: existing.senderName,
 					senderHandle: existing.senderHandle,
 					text: latestIncoming.text,
+					relationship: existing.relationship,
+					isSavedContact: existing.isSavedContact,
 					customRules: rules
 				});
 				existing.category = cls.category;
@@ -26366,127 +27436,6 @@ function isDuplicateIncomingSms(existingThreads, incoming) {
 		}
 	}
 	return false;
-}
-// src/native/smsBridge.ts
-var PostlineSms = registerPlugin("PostlineSms");
-function isNativeAndroid() {
-	return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
-}
-async function getSmsPermissionStatus() {
-	if (!isNativeAndroid()) return null;
-	return PostlineSms.getPermissionStatus();
-}
-async function requestSmsPermissions() {
-	if (!isNativeAndroid()) return null;
-	return PostlineSms.requestSmsPermissions();
-}
-async function requestContactsPermission() {
-	if (!isNativeAndroid()) return false;
-	const res = await PostlineSms.requestContactsPermission();
-	return Boolean(res.granted);
-}
-async function readNativeContacts() {
-	if (!isNativeAndroid()) return [];
-	return (await PostlineSms.readContacts()).contacts ?? [];
-}
-async function getActiveSims() {
-	if (!isNativeAndroid() || !Capacitor.isPluginAvailable("PostlineSms")) return [];
-	try {
-		const res = await PostlineSms.getSimSubscriptions();
-		return Array.isArray(res?.sims) ? res.sims : [];
-	} catch {
-		return [];
-	}
-}
-async function requestDefaultSmsRole() {
-	if (!isNativeAndroid()) return false;
-	return (await PostlineSms.requestDefaultSmsRole()).isDefault;
-}
-async function readNativeSmsInboxPage(options) {
-	if (!isNativeAndroid()) return {
-		messages: [],
-		total: 0,
-		offset: 0,
-		hasMore: false
-	};
-	const res = await PostlineSms.readInbox({
-		limit: options?.limit ?? 500,
-		offset: options?.offset ?? 0
-	});
-	const messages = res.messages ?? [];
-	const offset = typeof res.offset === "number" ? res.offset : options?.offset ?? 0;
-	return {
-		messages,
-		total: typeof res.total === "number" ? res.total : offset + messages.length,
-		offset,
-		hasMore: typeof res.hasMore === "boolean" ? res.hasMore : false
-	};
-}
-async function readNativeSmsInbox(limit = 250) {
-	return (await readNativeSmsInboxPage({
-		limit,
-		offset: 0
-	})).messages;
-}
-async function readAllNativeSmsInbox(options) {
-	if (!isNativeAndroid()) return [];
-	const batchSize = options?.batchSize ?? 500;
-	const allMessages = [];
-	let offset = 0;
-	while (true) {
-		const page = await readNativeSmsInboxPage({
-			limit: batchSize,
-			offset
-		});
-		if (page.messages.length === 0) break;
-		allMessages.push(...page.messages);
-		offset += page.messages.length;
-		options?.onProgress?.(allMessages.length, Math.max(page.total, allMessages.length));
-		if (!page.hasMore) break;
-	}
-	return allMessages;
-}
-async function sendNativeSms(phoneNumber, text, subscriptionId) {
-	if (!isNativeAndroid()) return false;
-	return (await PostlineSms.sendSms({
-		phoneNumber,
-		text,
-		...typeof subscriptionId === "number" ? { subscriptionId } : {}
-	})).sent;
-}
-async function deleteNativeSmsThread(address) {
-	if (!isNativeAndroid() || !address.trim()) return 0;
-	try {
-		const res = await PostlineSms.deleteSmsThread({ address: address.trim() });
-		return typeof res?.deleted === "number" ? res.deleted : 0;
-	} catch {
-		return 0;
-	}
-}
-async function deleteNativeSmsMessage(messageId) {
-	if (!isNativeAndroid() || !messageId.startsWith("sms-")) return 0;
-	const rawId = messageId.slice(4).trim();
-	if (!/^\d+$/.test(rawId)) return 0;
-	try {
-		const res = await PostlineSms.deleteSmsMessage({ id: rawId });
-		return typeof res?.deleted === "number" ? res.deleted : 0;
-	} catch {
-		return 0;
-	}
-}
-async function listenForIncomingSms(onReceive) {
-	if (!isNativeAndroid()) return () => {};
-	const handle = await PostlineSms.addListener("smsReceived", onReceive);
-	return () => {
-		handle.remove();
-	};
-}
-async function listenForSmsInboxChanges(onChange) {
-	if (!isNativeAndroid()) return () => {};
-	const handle = await PostlineSms.addListener("smsInboxChanged", onChange);
-	return () => {
-		handle.remove();
-	};
 }
 // src/components/NewMessageModal.tsx
 function NewMessageModal({ open, threads, onlineUsers, onClose, onStartMessage, onStartCall }) {
@@ -27187,12 +28136,12 @@ function IncomingCallModal({ invite, callerRisk, onAccept, onDecline, onBlockAnd
 	});
 }
 // src/utils/e2eeCrypto.ts
-function bytesToBase64(bytes) {
+function bytesToBase64$1(bytes) {
 	let binary = "";
 	for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
 	return btoa(binary);
 }
-function base64ToBytes(base64) {
+function base64ToBytes$1(base64) {
 	const binary = atob(base64);
 	const out = new Uint8Array(binary.length);
 	for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
@@ -27208,7 +28157,7 @@ async function generateDeviceKeypair() {
 		privateKeyJwk: await crypto.subtle.exportKey("jwk", pair.privateKey)
 	};
 }
-async function deriveAesKey(ownPrivateKeyJwk, peerPublicKeyJwk) {
+async function deriveAesKey$1(ownPrivateKeyJwk, peerPublicKeyJwk) {
 	const ownPriv = await crypto.subtle.importKey("jwk", ownPrivateKeyJwk, {
 		name: "ECDH",
 		namedCurve: "P-256"
@@ -27233,7 +28182,7 @@ async function deriveAesKey(ownPrivateKeyJwk, peerPublicKeyJwk) {
 	}, false, ["encrypt", "decrypt"]);
 }
 async function encryptChatText(plaintext, ownKeypair, peerPublicKeyJwk) {
-	const aesKey = await deriveAesKey(ownKeypair.privateKeyJwk, peerPublicKeyJwk);
+	const aesKey = await deriveAesKey$1(ownKeypair.privateKeyJwk, peerPublicKeyJwk);
 	const iv = crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(12));
 	const encoded = new TextEncoder().encode(plaintext);
 	const cipherBuffer = await crypto.subtle.encrypt({
@@ -27242,15 +28191,15 @@ async function encryptChatText(plaintext, ownKeypair, peerPublicKeyJwk) {
 	}, aesKey, encoded);
 	return {
 		alg: "ECDH-P256+AES-GCM-256",
-		iv: bytesToBase64(iv),
-		ct: bytesToBase64(new Uint8Array(cipherBuffer)),
+		iv: bytesToBase64$1(iv),
+		ct: bytesToBase64$1(new Uint8Array(cipherBuffer)),
 		senderPublicKeyJwk: ownKeypair.publicKeyJwk
 	};
 }
 async function decryptChatText(payload, ownKeypair) {
-	const aesKey = await deriveAesKey(ownKeypair.privateKeyJwk, payload.senderPublicKeyJwk);
-	const iv = base64ToBytes(payload.iv);
-	const ct = base64ToBytes(payload.ct);
+	const aesKey = await deriveAesKey$1(ownKeypair.privateKeyJwk, payload.senderPublicKeyJwk);
+	const iv = base64ToBytes$1(payload.iv);
+	const ct = base64ToBytes$1(payload.ct);
 	const plainBuffer = await crypto.subtle.decrypt({
 		name: "AES-GCM",
 		iv
@@ -28512,9 +29461,388 @@ function ManageGroupsModal({ open, customGroups, threads, onClose, onCreateGroup
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "px-5 py-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 shrink-0",
-					children: "Built-in folders (OTP, Family, Friends, Banks, Promo, Spam) are always kept."
+					children: "Built-in folders (OTP, Family, Friends, Others, Banks, Company & Promo, Spam) are always kept."
 				})
 			]
+		})
+	});
+}
+// src/components/MessagePopupBanner.tsx
+function MessagePopupBanner({ popup, onOpen, onDismiss, onMarkRead, onCopyOtp }) {
+	const [hovered, setHovered] = import_react.useState(false);
+	const [copiedOtp, setCopiedOtp] = import_react.useState(false);
+	import_react.useEffect(() => {
+		setCopiedOtp(false);
+	}, [popup?.id]);
+	import_react.useEffect(() => {
+		if (!popup || hovered) return;
+		const timer = window.setTimeout(() => {
+			onDismiss();
+		}, popup.otpCode ? 7600 : 5200);
+		return () => window.clearTimeout(timer);
+	}, [
+		popup,
+		hovered,
+		onDismiss
+	]);
+	if (!popup) return null;
+	const handleCopyOtp = () => {
+		if (!popup.otpCode) return;
+		if (onCopyOtp) onCopyOtp(popup.otpCode);
+		else if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) navigator.clipboard.writeText(popup.otpCode);
+		setCopiedOtp(true);
+		window.setTimeout(() => setCopiedOtp(false), 1800);
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		role: "alert",
+		"aria-live": "assertive",
+		onMouseEnter: () => setHovered(true),
+		onMouseLeave: () => setHovered(false),
+		className: "fixed top-16 inset-x-3 md:inset-x-auto md:right-5 md:w-[376px] z-[80] message-popup-enter",
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "p-3 rounded-2xl bg-white/95 backdrop-blur-md border border-teal-200/90 shadow-2xl shadow-slate-900/18",
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-start gap-3",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					onClick: () => onOpen(popup),
+					className: "flex items-start gap-3 flex-1 min-w-0 text-left cursor-pointer",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
+						name: popup.senderName,
+						category: popup.category,
+						src: popup.avatarUrl,
+						size: "sm"
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "min-w-0 flex-1",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center justify-between gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "text-xs font-bold text-slate-900 truncate",
+								children: popup.senderName
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+								className: "text-[10px] font-semibold uppercase tracking-wide text-teal-700 shrink-0",
+								children: [popup.channel === "chat" ? "Chat" : "SMS", " · Now"]
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs text-slate-600 line-clamp-2 mt-0.5 leading-snug",
+							children: popup.hiddenPreview ? "New private message — tap to unlock" : popup.preview
+						})]
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: onDismiss,
+					"aria-label": "Dismiss notification",
+					className: "h-6 w-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 -mr-0.5 -mt-0.5",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+						className: "h-3.5 w-3.5",
+						"aria-hidden": "true"
+					})
+				})]
+			}), !popup.hiddenPreview && (popup.otpCode || onMarkRead) && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center gap-2 mt-2.5 pl-12",
+				children: [popup.otpCode && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: handleCopyOtp,
+					className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-semibold transition-colors cursor-pointer tabular-nums",
+					children: copiedOtp ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx(Check, {
+							className: "h-3 w-3",
+							"aria-hidden": "true"
+						}),
+						"Copied ",
+						popup.otpCode
+					] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx(Copy, {
+							className: "h-3 w-3",
+							"aria-hidden": "true"
+						}),
+						"Copy ",
+						popup.otpCode
+					] })
+				}), onMarkRead && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					onClick: () => onMarkRead(popup),
+					className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors cursor-pointer",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(CheckCheck, {
+						className: "h-3 w-3",
+						"aria-hidden": "true"
+					}), "Mark read"]
+				})]
+			})]
+		})
+	});
+}
+// src/utils/backupCrypto.ts
+var BACKUP_ITERATIONS = 12e4;
+function bytesToBase64(bytes) {
+	let binary = "";
+	for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+	return btoa(binary);
+}
+function base64ToBytes(base64) {
+	const binary = atob(base64);
+	const bytes = new Uint8Array(binary.length);
+	for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+	return bytes;
+}
+async function deriveAesKey(password, salt, iterations) {
+	const enc = new TextEncoder();
+	const baseKey = await globalThis.crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+	return globalThis.crypto.subtle.deriveKey({
+		name: "PBKDF2",
+		salt,
+		iterations,
+		hash: "SHA-256"
+	}, baseKey, {
+		name: "AES-GCM",
+		length: 256
+	}, false, ["encrypt", "decrypt"]);
+}
+async function encryptBackup(payload, password) {
+	const trimmed = password.trim();
+	if (trimmed.length < 4) throw new Error("Password must be at least 4 characters.");
+	const salt = globalThis.crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(16));
+	const iv = globalThis.crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(12));
+	const key = await deriveAesKey(trimmed, salt, BACKUP_ITERATIONS);
+	const plaintext = new TextEncoder().encode(JSON.stringify(payload));
+	const ciphertext = await globalThis.crypto.subtle.encrypt({
+		name: "AES-GCM",
+		iv
+	}, key, plaintext);
+	const envelope = {
+		format: "postline-backup-v1",
+		alg: "AES-GCM-256",
+		kdf: "PBKDF2-SHA256",
+		iterations: BACKUP_ITERATIONS,
+		salt: bytesToBase64(salt),
+		iv: bytesToBase64(iv),
+		ct: bytesToBase64(new Uint8Array(ciphertext)),
+		createdAt: payload.createdAt
+	};
+	return JSON.stringify(envelope, null, 2);
+}
+async function decryptBackup(rawText, password) {
+	let envelope;
+	try {
+		envelope = JSON.parse(rawText);
+	} catch {
+		throw new Error("This file is not a valid Postline backup.");
+	}
+	if (!envelope || envelope.format !== "postline-backup-v1" || !envelope.salt || !envelope.iv || !envelope.ct) throw new Error("Unsupported or corrupted backup format.");
+	const trimmed = password.trim();
+	if (trimmed.length < 4) throw new Error("Enter the backup password (at least 4 characters).");
+	const salt = base64ToBytes(envelope.salt);
+	const iv = base64ToBytes(envelope.iv);
+	const ct = base64ToBytes(envelope.ct);
+	const key = await deriveAesKey(trimmed, salt, Math.max(1e4, Math.min(5e5, Number(envelope.iterations) || BACKUP_ITERATIONS)));
+	let decrypted;
+	try {
+		decrypted = await globalThis.crypto.subtle.decrypt({
+			name: "AES-GCM",
+			iv
+		}, key, ct);
+	} catch {
+		throw new Error("Incorrect password or corrupted backup file.");
+	}
+	const parsed = JSON.parse(new TextDecoder().decode(decrypted));
+	if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.threads)) throw new Error("Backup data is missing required fields.");
+	return parsed;
+}
+// src/components/BackupRestoreModal.tsx
+function BackupRestoreModal({ mode, getPayload, onRestore, onClose, onNotify }) {
+	const [password, setPassword] = import_react.useState("");
+	const [confirmPassword, setConfirmPassword] = import_react.useState("");
+	const [fileText, setFileText] = import_react.useState(null);
+	const [fileName, setFileName] = import_react.useState("");
+	const [error, setError] = import_react.useState("");
+	const [busy, setBusy] = import_react.useState(false);
+	const fileInputRef = import_react.useRef(null);
+	if (!mode) return null;
+	const resetAndClose = () => {
+		setPassword("");
+		setConfirmPassword("");
+		setFileText(null);
+		setFileName("");
+		setError("");
+		setBusy(false);
+		onClose();
+	};
+	const handleFileChange = async (file) => {
+		if (!file) return;
+		setError("");
+		try {
+			const text = await file.text();
+			setFileText(text);
+			setFileName(file.name);
+		} catch {
+			setError("Could not read the selected file.");
+		}
+	};
+	const handleExport = async (e) => {
+		e.preventDefault();
+		setError("");
+		if (password.trim().length < 4) {
+			setError("Choose a password with at least 4 characters.");
+			return;
+		}
+		if (password !== confirmPassword) {
+			setError("Passwords do not match.");
+			return;
+		}
+		setBusy(true);
+		try {
+			const payload = getPayload();
+			const encrypted = await encryptBackup(payload, password);
+			const blob = new Blob([encrypted], { type: "application/json" });
+			const url = URL.createObjectURL(blob);
+			const dateStr = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = `postline-backup-${dateStr}.postline`;
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			URL.revokeObjectURL(url);
+			onNotify(`Encrypted backup saved (${payload.threads.length} conversations).`);
+			resetAndClose();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to create encrypted backup.");
+			setBusy(false);
+		}
+	};
+	const handleImport = async (e) => {
+		e.preventDefault();
+		setError("");
+		if (!fileText) {
+			setError("Select a .postline backup file first.");
+			return;
+		}
+		if (password.trim().length < 4) {
+			setError("Enter the backup password.");
+			return;
+		}
+		setBusy(true);
+		try {
+			const payload = await decryptBackup(fileText, password);
+			onRestore(payload);
+			onNotify(`Restored ${payload.threads.length} conversations from backup.`);
+			resetAndClose();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Could not restore backup.");
+			setBusy(false);
+		}
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "fixed inset-0 z-[75] flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-0 sm:p-4",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": mode === "export" ? "Export encrypted backup" : "Restore encrypted backup",
+		onClick: resetAndClose,
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden",
+			onClick: (e) => e.stopPropagation(),
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-2.5",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "h-8 w-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Lock, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+						className: "text-base font-bold text-slate-900",
+						children: mode === "export" ? "Export encrypted backup" : "Restore backup"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "text-xs text-slate-500",
+						children: "AES-256 encrypted on your device"
+					})] })]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: resetAndClose,
+					"aria-label": "Close backup modal",
+					className: "h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+						className: "h-4 w-4",
+						"aria-hidden": "true"
+					})
+				})]
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+				onSubmit: mode === "export" ? handleExport : handleImport,
+				className: "p-5 space-y-4",
+				children: [
+					mode === "import" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+						ref: fileInputRef,
+						type: "file",
+						accept: ".postline,.json,application/json",
+						onChange: (e) => void handleFileChange(e.target.files?.[0]),
+						className: "hidden"
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: () => fileInputRef.current?.click(),
+						className: "w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer transition-colors",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Upload, {
+							className: "h-4 w-4 text-teal-700",
+							"aria-hidden": "true"
+						}), fileName || "Choose .postline backup file"]
+					})] }),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+						htmlFor: "backup-password",
+						className: "block text-xs font-semibold text-slate-700 mb-1.5",
+						children: "Backup password"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+						id: "backup-password",
+						type: "password",
+						value: password,
+						onChange: (e) => setPassword(e.target.value),
+						placeholder: mode === "export" ? "Create a password (min 4 chars)" : "Enter backup password",
+						autoFocus: true,
+						className: "w-full h-10 px-3 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-700/30 focus:border-teal-700"
+					})] }),
+					mode === "export" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+						htmlFor: "backup-password-confirm",
+						className: "block text-xs font-semibold text-slate-700 mb-1.5",
+						children: "Confirm password"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+						id: "backup-password-confirm",
+						type: "password",
+						value: confirmPassword,
+						onChange: (e) => setConfirmPassword(e.target.value),
+						placeholder: "Re-enter password",
+						className: "w-full h-10 px-3 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-700/30 focus:border-teal-700"
+					})] }),
+					error && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						role: "alert",
+						className: "text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2",
+						children: error
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "text-[11px] text-slate-500 leading-relaxed",
+						children: mode === "export" ? "Includes conversations, custom groups, sorting rules, quick replies, scheduled messages, Recycle Bin, and settings. Keep this password safe — it cannot be recovered." : "Restoring replaces your current local conversations, groups, rules, and settings with the contents of this backup."
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center justify-end gap-2 pt-1",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: resetAndClose,
+							className: "px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer",
+							children: "Cancel"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "submit",
+							disabled: busy,
+							className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 cursor-pointer transition-colors",
+							children: mode === "export" ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, {
+								className: "h-3.5 w-3.5",
+								"aria-hidden": "true"
+							}), busy ? "Encrypting..." : "Download backup"] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(Upload, {
+								className: "h-3.5 w-3.5",
+								"aria-hidden": "true"
+							}), busy ? "Decrypting..." : "Restore now"] })
+						})]
+					})
+				]
+			})]
 		})
 	});
 }
@@ -29191,6 +30519,22 @@ function loadFromStorage(key, fallback) {
 		return fallback;
 	}
 }
+function hydrateAppSettings(stored) {
+	const base = stored ?? {};
+	const legacyGroupOverrides = {};
+	if (base.otpAutoDelete) legacyGroupOverrides.otp = base.otpAutoDelete;
+	if (base.promoAutoDelete) legacyGroupOverrides.promo = base.promoAutoDelete;
+	if (base.spamAutoDelete) legacyGroupOverrides.spam = base.spamAutoDelete;
+	return {
+		...DEFAULT_APP_SETTINGS,
+		...base,
+		groupAutoDelete: {
+			...DEFAULT_APP_SETTINGS.groupAutoDelete,
+			...legacyGroupOverrides,
+			...base.groupAutoDelete ?? {}
+		}
+	};
+}
 function App() {
 	const [activeView, setActiveView] = import_react.useState("inbox");
 	const [categoryFilter, setCategoryFilter] = import_react.useState("all");
@@ -29198,10 +30542,7 @@ function App() {
 		const loaded = loadFromStorage(STORAGE_KEYS.rules, INITIAL_CUSTOM_RULES);
 		return Array.isArray(loaded) && loaded.length > 0 ? loaded : INITIAL_CUSTOM_RULES;
 	});
-	const [appSettings, setAppSettings] = import_react.useState(() => ({
-		...DEFAULT_APP_SETTINGS,
-		...loadFromStorage(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS)
-	}));
+	const [appSettings, setAppSettings] = import_react.useState(() => hydrateAppSettings(loadFromStorage(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS)));
 	const handleCommitUiScale = import_react.useCallback((nextScale) => {
 		setAppSettings((prev) => prev.uiScale === nextScale ? prev : {
 			...prev,
@@ -29214,10 +30555,7 @@ function App() {
 		onCommitScale: handleCommitUiScale
 	});
 	const [threads, setThreads] = import_react.useState(() => {
-		const initialSettings = {
-			...DEFAULT_APP_SETTINGS,
-			...loadFromStorage(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS)
-		};
+		const initialSettings = hydrateAppSettings(loadFromStorage(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS));
 		const stored = loadFromStorage(STORAGE_KEYS.threads, null);
 		return applyRetentionSettings(Array.isArray(stored) && stored.length > 0 ? stored : buildSeedThreads(INITIAL_CUSTOM_RULES), initialSettings).threads;
 	});
@@ -29256,10 +30594,7 @@ function App() {
 		return Array.isArray(loaded) ? loaded : [];
 	});
 	const [trash, setTrash] = import_react.useState(() => {
-		const initialSettings = {
-			...DEFAULT_APP_SETTINGS,
-			...loadFromStorage(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS)
-		};
+		const initialSettings = hydrateAppSettings(loadFromStorage(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS));
 		const loaded = loadFromStorage(STORAGE_KEYS.trash, []);
 		return Array.isArray(loaded) ? pruneExpiredTrash(loaded, initialSettings.trashRetentionDays) : [];
 	});
@@ -29287,6 +30622,8 @@ function App() {
 	const [pendingUnlockCategory, setPendingUnlockCategory] = import_react.useState(null);
 	const [safetyNumberTarget, setSafetyNumberTarget] = import_react.useState(null);
 	const [toastMessage, setToastMessage] = import_react.useState(null);
+	const [messagePopup, setMessagePopup] = import_react.useState(null);
+	const [backupModalMode, setBackupModalMode] = import_react.useState(null);
 	const [nativeAndroid] = import_react.useState(() => isNativeAndroid());
 	const [smsSyncing, setSmsSyncing] = import_react.useState(false);
 	const [smsPermissionGranted, setSmsPermissionGranted] = import_react.useState(false);
@@ -29412,15 +30749,38 @@ function App() {
 					messages: [newMsg]
 				}, ...prev];
 			});
-			if (isCurrentlyOpen) {
+			if (isCurrentlyOpen && (typeof document === "undefined" || !document.hidden)) {
 				if (!privacyRef.current.incognitoRead) presence.sendChatRead(incoming.fromPhone, incoming.timestamp);
 			} else {
-				setToastMessage(`New chat from ${incoming.fromName}`);
-				window.setTimeout(() => {
-					setToastMessage((prev) => prev === `New chat from ${incoming.fromName}` ? null : prev);
-				}, 2800);
+				const previewText = incoming.text || (incoming.attachment?.type === "audio" ? "Voice note" : "Photo");
+				const isMuted = Boolean(existing?.muted);
+				const catForPrivacy = existing?.category ?? cls.category;
+				const isLockedCat = privacyRef.current.lockedCategories.includes(catForPrivacy) && Boolean(privacyRef.current.pinHash);
+				if (!isMuted) {
+					if (appSettingsRef.current.messagePopupsEnabled) setMessagePopup({
+						id: `popup-chat-${incoming.id}`,
+						senderName: incoming.fromName,
+						senderHandle: incoming.fromPhone,
+						channel: "chat",
+						category: catForPrivacy,
+						avatarUrl: existing?.avatarUrl,
+						preview: previewText,
+						hiddenPreview: isLockedCat,
+						otpCode: isLockedCat ? void 0 : extractOtpFromText(previewText),
+						timestamp: incoming.timestamp
+					});
+					if (appSettingsRef.current.messageSoundEnabled) playMessageChime();
+					if (nativeAndroid || typeof document !== "undefined" && document.hidden) showIncomingSystemNotification({
+						senderName: incoming.fromName,
+						senderHandle: incoming.fromPhone,
+						body: isLockedCat ? "New private message" : previewText,
+						channel: "chat",
+						tag: `chat-${senderKey}`,
+						timestamp: incoming.timestamp,
+						onClick: () => openConversationFromNotification(incoming.fromPhone)
+					});
+				}
 			}
-			if (typeof document !== "undefined" && document.hidden) showBackgroundNotification(incoming.fromName, incoming.text || (incoming.attachment?.type === "audio" ? "Voice note" : "Photo"), `chat-${senderKey}`);
 		},
 		onChatSent: ({ messageId, status }) => {
 			setThreads((prev) => prev.map((t) => ({
@@ -29538,6 +30898,129 @@ function App() {
 			setActiveSims(sims);
 		});
 	}, [nativeAndroid, smsPermissionGranted]);
+	const openConversationFromNotification = import_react.useCallback((senderHandle) => {
+		const key = normalizeHandleKey(senderHandle);
+		const match = threadsRef.current.find((t) => normalizeHandleKey(t.senderHandle) === key);
+		if (match) {
+			setSelectedThreadId(match.id);
+			setCategoryFilter("all");
+			setActiveView("inbox");
+			setMobileShowDetail(true);
+			setThreads((prev) => prev.map((t) => t.id === match.id ? {
+				...t,
+				unreadCount: 0
+			} : t));
+			clearNativeNotification(match.senderHandle);
+		} else {
+			setActiveView("inbox");
+			setMobileShowDetail(false);
+		}
+	}, []);
+	import_react.useEffect(() => {
+		if (!nativeAndroid) return;
+		const curThread = threadsRef.current.find((t) => t.id === selectedThreadId);
+		const isViewingThread = activeView === "inbox" && Boolean(curThread) && (typeof window === "undefined" || window.innerWidth >= 768 || mobileShowDetail);
+		const isVisible = typeof document === "undefined" || document.visibilityState === "visible";
+		setNativeActiveConversation(isViewingThread ? curThread.senderHandle : null, isVisible);
+		if (isViewingThread && curThread) clearNativeNotification(curThread.senderHandle);
+	}, [
+		nativeAndroid,
+		activeView,
+		selectedThreadId,
+		mobileShowDetail
+	]);
+	import_react.useEffect(() => {
+		const mode = appSettings.themeMode ?? "light";
+		const root = document.documentElement;
+		const apply = (dark) => {
+			root.classList.toggle("dark", dark);
+		};
+		if (mode === "dark") {
+			apply(true);
+			return;
+		}
+		if (mode === "light") {
+			apply(false);
+			return;
+		}
+		const mq = window.matchMedia("(prefers-color-scheme: dark)");
+		apply(mq.matches);
+		const listener = (e) => apply(e.matches);
+		mq.addEventListener("change", listener);
+		return () => mq.removeEventListener("change", listener);
+	}, [appSettings.themeMode]);
+	const markThreadReadByHandle = import_react.useCallback((senderHandle) => {
+		const key = normalizeHandleKey(senderHandle);
+		setThreads((prev) => prev.map((t) => normalizeHandleKey(t.senderHandle) === key || senderMatchesPattern(t.senderName, t.senderHandle, senderHandle) ? {
+			...t,
+			unreadCount: 0
+		} : t));
+		if (nativeAndroid) clearNativeNotification(senderHandle);
+	}, [nativeAndroid]);
+	const buildBackupPayload = import_react.useCallback(() => ({
+		version: 1,
+		createdAt: Date.now(),
+		threads,
+		customGroups,
+		rules,
+		quickResponses,
+		scheduledMessages,
+		trash,
+		settings: appSettings,
+		privacy: privacySettings,
+		blockedNumbers
+	}), [
+		threads,
+		customGroups,
+		rules,
+		quickResponses,
+		scheduledMessages,
+		trash,
+		appSettings,
+		privacySettings,
+		blockedNumbers
+	]);
+	const handleRestoreBackup = import_react.useCallback((payload) => {
+		if (Array.isArray(payload.threads)) setThreads(payload.threads);
+		if (Array.isArray(payload.customGroups)) setCustomGroups(payload.customGroups);
+		if (Array.isArray(payload.rules)) setRules(payload.rules);
+		if (Array.isArray(payload.quickResponses)) setQuickResponses(payload.quickResponses);
+		if (Array.isArray(payload.scheduledMessages)) setScheduledMessages(payload.scheduledMessages);
+		if (Array.isArray(payload.trash)) setTrash(payload.trash);
+		if (payload.settings) setAppSettings(hydrateAppSettings(payload.settings));
+		if (payload.privacy) setPrivacySettings({
+			...DEFAULT_PRIVACY,
+			...payload.privacy
+		});
+		if (Array.isArray(payload.blockedNumbers)) setBlockedNumbers(payload.blockedNumbers);
+	}, []);
+	const handleSendTestNotification = () => {
+		const sampleThread = threadsRef.current[0];
+		const senderName = sampleThread?.senderName || "Postline";
+		const senderHandle = sampleThread?.senderHandle || "Postline";
+		const sampleText = "Notification alerts are working! Tap to open this conversation.";
+		setMessagePopup({
+			id: `popup-test-${Date.now()}`,
+			senderName,
+			senderHandle,
+			channel: sampleThread?.channel ?? "sms",
+			category: sampleThread?.category ?? "friends",
+			avatarUrl: sampleThread?.avatarUrl,
+			preview: sampleText,
+			timestamp: Date.now()
+		});
+		if (appSettingsRef.current.messageSoundEnabled) playMessageChime();
+		showIncomingSystemNotification({
+			senderName,
+			senderHandle,
+			body: sampleText,
+			channel: sampleThread?.channel ?? "sms",
+			tag: "postline-test-alert",
+			timestamp: Date.now(),
+			skipDedup: true,
+			onClick: () => openConversationFromNotification(senderHandle)
+		});
+	};
 	const showToast = (msg) => {
 		setToastMessage(msg);
 		window.setTimeout(() => {
@@ -29666,7 +31149,27 @@ function App() {
 					messages: [newMsg]
 				}, ...prev];
 			});
-			showToast(`New SMS from ${sms.contactName?.trim() || sms.address}`);
+			const senderKey = normalizeHandleKey(sms.address);
+			const existingThread = threadsRef.current.find((t) => normalizeHandleKey(t.senderHandle) === senderKey);
+			const displayName = sms.contactName?.trim() || existingThread?.senderName || sms.address;
+			const isViewingThis = activeViewRef.current === "inbox" && existingThread && selectedThreadIdRef.current === existingThread.id && (typeof document === "undefined" || !document.hidden) && (typeof window === "undefined" || window.innerWidth >= 768 || mobileShowDetail);
+			if (!existingThread?.muted && !isViewingThis) {
+				const catForPrivacy = existingThread?.category ?? "friends";
+				const isLockedCat = privacyRef.current.lockedCategories.includes(catForPrivacy) && Boolean(privacyRef.current.pinHash);
+				if (appSettingsRef.current.messagePopupsEnabled) setMessagePopup({
+					id: `popup-sms-${sms.id}-${sms.timestamp}`,
+					senderName: displayName,
+					senderHandle: sms.address,
+					channel: "sms",
+					category: catForPrivacy,
+					avatarUrl: existingThread?.avatarUrl,
+					preview: sms.body || "New SMS message",
+					hiddenPreview: isLockedCat,
+					otpCode: isLockedCat ? void 0 : extractOtpFromText(sms.body || ""),
+					timestamp: sms.timestamp
+				});
+				if (appSettingsRef.current.messageSoundEnabled) playMessageChime();
+			}
 		}).then((unsub) => {
 			cleanupSms = unsub;
 		});
@@ -29675,13 +31178,60 @@ function App() {
 		}).then((unsub) => {
 			cleanupInbox = unsub;
 		});
+		let cleanupNotifTap = () => {};
+		let cleanupNotifMarkRead = () => {};
+		let cleanupNotifInlineReply = () => {};
+		listenForNotificationTaps(({ senderHandle }) => {
+			if (senderHandle) openConversationFromNotification(senderHandle);
+		}).then((unsub) => {
+			cleanupNotifTap = unsub;
+		});
+		listenForNotificationMarkRead(({ senderHandle }) => {
+			if (senderHandle) markThreadReadByHandle(senderHandle);
+		}).then((unsub) => {
+			cleanupNotifMarkRead = unsub;
+		});
+		listenForNotificationInlineReply(({ senderHandle, channel, text }) => {
+			if (!senderHandle || !text.trim()) return;
+			const now = Date.now();
+			const key = normalizeHandleKey(senderHandle);
+			setThreads((prev) => prev.map((t) => {
+				if (normalizeHandleKey(t.senderHandle) !== key && !senderMatchesPattern(t.senderName, t.senderHandle, senderHandle)) return t;
+				return {
+					...t,
+					unreadCount: 0,
+					messages: [...t.messages, {
+						id: `reply-notif-${now}`,
+						text: text.trim(),
+						timestamp: now,
+						direction: "outgoing",
+						channel,
+						status: "sent"
+					}]
+				};
+			}));
+			if (channel === "chat") openConversationFromNotification(senderHandle);
+		}).then((unsub) => {
+			cleanupNotifInlineReply = unsub;
+		});
+		consumePendingNotificationTap().then((pending) => {
+			if (pending?.senderHandle) openConversationFromNotification(pending.senderHandle);
+		});
+		getNotificationPermissionStateAsync().then((state) => {
+			if (state === "default") requestNotificationPermission();
+		});
 		const handleVisibilityChange = () => {
 			if (document.visibilityState === "visible") refreshAndroidSmsSilently();
+			const curThread = threadsRef.current.find((t) => t.id === selectedThreadIdRef.current);
+			setNativeActiveConversation(activeViewRef.current === "inbox" && Boolean(curThread) && (window.innerWidth >= 768 || mobileShowDetail) ? curThread.senderHandle : null, document.visibilityState === "visible");
 		};
 		document.addEventListener("visibilitychange", handleVisibilityChange);
 		return () => {
 			cleanupSms();
 			cleanupInbox();
+			cleanupNotifTap();
+			cleanupNotifMarkRead();
+			cleanupNotifInlineReply();
 			document.removeEventListener("visibilitychange", handleVisibilityChange);
 		};
 	}, [nativeAndroid]);
@@ -29871,13 +31421,14 @@ function App() {
 					...t,
 					category: newCategory,
 					categoryLockedByRule: true,
-					classificationReason: `Matched sender rule "${target.senderHandle}"`,
+					relationship: newCategory === "family" ? "family" : t.relationship === "family" ? void 0 : t.relationship,
+					classificationReason: newCategory === "family" ? "Moved to Family permanently" : `Matched sender rule "${target.senderHandle}"`,
 					messages: t.messages.map((m) => m.direction === "incoming" ? {
 						...m,
 						meta: {
 							...m.meta,
 							matchedRuleId: activeRuleId,
-							reason: `Matched sender rule "${target.senderHandle}"`,
+							reason: newCategory === "family" ? "Moved to Family permanently" : `Matched sender rule "${target.senderHandle}"`,
 							confidence: "high"
 						}
 					} : m)
@@ -29885,7 +31436,7 @@ function App() {
 			});
 		});
 		const countLabel = movedCount > 1 ? ` (${movedCount} chats)` : "";
-		showToast(`Moved ${target.senderName}${countLabel} to ${groupLabel} · Future messages auto-grouped`);
+		showToast(newCategory === "family" ? `Moved ${target.senderName}${countLabel} to Family permanently` : `Moved ${target.senderName}${countLabel} to ${groupLabel} · Future messages auto-grouped`);
 	};
 	const handleCreateCustomGroup = (rawName) => {
 		if (validateGroupName(rawName, customGroups)) return null;
@@ -30124,10 +31675,14 @@ function App() {
 		});
 	};
 	const handleDeliverSimulated = (payload) => {
+		const simKey = normalizeHandleKey(payload.senderHandle);
+		const existing = threadsRef.current.find((t) => normalizeHandleKey(t.senderHandle) === simKey);
 		const result = classifyMessage({
 			senderName: payload.senderName,
 			senderHandle: payload.senderHandle,
 			text: payload.text,
+			relationship: existing?.relationship,
+			isSavedContact: existing?.isSavedContact ?? false,
 			customRules: rules
 		});
 		const newMsg = {
@@ -30138,8 +31693,7 @@ function App() {
 			channel: payload.channel,
 			meta: result.meta
 		};
-		const simKey = normalizeHandleKey(payload.senderHandle);
-		const existing = threadsRef.current.find((t) => normalizeHandleKey(t.senderHandle) === simKey);
+		const deliveredThreadId = existing ? existing.id : `t-sim-${Date.now()}`;
 		if (existing) {
 			setThreads((prev) => prev.map((t) => t.id === existing.id ? {
 				...t,
@@ -30152,7 +31706,7 @@ function App() {
 			setSelectedThreadId(existing.id);
 		} else {
 			const newThread = {
-				id: `t-sim-${Date.now()}`,
+				id: deliveredThreadId,
 				senderName: payload.senderName,
 				senderHandle: payload.senderHandle,
 				channel: payload.channel,
@@ -30169,6 +31723,25 @@ function App() {
 		setActiveView("inbox");
 		setMobileShowDetail(true);
 		showToast(`Delivered to ${getCategoryLabel(result.category, customGroups)} inbox`);
+		if (appSettingsRef.current.messagePopupsEnabled) setMessagePopup({
+			id: `popup-sim-${Date.now()}`,
+			senderName: payload.senderName,
+			senderHandle: payload.senderHandle,
+			channel: payload.channel,
+			category: result.category,
+			preview: payload.text,
+			otpCode: extractOtpFromText(payload.text),
+			timestamp: newMsg.timestamp
+		});
+		if (appSettingsRef.current.messageSoundEnabled) playMessageChime();
+		if (nativeAndroid) showIncomingSystemNotification({
+			senderName: payload.senderName,
+			senderHandle: payload.senderHandle,
+			body: payload.text,
+			channel: payload.channel,
+			timestamp: newMsg.timestamp,
+			skipDedup: true
+		});
 	};
 	const handleAddRule = (ruleData) => {
 		const nextRules = [{
@@ -30627,6 +32200,7 @@ function App() {
 				settings: appSettings,
 				privacySettings,
 				threads,
+				customGroups,
 				trashCount: trash.length,
 				quickResponses,
 				activeSims,
@@ -30663,7 +32237,10 @@ function App() {
 				onOpenInstall: () => setShowInstallModal(true),
 				onQuickInstall: install,
 				onSyncAllSms: () => void syncAndroidSms(true),
-				onRequestDefaultSms: () => void handleRequestDefaultSms()
+				onRequestDefaultSms: () => void handleRequestDefaultSms(),
+				onSendTestNotification: handleSendTestNotification,
+				onOpenExportBackup: () => setBackupModalMode("export"),
+				onOpenImportBackup: () => setBackupModalMode("import")
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx(InstallModal, {
 				open: showInstallModal,
@@ -30816,6 +32393,30 @@ function App() {
 						children: "Reset"
 					})
 				]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(MessagePopupBanner, {
+				popup: messagePopup,
+				onOpen: (popup) => {
+					setMessagePopup(null);
+					openConversationFromNotification(popup.senderHandle);
+				},
+				onDismiss: () => setMessagePopup(null),
+				onMarkRead: (popup) => {
+					markThreadReadByHandle(popup.senderHandle);
+					setMessagePopup(null);
+					showToast(`Marked ${popup.senderName} as read`);
+				},
+				onCopyOtp: (otpCode) => {
+					if (navigator.clipboard?.writeText) navigator.clipboard.writeText(otpCode);
+					showToast(`Copied OTP ${otpCode}`);
+				}
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(BackupRestoreModal, {
+				mode: backupModalMode,
+				getPayload: buildBackupPayload,
+				onRestore: handleRestoreBackup,
+				onClose: () => setBackupModalMode(null),
+				onNotify: showToast
 			}),
 			toastMessage && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				role: "status",

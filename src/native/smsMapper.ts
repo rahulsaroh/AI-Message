@@ -43,7 +43,11 @@ export function mapNativeSmsToThreads(
     const firstWithName = sorted.find((m) => m.contactName && m.contactName.trim().length > 0);
     const latest = sorted[sorted.length - 1];
     const senderHandle = latest.address;
-    const senderName = firstWithName?.contactName?.trim() || senderHandle;
+    const resolvedContactName = firstWithName?.contactName?.trim() || '';
+    const isSavedContact =
+      resolvedContactName.length > 0 &&
+      normalizeHandleKey(resolvedContactName) !== normalizeHandleKey(senderHandle);
+    const senderName = resolvedContactName || senderHandle;
 
     const messages: ChatMessage[] = sorted.map((m) => {
       const simField = typeof m.subId === 'number' && m.subId >= 0 ? { simSubscriptionId: m.subId } : {};
@@ -62,6 +66,7 @@ export function mapNativeSmsToThreads(
         senderName,
         senderHandle,
         text: m.body,
+        isSavedContact,
         customRules: rules,
       });
       return {
@@ -80,6 +85,7 @@ export function mapNativeSmsToThreads(
       senderName,
       senderHandle,
       text: latestIncoming.text,
+      isSavedContact,
       customRules: rules,
     });
 
@@ -93,6 +99,7 @@ export function mapNativeSmsToThreads(
       category: threadCls.category,
       categoryLockedByRule: Boolean(threadCls.meta.matchedRuleId),
       classificationReason: threadCls.meta.reason,
+      isSavedContact,
       unreadCount,
       ...(typeof latest.subId === 'number' && latest.subId >= 0 ? { simSubscriptionId: latest.subId } : {}),
       messages,
@@ -210,12 +217,17 @@ export function mergeNativeSmsIntoThreads(
       if (incomingThread.senderName && existing.senderName === existing.senderHandle) {
         existing.senderName = incomingThread.senderName;
       }
+      if (incomingThread.isSavedContact) {
+        existing.isSavedContact = true;
+      }
       const latestIncoming = [...existing.messages].reverse().find((m) => m.direction === 'incoming');
       if (latestIncoming && !existing.categoryLockedByRule && hasNewerIncoming) {
         const cls = classifyMessage({
           senderName: existing.senderName,
           senderHandle: existing.senderHandle,
           text: latestIncoming.text,
+          relationship: existing.relationship,
+          isSavedContact: existing.isSavedContact,
           customRules: rules,
         });
         existing.category = cls.category;

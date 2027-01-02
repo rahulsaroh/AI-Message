@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Bell,
   Clock,
@@ -10,19 +10,26 @@ import {
   Lock,
   MessageSquareText,
   Minus,
+  Monitor,
+  Moon,
   Pencil,
   Plus,
   RefreshCw,
   ShieldCheck,
   Smartphone,
+  Sun,
   Trash2,
+  Upload,
   User,
   ZoomIn,
 } from 'lucide-react';
 import {
   RETENTION_WINDOW_LABELS,
   countMessagesOlderThan,
+  getGroupRetentionWindow,
+  setGroupRetentionWindow,
 } from '../utils/messagingHelpers';
+import { getAllCategoryIds, getCategoryLabel } from '../utils/classifier';
 import {
   DEFAULT_UI_SCALE,
   MAX_UI_SCALE,
@@ -33,15 +40,18 @@ import {
 } from '../utils/uiZoom';
 import {
   getNotificationPermissionState,
+  getNotificationPermissionStateAsync,
   requestNotificationPermission,
 } from '../utils/notifications';
 import type {
   AppSettings,
+  CustomGroup,
   MessageThread,
   PrivacySettings,
   QuickResponse,
   RetentionWindow,
   SimSubscription,
+  ThemeMode,
   TrashRetentionDays,
   UserProfile,
 } from '../types';
@@ -50,6 +60,7 @@ interface SettingsViewProps {
   settings: AppSettings;
   privacySettings: PrivacySettings;
   threads: MessageThread[];
+  customGroups: CustomGroup[];
   trashCount: number;
   quickResponses: QuickResponse[];
   activeSims: SimSubscription[];
@@ -74,10 +85,13 @@ interface SettingsViewProps {
   onQuickInstall: () => void;
   onSyncAllSms: () => void;
   onRequestDefaultSms: () => void;
+  onSendTestNotification: () => void;
+  onOpenExportBackup: () => void;
+  onOpenImportBackup: () => void;
 }
 
-const OTP_OPTIONS: RetentionWindow[] = ['off', '15m', '1h', '24h', '7d'];
-const BULK_OPTIONS: RetentionWindow[] = ['off', '7d', '30d'];
+const OTP_OPTIONS: RetentionWindow[] = ['off', '15m', '1h', '24h', '3d', '7d', '15d', '30d'];
+const GROUP_RETENTION_OPTIONS: RetentionWindow[] = ['off', '24h', '3d', '7d', '15d', '30d'];
 const TRASH_DAYS_OPTIONS: TrashRetentionDays[] = [7, 14, 30];
 
 function ToggleSwitch({
@@ -113,6 +127,7 @@ export function SettingsView({
   settings,
   privacySettings,
   threads,
+  customGroups,
   trashCount,
   quickResponses,
   activeSims,
@@ -137,17 +152,32 @@ export function SettingsView({
   onQuickInstall,
   onSyncAllSms,
   onRequestDefaultSms,
+  onSendTestNotification,
+  onOpenExportBackup,
+  onOpenImportBackup,
 }: SettingsViewProps) {
   const [notifPermission, setNotifPermission] = useState(() => getNotificationPermissionState());
+
+  useEffect(() => {
+    let active = true;
+    void getNotificationPermissionStateAsync().then((state) => {
+      if (active) setNotifPermission(state);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [editingQrId, setEditingQrId] = useState<string | null>(null);
   const [qrTitle, setQrTitle] = useState('');
   const [qrText, setQrText] = useState('');
   const [showQrForm, setShowQrForm] = useState(false);
 
-  const expiredOtpCount = countMessagesOlderThan(threads, 'otp', settings.otpAutoDelete);
-  const expiredPromoCount = countMessagesOlderThan(threads, 'promo', settings.promoAutoDelete);
-  const expiredSpamCount = countMessagesOlderThan(threads, 'spam', settings.spamAutoDelete);
-  const totalExpiredCount = expiredOtpCount + expiredPromoCount + expiredSpamCount;
+  const allGroupIds = getAllCategoryIds(customGroups);
+  const expiredCountByGroup = allGroupIds.reduce<Record<string, number>>((acc, catId) => {
+    acc[catId] = countMessagesOlderThan(threads, catId, getGroupRetentionWindow(settings, catId));
+    return acc;
+  }, {});
+  const totalExpiredCount = Object.values(expiredCountByGroup).reduce((sum, n) => sum + n, 0);
   const totalMessages = threads.reduce((sum, t) => sum + t.messages.length, 0);
 
   const handleEnableNotifications = async () => {
@@ -211,78 +241,46 @@ export function SettingsView({
           </div>
 
           <div className="divide-y divide-slate-100">
-            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-slate-900">Remove OTP messages</div>
-                <div className="text-xs text-slate-500 mt-0.5">
-                  Automatically delete old verification codes. Starred OTPs are kept.
+            {allGroupIds.map((catId) => {
+              const label = getCategoryLabel(catId, customGroups);
+              const currentWindow = getGroupRetentionWindow(settings, catId);
+              const expiredHere = expiredCountByGroup[catId] ?? 0;
+              const options = catId === 'otp' ? OTP_OPTIONS : GROUP_RETENTION_OPTIONS;
+              return (
+                <div key={catId} className="px-4 py-3 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-slate-900 truncate">{label}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {currentWindow === 'off'
+                        ? 'Messages kept until you delete them.'
+                        : expiredHere > 0
+                        ? `${expiredHere} expired message${expiredHere === 1 ? '' : 's'} ready to remove.`
+                        : `Deletes incoming messages after ${RETENTION_WINDOW_LABELS[currentWindow]}.`}
+                    </div>
+                  </div>
+                  <select
+                    aria-label={`Auto-delete ${label} messages after`}
+                    value={currentWindow}
+                    onChange={(e) =>
+                      onUpdateSettings(
+                        setGroupRetentionWindow(settings, catId, e.target.value as RetentionWindow)
+                      )
+                    }
+                    className="w-36 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer shrink-0"
+                  >
+                    {options.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt === 'off' ? 'Never' : `After ${RETENTION_WINDOW_LABELS[opt]}`}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              </div>
-              <select
-                aria-label="Remove OTP messages after"
-                value={settings.otpAutoDelete}
-                onChange={(e) =>
-                  onUpdateSettings({ ...settings, otpAutoDelete: e.target.value as RetentionWindow })
-                }
-                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer shrink-0"
-              >
-                {OTP_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt === 'off' ? 'Never' : `After ${RETENTION_WINDOW_LABELS[opt]}`}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-slate-900">Remove Promo messages</div>
-                <div className="text-xs text-slate-500 mt-0.5">
-                  Clear old marketing offers and coupons from your inbox.
-                </div>
-              </div>
-              <select
-                aria-label="Remove Promo messages after"
-                value={settings.promoAutoDelete}
-                onChange={(e) =>
-                  onUpdateSettings({ ...settings, promoAutoDelete: e.target.value as RetentionWindow })
-                }
-                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer shrink-0"
-              >
-                {BULK_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt === 'off' ? 'Never' : `After ${RETENTION_WINDOW_LABELS[opt]}`}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-slate-900">Remove Spam messages</div>
-                <div className="text-xs text-slate-500 mt-0.5">
-                  Automatically clear quarantined spam threads after a set time.
-                </div>
-              </div>
-              <select
-                aria-label="Remove Spam messages after"
-                value={settings.spamAutoDelete}
-                onChange={(e) =>
-                  onUpdateSettings({ ...settings, spamAutoDelete: e.target.value as RetentionWindow })
-                }
-                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer shrink-0"
-              >
-                {BULK_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt === 'off' ? 'Never' : `After ${RETENTION_WINDOW_LABELS[opt]}`}
-                  </option>
-                ))}
-              </select>
-            </div>
+              );
+            })}
           </div>
 
           <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500">
-            Removes expired messages inside Postline only — your phone&apos;s carrier SMS store is untouched.
+            Starred messages are always kept. Removes expired messages inside Postline only — your phone&apos;s carrier SMS store is untouched.
           </div>
         </section>
 
@@ -390,6 +388,53 @@ export function SettingsView({
                   })
                 }
               />
+            </div>
+
+            <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-slate-900">Appearance</div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Choose Light, Dark, or follow your device theme.
+                </div>
+              </div>
+              <div
+                className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100"
+                role="radiogroup"
+                aria-label="Theme mode"
+              >
+                {(
+                  [
+                    { id: 'light', label: 'Light', icon: Sun },
+                    { id: 'dark', label: 'Dark', icon: Moon },
+                    { id: 'system', label: 'Auto', icon: Monitor },
+                  ] as Array<{ id: ThemeMode; label: string; icon: typeof Sun }>
+                ).map((opt) => {
+                  const Icon = opt.icon;
+                  const active = (settings.themeMode ?? 'light') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() =>
+                        onUpdateSettings({
+                          ...settings,
+                          themeMode: opt.id,
+                        })
+                      }
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>
@@ -679,31 +724,114 @@ export function SettingsView({
               <div className="min-w-0 flex items-start gap-2.5">
                 <Bell className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <div className="text-sm font-medium text-slate-900">Background alerts</div>
+                  <div className="text-sm font-medium text-slate-900">Notification bar alerts</div>
                   <div className="text-xs text-slate-500 mt-0.5">
                     {notifPermission === 'granted'
-                      ? 'Notifications enabled for incoming messages and calls.'
+                      ? 'System alerts enabled for incoming messages and calls.'
                       : notifPermission === 'denied'
-                      ? 'Blocked in browser/app settings — enable from system settings.'
+                      ? 'Blocked in system settings — allow Postline notifications to see alerts.'
                       : notifPermission === 'unsupported'
-                      ? 'Not supported on this device browser.'
-                      : 'Get notified when messages or calls arrive in the background.'}
+                      ? 'System notifications unavailable here — in-app popups still work.'
+                      : 'Allow alerts so messages show in your notification bar and popup.'}
                   </div>
                 </div>
               </div>
-              {notifPermission === 'default' ? (
-                <button
-                  type="button"
-                  onClick={() => void handleEnableNotifications()}
-                  className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
-                >
-                  Enable
-                </button>
-              ) : (
-                <span className="text-xs font-medium text-slate-500 capitalize shrink-0">
-                  {notifPermission === 'granted' ? 'On' : notifPermission}
-                </span>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {notifPermission === 'default' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleEnableNotifications()}
+                    className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Enable
+                  </button>
+                )}
+                {notifPermission !== 'default' && (
+                  <span
+                    className={`text-xs font-semibold capitalize ${
+                      notifPermission === 'granted' ? 'text-teal-700' : 'text-slate-500'
+                    }`}
+                  >
+                    {notifPermission === 'granted' ? 'On' : notifPermission}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-slate-900">Heads-up message popup</div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Slide a tap-to-open preview banner down at the top when a new message arrives.
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.messagePopupsEnabled}
+                aria-label="Toggle heads-up message popup"
+                onClick={() =>
+                  onUpdateSettings({
+                    ...settings,
+                    messagePopupsEnabled: !settings.messagePopupsEnabled,
+                  })
+                }
+                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors cursor-pointer ${
+                  settings.messagePopupsEnabled ? 'bg-teal-700' : 'bg-slate-200'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                    settings.messagePopupsEnabled ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-slate-900">Message alert sound</div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Play a soft chime when a new message arrives while Postline is open.
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.messageSoundEnabled}
+                aria-label="Toggle message alert sound"
+                onClick={() =>
+                  onUpdateSettings({
+                    ...settings,
+                    messageSoundEnabled: !settings.messageSoundEnabled,
+                  })
+                }
+                className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors cursor-pointer ${
+                  settings.messageSoundEnabled ? 'bg-teal-700' : 'bg-slate-200'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                    settings.messageSoundEnabled ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-slate-900">Test message alert</div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Send a sample notification banner, sound, and status bar alert right now.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onSendTestNotification}
+                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                Send test
+              </button>
             </div>
           </div>
         </section>
@@ -919,6 +1047,48 @@ export function SettingsView({
                 </button>
               </div>
             )}
+          </div>
+        </section>
+
+        {/* Encrypted Backup & Restore */}
+        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-4 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
+            <Lock className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-slate-900">Backup &amp; restore</h2>
+          </div>
+          <div className="divide-y divide-slate-100">
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-slate-900">Encrypted local backup</div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Save all chats, custom groups, rules, and Recycle Bin in a password-protected .postline file.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenExportBackup}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Export
+              </button>
+            </div>
+            <div className="px-4 py-3.5 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-medium text-slate-900">Restore from file</div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  Import a previously saved encrypted Postline backup.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenImportBackup}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                Restore
+              </button>
+            </div>
           </div>
         </section>
 

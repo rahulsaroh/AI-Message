@@ -16,6 +16,11 @@ import { SafetyNumberModal } from './components/SafetyNumberModal';
 import { RecycleBinModal } from './components/RecycleBinModal';
 import { ContactsModal } from './components/ContactsModal';
 import { ManageGroupsModal } from './components/ManageGroupsModal';
+import { MessagePopupBanner } from './components/MessagePopupBanner';
+import type { MessagePopupData } from './components/MessagePopupBanner';
+import { BackupRestoreModal } from './components/BackupRestoreModal';
+import { extractOtpFromText } from './utils/searchFilters';
+import type { PostlineBackupPayload } from './utils/backupCrypto';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
@@ -33,7 +38,13 @@ import {
   validateGroupName,
 } from './utils/customGroups';
 import { evaluateCallerRisk } from './utils/callerId';
-import { showBackgroundNotification } from './utils/notifications';
+import {
+  getNotificationPermissionStateAsync,
+  playMessageChime,
+  requestNotificationPermission,
+  showBackgroundNotification,
+  showIncomingSystemNotification,
+} from './utils/notifications';
 import { reclassifyThreads } from './utils/threadHelpers';
 import {
   DEFAULT_APP_SETTINGS,
@@ -55,18 +66,24 @@ import {
   normalizePhoneNumber,
 } from './utils/phoneHelpers';
 import {
+  clearNativeNotification,
+  consumePendingNotificationTap,
   deleteNativeSmsMessage,
   deleteNativeSmsThread,
   getActiveSims,
   getSmsPermissionStatus,
   isNativeAndroid,
   listenForIncomingSms,
+  listenForNotificationInlineReply,
+  listenForNotificationMarkRead,
+  listenForNotificationTaps,
   listenForSmsInboxChanges,
   readAllNativeSmsInbox,
   readNativeSmsInbox,
   requestDefaultSmsRole,
   requestSmsPermissions,
   sendNativeSms,
+  setNativeActiveConversation,
 } from './native/smsBridge';
 import {
   isDuplicateIncomingSms,
@@ -135,6 +152,23 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
+function hydrateAppSettings(stored: Partial<AppSettings> | null | undefined): AppSettings {
+  const base = stored ?? {};
+  const legacyGroupOverrides: Record<string, AppSettings['otpAutoDelete']> = {};
+  if (base.otpAutoDelete) legacyGroupOverrides.otp = base.otpAutoDelete;
+  if (base.promoAutoDelete) legacyGroupOverrides.promo = base.promoAutoDelete;
+  if (base.spamAutoDelete) legacyGroupOverrides.spam = base.spamAutoDelete;
+  return {
+    ...DEFAULT_APP_SETTINGS,
+    ...base,
+    groupAutoDelete: {
+      ...DEFAULT_APP_SETTINGS.groupAutoDelete,
+      ...legacyGroupOverrides,
+      ...(base.groupAutoDelete ?? {}),
+    },
+  };
+}
+
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>('inbox');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
@@ -142,10 +176,9 @@ export default function App() {
     const loaded = loadFromStorage<ClassificationRule[]>(STORAGE_KEYS.rules, INITIAL_CUSTOM_RULES);
     return Array.isArray(loaded) && loaded.length > 0 ? loaded : INITIAL_CUSTOM_RULES;
   });
-  const [appSettings, setAppSettings] = useState<AppSettings>(() => ({
-    ...DEFAULT_APP_SETTINGS,
-    ...loadFromStorage<Partial<AppSettings>>(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS),
-  }));
+  const [appSettings, setAppSettings] = useState<AppSettings>(() =>
+    hydrateAppSettings(loadFromStorage<Partial<AppSettings>>(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS))
+  );
   const handleCommitUiScale = useCallback((nextScale: number) => {
     setAppSettings((prev) => (prev.uiScale === nextScale ? prev : { ...prev, uiScale: nextScale }));
   }, []);
@@ -159,10 +192,9 @@ export default function App() {
     onCommitScale: handleCommitUiScale,
   });
   const [threads, setThreads] = useState<MessageThread[]>(() => {
-    const initialSettings: AppSettings = {
-      ...DEFAULT_APP_SETTINGS,
-      ...loadFromStorage<Partial<AppSettings>>(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS),
-    };
+    const initialSettings = hydrateAppSettings(
+      loadFromStorage<Partial<AppSettings>>(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS)
+    );
     const stored = loadFromStorage<MessageThread[] | null>(STORAGE_KEYS.threads, null);
     const base =
       Array.isArray(stored) && stored.length > 0 ? stored : buildSeedThreads(INITIAL_CUSTOM_RULES);
@@ -207,10 +239,9 @@ export default function App() {
     return Array.isArray(loaded) ? loaded : [];
   });
   const [trash, setTrash] = useState<TrashEntry[]>(() => {
-    const initialSettings: AppSettings = {
-      ...DEFAULT_APP_SETTINGS,
-      ...loadFromStorage<Partial<AppSettings>>(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS),
-    };
+    const initialSettings = hydrateAppSettings(
+      loadFromStorage<Partial<AppSettings>>(STORAGE_KEYS.settings, DEFAULT_APP_SETTINGS)
+    );
     const loaded = loadFromStorage<TrashEntry[]>(STORAGE_KEYS.trash, []);
     return Array.isArray(loaded)
       ? pruneExpiredTrash(loaded, initialSettings.trashRetentionDays)
@@ -244,6 +275,8 @@ export default function App() {
     peerPublicKeyJwk: JsonWebKey | null;
   } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [messagePopup, setMessagePopup] = useState<MessagePopupData | null>(null);
+  const [backupModalMode, setBackupModalMode] = useState<'export' | 'import' | null>(null);
   const [nativeAndroid] = useState<boolean>(() => isNativeAndroid());
   const [smsSyncing, setSmsSyncing] = useState(false);
   const [smsPermissionGranted, setSmsPermissionGranted] = useState(false);
@@ -403,22 +436,49 @@ export default function App() {
         return [created, ...prev];
       });
 
-      if (isCurrentlyOpen) {
+      if (isCurrentlyOpen && (typeof document === 'undefined' || !document.hidden)) {
         if (!privacyRef.current.incognitoRead) {
           presence.sendChatRead(incoming.fromPhone, incoming.timestamp);
         }
       } else {
-        setToastMessage(`New chat from ${incoming.fromName}`);
-        window.setTimeout(() => {
-          setToastMessage((prev) => (prev === `New chat from ${incoming.fromName}` ? null : prev));
-        }, 2800);
-      }
-      if (typeof document !== 'undefined' && document.hidden) {
-        showBackgroundNotification(
-          incoming.fromName,
-          incoming.text || (incoming.attachment?.type === 'audio' ? 'Voice note' : 'Photo'),
-          `chat-${senderKey}`
-        );
+        const previewText =
+          incoming.text || (incoming.attachment?.type === 'audio' ? 'Voice note' : 'Photo');
+        const isMuted = Boolean(existing?.muted);
+        const catForPrivacy = existing?.category ?? cls.category;
+        const isLockedCat =
+          privacyRef.current.lockedCategories.includes(catForPrivacy) &&
+          Boolean(privacyRef.current.pinHash);
+
+        if (!isMuted) {
+          if (appSettingsRef.current.messagePopupsEnabled) {
+            setMessagePopup({
+              id: `popup-chat-${incoming.id}`,
+              senderName: incoming.fromName,
+              senderHandle: incoming.fromPhone,
+              channel: 'chat',
+              category: catForPrivacy,
+              avatarUrl: existing?.avatarUrl,
+              preview: previewText,
+              hiddenPreview: isLockedCat,
+              otpCode: isLockedCat ? undefined : extractOtpFromText(previewText),
+              timestamp: incoming.timestamp,
+            });
+          }
+          if (appSettingsRef.current.messageSoundEnabled) {
+            playMessageChime();
+          }
+          if (nativeAndroid || (typeof document !== 'undefined' && document.hidden)) {
+            void showIncomingSystemNotification({
+              senderName: incoming.fromName,
+              senderHandle: incoming.fromPhone,
+              body: isLockedCat ? 'New private message' : previewText,
+              channel: 'chat',
+              tag: `chat-${senderKey}`,
+              timestamp: incoming.timestamp,
+              onClick: () => openConversationFromNotification(incoming.fromPhone),
+            });
+          }
+        }
       }
     },
     onChatSent: ({ messageId, status }) => {
@@ -579,6 +639,135 @@ export default function App() {
       setActiveSims(sims);
     });
   }, [nativeAndroid, smsPermissionGranted]);
+
+  const openConversationFromNotification = useCallback((senderHandle: string) => {
+    const key = normalizeHandleKey(senderHandle);
+    const match = threadsRef.current.find((t) => normalizeHandleKey(t.senderHandle) === key);
+    if (match) {
+      setSelectedThreadId(match.id);
+      setCategoryFilter('all');
+      setActiveView('inbox');
+      setMobileShowDetail(true);
+      setThreads((prev) =>
+        prev.map((t) => (t.id === match.id ? { ...t, unreadCount: 0 } : t))
+      );
+      void clearNativeNotification(match.senderHandle);
+    } else {
+      setActiveView('inbox');
+      setMobileShowDetail(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!nativeAndroid) return;
+    const curThread = threadsRef.current.find((t) => t.id === selectedThreadId);
+    const isViewingThread =
+      activeView === 'inbox' &&
+      Boolean(curThread) &&
+      (typeof window === 'undefined' || window.innerWidth >= 768 || mobileShowDetail);
+    const isVisible = typeof document === 'undefined' || document.visibilityState === 'visible';
+    void setNativeActiveConversation(isViewingThread ? curThread!.senderHandle : null, isVisible);
+    if (isViewingThread && curThread) {
+      void clearNativeNotification(curThread.senderHandle);
+    }
+  }, [nativeAndroid, activeView, selectedThreadId, mobileShowDetail]);
+
+  // Apply Light / Dark / System theme mode to documentElement
+  useEffect(() => {
+    const mode = appSettings.themeMode ?? 'light';
+    const root = document.documentElement;
+    const apply = (dark: boolean) => {
+      root.classList.toggle('dark', dark);
+    };
+    if (mode === 'dark') {
+      apply(true);
+      return;
+    }
+    if (mode === 'light') {
+      apply(false);
+      return;
+    }
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    apply(mq.matches);
+    const listener = (e: MediaQueryListEvent) => apply(e.matches);
+    mq.addEventListener('change', listener);
+    return () => mq.removeEventListener('change', listener);
+  }, [appSettings.themeMode]);
+
+  const markThreadReadByHandle = useCallback((senderHandle: string) => {
+    const key = normalizeHandleKey(senderHandle);
+    setThreads((prev) =>
+      prev.map((t) =>
+        normalizeHandleKey(t.senderHandle) === key ||
+        senderMatchesPattern(t.senderName, t.senderHandle, senderHandle)
+          ? { ...t, unreadCount: 0 }
+          : t
+      )
+    );
+    if (nativeAndroid) {
+      void clearNativeNotification(senderHandle);
+    }
+  }, [nativeAndroid]);
+
+  const buildBackupPayload = useCallback((): PostlineBackupPayload => ({
+    version: 1,
+    createdAt: Date.now(),
+    threads,
+    customGroups,
+    rules,
+    quickResponses,
+    scheduledMessages,
+    trash,
+    settings: appSettings,
+    privacy: privacySettings,
+    blockedNumbers,
+  }), [threads, customGroups, rules, quickResponses, scheduledMessages, trash, appSettings, privacySettings, blockedNumbers]);
+
+  const handleRestoreBackup = useCallback((payload: PostlineBackupPayload) => {
+    if (Array.isArray(payload.threads)) setThreads(payload.threads);
+    if (Array.isArray(payload.customGroups)) setCustomGroups(payload.customGroups);
+    if (Array.isArray(payload.rules)) setRules(payload.rules);
+    if (Array.isArray(payload.quickResponses)) setQuickResponses(payload.quickResponses);
+    if (Array.isArray(payload.scheduledMessages)) setScheduledMessages(payload.scheduledMessages);
+    if (Array.isArray(payload.trash)) setTrash(payload.trash);
+    if (payload.settings) {
+      setAppSettings(hydrateAppSettings(payload.settings));
+    }
+    if (payload.privacy) {
+      setPrivacySettings({ ...DEFAULT_PRIVACY, ...payload.privacy });
+    }
+    if (Array.isArray(payload.blockedNumbers)) setBlockedNumbers(payload.blockedNumbers);
+  }, []);
+
+  const handleSendTestNotification = () => {
+    const sampleThread = threadsRef.current[0];
+    const senderName = sampleThread?.senderName || 'Postline';
+    const senderHandle = sampleThread?.senderHandle || 'Postline';
+    const sampleText = 'Notification alerts are working! Tap to open this conversation.';
+    setMessagePopup({
+      id: `popup-test-${Date.now()}`,
+      senderName,
+      senderHandle,
+      channel: sampleThread?.channel ?? 'sms',
+      category: sampleThread?.category ?? 'friends',
+      avatarUrl: sampleThread?.avatarUrl,
+      preview: sampleText,
+      timestamp: Date.now(),
+    });
+    if (appSettingsRef.current.messageSoundEnabled) {
+      playMessageChime();
+    }
+    void showIncomingSystemNotification({
+      senderName,
+      senderHandle,
+      body: sampleText,
+      channel: sampleThread?.channel ?? 'sms',
+      tag: 'postline-test-alert',
+      timestamp: Date.now(),
+      skipDedup: true,
+      onClick: () => openConversationFromNotification(senderHandle),
+    });
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -741,7 +930,41 @@ export default function App() {
         };
         return [created, ...prev];
       });
-      showToast(`New SMS from ${sms.contactName?.trim() || sms.address}`);
+      const senderKey = normalizeHandleKey(sms.address);
+      const existingThread = threadsRef.current.find(
+        (t) => normalizeHandleKey(t.senderHandle) === senderKey
+      );
+      const displayName = sms.contactName?.trim() || existingThread?.senderName || sms.address;
+      const isViewingThis =
+        activeViewRef.current === 'inbox' &&
+        existingThread &&
+        selectedThreadIdRef.current === existingThread.id &&
+        (typeof document === 'undefined' || !document.hidden) &&
+        (typeof window === 'undefined' || window.innerWidth >= 768 || mobileShowDetail);
+
+      if (!existingThread?.muted && !isViewingThis) {
+        const catForPrivacy = existingThread?.category ?? 'friends';
+        const isLockedCat =
+          privacyRef.current.lockedCategories.includes(catForPrivacy) &&
+          Boolean(privacyRef.current.pinHash);
+        if (appSettingsRef.current.messagePopupsEnabled) {
+          setMessagePopup({
+            id: `popup-sms-${sms.id}-${sms.timestamp}`,
+            senderName: displayName,
+            senderHandle: sms.address,
+            channel: 'sms',
+            category: catForPrivacy,
+            avatarUrl: existingThread?.avatarUrl,
+            preview: sms.body || 'New SMS message',
+            hiddenPreview: isLockedCat,
+            otpCode: isLockedCat ? undefined : extractOtpFromText(sms.body || ''),
+            timestamp: sms.timestamp,
+          });
+        }
+        if (appSettingsRef.current.messageSoundEnabled) {
+          playMessageChime();
+        }
+      }
     }).then((unsub) => {
       cleanupSms = unsub;
     });
@@ -752,16 +975,97 @@ export default function App() {
       cleanupInbox = unsub;
     });
 
+    let cleanupNotifTap = () => {};
+    let cleanupNotifMarkRead = () => {};
+    let cleanupNotifInlineReply = () => {};
+
+    void listenForNotificationTaps(({ senderHandle }) => {
+      if (senderHandle) {
+        openConversationFromNotification(senderHandle);
+      }
+    }).then((unsub) => {
+      cleanupNotifTap = unsub;
+    });
+
+    void listenForNotificationMarkRead(({ senderHandle }) => {
+      if (senderHandle) {
+        markThreadReadByHandle(senderHandle);
+      }
+    }).then((unsub) => {
+      cleanupNotifMarkRead = unsub;
+    });
+
+    void listenForNotificationInlineReply(({ senderHandle, channel, text }) => {
+      if (!senderHandle || !text.trim()) return;
+      const now = Date.now();
+      const key = normalizeHandleKey(senderHandle);
+      setThreads((prev) =>
+        prev.map((t) => {
+          if (
+            normalizeHandleKey(t.senderHandle) !== key &&
+            !senderMatchesPattern(t.senderName, t.senderHandle, senderHandle)
+          ) {
+            return t;
+          }
+          return {
+            ...t,
+            unreadCount: 0,
+            messages: [
+              ...t.messages,
+              {
+                id: `reply-notif-${now}`,
+                text: text.trim(),
+                timestamp: now,
+                direction: 'outgoing',
+                channel,
+                status: 'sent',
+              },
+            ],
+          };
+        })
+      );
+      if (channel === 'chat') {
+        openConversationFromNotification(senderHandle);
+      }
+    }).then((unsub) => {
+      cleanupNotifInlineReply = unsub;
+    });
+
+    void consumePendingNotificationTap().then((pending) => {
+      if (pending?.senderHandle) {
+        openConversationFromNotification(pending.senderHandle);
+      }
+    });
+
+    // Politely prompt for POST_NOTIFICATIONS on Android 13+ so message alerts work immediately
+    void getNotificationPermissionStateAsync().then((state) => {
+      if (state === 'default') {
+        void requestNotificationPermission();
+      }
+    });
+
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         void refreshAndroidSmsSilently();
       }
+      const curThread = threadsRef.current.find((t) => t.id === selectedThreadIdRef.current);
+      const isViewingThread =
+        activeViewRef.current === 'inbox' &&
+        Boolean(curThread) &&
+        (window.innerWidth >= 768 || mobileShowDetail);
+      void setNativeActiveConversation(
+        isViewingThread ? curThread!.senderHandle : null,
+        document.visibilityState === 'visible'
+      );
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       cleanupSms();
       cleanupInbox();
+      cleanupNotifTap();
+      cleanupNotifMarkRead();
+      cleanupNotifInlineReply();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [nativeAndroid]);
@@ -1020,7 +1324,16 @@ export default function App() {
           ...t,
           category: newCategory,
           categoryLockedByRule: true,
-          classificationReason: `Matched sender rule "${target.senderHandle}"`,
+          relationship:
+            newCategory === 'family'
+              ? 'family'
+              : t.relationship === 'family'
+              ? undefined
+              : t.relationship,
+          classificationReason:
+            newCategory === 'family'
+              ? 'Moved to Family permanently'
+              : `Matched sender rule "${target.senderHandle}"`,
           messages: t.messages.map((m) =>
             m.direction === 'incoming'
               ? {
@@ -1028,7 +1341,10 @@ export default function App() {
                   meta: {
                     ...m.meta,
                     matchedRuleId: activeRuleId,
-                    reason: `Matched sender rule "${target.senderHandle}"`,
+                    reason:
+                      newCategory === 'family'
+                        ? 'Moved to Family permanently'
+                        : `Matched sender rule "${target.senderHandle}"`,
                     confidence: 'high',
                   },
                 }
@@ -1039,7 +1355,11 @@ export default function App() {
     });
 
     const countLabel = movedCount > 1 ? ` (${movedCount} chats)` : '';
-    showToast(`Moved ${target.senderName}${countLabel} to ${groupLabel} · Future messages auto-grouped`);
+    showToast(
+      newCategory === 'family'
+        ? `Moved ${target.senderName}${countLabel} to Family permanently`
+        : `Moved ${target.senderName}${countLabel} to ${groupLabel} · Future messages auto-grouped`
+    );
   };
 
   const handleCreateCustomGroup = (rawName: string): CustomGroup | null => {
@@ -1309,10 +1629,17 @@ export default function App() {
     text: string;
     category: MessageCategory;
   }) => {
+    const simKey = normalizeHandleKey(payload.senderHandle);
+    const existing = threadsRef.current.find(
+      (t) => normalizeHandleKey(t.senderHandle) === simKey
+    );
+
     const result = classifyMessage({
       senderName: payload.senderName,
       senderHandle: payload.senderHandle,
       text: payload.text,
+      relationship: existing?.relationship,
+      isSavedContact: existing?.isSavedContact ?? false,
       customRules: rules,
     });
 
@@ -1325,11 +1652,7 @@ export default function App() {
       meta: result.meta,
     };
 
-    const simKey = normalizeHandleKey(payload.senderHandle);
-    const existing = threadsRef.current.find(
-      (t) => normalizeHandleKey(t.senderHandle) === simKey
-    );
-
+    const deliveredThreadId = existing ? existing.id : `t-sim-${Date.now()}`;
     if (existing) {
       setThreads((prev) =>
         prev.map((t) =>
@@ -1348,7 +1671,7 @@ export default function App() {
       setSelectedThreadId(existing.id);
     } else {
       const newThread: MessageThread = {
-        id: `t-sim-${Date.now()}`,
+        id: deliveredThreadId,
         senderName: payload.senderName,
         senderHandle: payload.senderHandle,
         channel: payload.channel,
@@ -1366,6 +1689,31 @@ export default function App() {
     setActiveView('inbox');
     setMobileShowDetail(true);
     showToast(`Delivered to ${getCategoryLabel(result.category, customGroups)} inbox`);
+    if (appSettingsRef.current.messagePopupsEnabled) {
+      setMessagePopup({
+        id: `popup-sim-${Date.now()}`,
+        senderName: payload.senderName,
+        senderHandle: payload.senderHandle,
+        channel: payload.channel,
+        category: result.category,
+        preview: payload.text,
+        otpCode: extractOtpFromText(payload.text),
+        timestamp: newMsg.timestamp,
+      });
+    }
+    if (appSettingsRef.current.messageSoundEnabled) {
+      playMessageChime();
+    }
+    if (nativeAndroid) {
+      void showIncomingSystemNotification({
+        senderName: payload.senderName,
+        senderHandle: payload.senderHandle,
+        body: payload.text,
+        channel: payload.channel,
+        timestamp: newMsg.timestamp,
+        skipDedup: true,
+      });
+    }
   };
 
   const handleAddRule = (ruleData: Omit<ClassificationRule, 'id'>) => {
@@ -1926,6 +2274,7 @@ export default function App() {
           settings={appSettings}
           privacySettings={privacySettings}
           threads={threads}
+          customGroups={customGroups}
           trashCount={trash.length}
           quickResponses={quickResponses}
           activeSims={activeSims}
@@ -1962,6 +2311,9 @@ export default function App() {
           onQuickInstall={install}
           onSyncAllSms={() => void syncAndroidSms(true)}
           onRequestDefaultSms={() => void handleRequestDefaultSms()}
+          onSendTestNotification={handleSendTestNotification}
+          onOpenExportBackup={() => setBackupModalMode('export')}
+          onOpenImportBackup={() => setBackupModalMode('import')}
         />
       )}
 
@@ -2155,6 +2507,34 @@ export default function App() {
           )}
         </div>
       )}
+
+      <MessagePopupBanner
+        popup={messagePopup}
+        onOpen={(popup) => {
+          setMessagePopup(null);
+          openConversationFromNotification(popup.senderHandle);
+        }}
+        onDismiss={() => setMessagePopup(null)}
+        onMarkRead={(popup) => {
+          markThreadReadByHandle(popup.senderHandle);
+          setMessagePopup(null);
+          showToast(`Marked ${popup.senderName} as read`);
+        }}
+        onCopyOtp={(otpCode) => {
+          if (navigator.clipboard?.writeText) {
+            void navigator.clipboard.writeText(otpCode);
+          }
+          showToast(`Copied OTP ${otpCode}`);
+        }}
+      />
+
+      <BackupRestoreModal
+        mode={backupModalMode}
+        getPayload={buildBackupPayload}
+        onRestore={handleRestoreBackup}
+        onClose={() => setBackupModalMode(null)}
+        onNotify={showToast}
+      />
 
       {toastMessage && (
         <div

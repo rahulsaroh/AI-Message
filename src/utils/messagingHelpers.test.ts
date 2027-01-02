@@ -2,14 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_APP_SETTINGS,
+  RETENTION_WINDOW_LABELS,
   applyRetentionSettings,
   countExpiredOtpMessages,
   countMessagesOlderThan,
   detectSuspiciousLinks,
   extractBankSummary,
   getDueScheduledMessages,
+  getGroupRetentionWindow,
   parseCurrencyAmount,
   pruneExpiredOtps,
+  setGroupRetentionWindow,
   sortThreadsPinnedFirst,
   toggleReaction,
 } from './messagingHelpers';
@@ -259,11 +262,16 @@ test('applyRetentionSettings removes expired OTP, promo, and spam messages while
   assert.equal(countMessagesOlderThan(threads, 'promo', '7d', now), 1);
   assert.equal(countMessagesOlderThan(threads, 'spam', '30d', now), 1);
 
-  const res = applyRetentionSettings(
-    threads,
-    { ...DEFAULT_APP_SETTINGS, otpAutoDelete: '24h', promoAutoDelete: '7d', spamAutoDelete: '30d' },
-    now
+  const testSettings = setGroupRetentionWindow(
+    setGroupRetentionWindow(
+      setGroupRetentionWindow(DEFAULT_APP_SETTINGS, 'otp', '24h'),
+      'promo',
+      '7d'
+    ),
+    'spam',
+    '30d'
   );
+  const res = applyRetentionSettings(threads, testSettings, now);
   assert.equal(res.removedOtp, 1);
   assert.equal(res.removedPromo, 1);
   assert.equal(res.removedSpam, 1);
@@ -275,3 +283,66 @@ test('applyRetentionSettings removes expired OTP, promo, and spam messages while
   );
 });
 
+test('applyRetentionSettings supports per-group timers (1d, 3d, 15d) across built-in and custom groups', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = 60 * day;
+  assert.equal(RETENTION_WINDOW_LABELS['24h'], '1 day');
+  assert.equal(RETENTION_WINDOW_LABELS['3d'], '3 days');
+  assert.equal(RETENTION_WINDOW_LABELS['15d'], '15 days');
+
+  let settings = setGroupRetentionWindow(DEFAULT_APP_SETTINGS, 'others', '3d');
+  settings = setGroupRetentionWindow(settings, 'friends', '15d');
+  settings = setGroupRetentionWindow(settings, 'custom:work', '24h');
+  assert.equal(getGroupRetentionWindow(settings, 'others'), '3d');
+  assert.equal(getGroupRetentionWindow(settings, 'friends'), '15d');
+  assert.equal(getGroupRetentionWindow(settings, 'custom:work'), '24h');
+
+  const threads: MessageThread[] = [
+    {
+      id: 'oth-1',
+      senderName: '+1 415 555 0194',
+      senderHandle: '+14155550194',
+      channel: 'sms',
+      category: 'others',
+      classificationReason: 'Unsaved',
+      unreadCount: 1,
+      messages: [
+        { id: 'u-old', text: 'Old', timestamp: now - 4 * day, direction: 'incoming', channel: 'sms' },
+        { id: 'u-star', text: 'Starred', timestamp: now - 4 * day, direction: 'incoming', channel: 'sms', starred: true },
+        { id: 'u-new', text: 'New', timestamp: now - 1 * day, direction: 'incoming', channel: 'sms' },
+      ],
+    },
+    {
+      id: 'fr-1',
+      senderName: 'Maya',
+      senderHandle: '+16505550171',
+      channel: 'sms',
+      category: 'friends',
+      classificationReason: 'Saved',
+      unreadCount: 0,
+      messages: [
+        { id: 'f-old', text: 'Old', timestamp: now - 16 * day, direction: 'incoming', channel: 'sms' },
+      ],
+    },
+    {
+      id: 'cw-1',
+      senderName: 'Boss',
+      senderHandle: '+14155550001',
+      channel: 'sms',
+      category: 'custom:work',
+      classificationReason: 'Rule',
+      unreadCount: 0,
+      messages: [
+        { id: 'w-old', text: 'Old', timestamp: now - 2 * day, direction: 'incoming', channel: 'sms' },
+      ],
+    },
+  ];
+
+  const res = applyRetentionSettings(threads, settings, now);
+  assert.equal(res.removedByCategory.others, 1);
+  assert.equal(res.removedByCategory.friends, 1);
+  assert.equal(res.removedByCategory['custom:work'], 1);
+  assert.equal(res.totalRemoved, 3);
+  assert.equal(res.threads.length, 1);
+  assert.deepEqual(res.threads[0].messages.map((m) => m.id), ['u-star', 'u-new']);
+});

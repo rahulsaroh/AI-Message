@@ -74,6 +74,14 @@ export function Avatar({ name, category, src, size = 'md' }: AvatarProps) {
     );
   }
 
+  if (category === 'others') {
+    return (
+      <div className={`${dim} shrink-0 rounded-full bg-slate-100 text-slate-600 border border-slate-200/80 flex items-center justify-center`}>
+        <User className="h-4 w-4" aria-hidden="true" />
+      </div>
+    );
+  }
+
   const initials = getInitials(safeName);
   return (
     <div className={`${dim} shrink-0 rounded-full bg-slate-200/80 text-slate-700 font-semibold flex items-center justify-center`}>

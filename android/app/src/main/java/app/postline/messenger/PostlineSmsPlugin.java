@@ -22,6 +22,7 @@ import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 
 import androidx.activity.result.ActivityResult;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSArray;
@@ -60,11 +61,19 @@ import java.util.concurrent.Executors;
         @Permission(
             alias = "phone",
             strings = { Manifest.permission.READ_PHONE_STATE }
+        ),
+        @Permission(
+            alias = "notifications",
+            strings = { Manifest.permission.POST_NOTIFICATIONS }
         )
     }
 )
 public class PostlineSmsPlugin extends Plugin {
     private static PostlineSmsPlugin activeInstance;
+    private static volatile boolean appInForeground = false;
+    private static volatile String activeSenderKey = null;
+    private static volatile String pendingOpenSender = null;
+    private static volatile String pendingOpenChannel = null;
     private BroadcastReceiver smsReceiver;
     private ContentObserver inboxObserver;
     private final ExecutorService smsExecutor = Executors.newSingleThreadExecutor();
@@ -80,6 +89,8 @@ public class PostlineSmsPlugin extends Plugin {
     public void load() {
         super.load();
         activeInstance = this;
+        appInForeground = true;
+        PostlineNotificationHelper.ensureChannels(getContext());
         registerIncomingReceiver();
         ensureInboxObserver();
     }
@@ -87,6 +98,7 @@ public class PostlineSmsPlugin extends Plugin {
     @Override
     protected void handleOnResume() {
         super.handleOnResume();
+        appInForeground = true;
         if (getPermissionState("sms") == PermissionState.GRANTED) {
             ensureInboxObserver();
             mainHandler.removeCallbacks(notifyInboxChangedRunnable);
@@ -95,7 +107,14 @@ public class PostlineSmsPlugin extends Plugin {
     }
 
     @Override
+    protected void handleOnPause() {
+        appInForeground = false;
+        super.handleOnPause();
+    }
+
+    @Override
     protected void handleOnDestroy() {
+        appInForeground = false;
         if (activeInstance == this) {
             activeInstance = null;
         }
@@ -142,13 +161,63 @@ public class PostlineSmsPlugin extends Plugin {
         }
     }
 
+    static boolean isActivelyViewingSender(String address) {
+        if (!appInForeground || activeSenderKey == null || address == null) return false;
+        return activeSenderKey.equals(PostlineNotificationHelper.normalizeKey(address));
+    }
+
+    static void handleNotificationTap(String senderHandle, String channel) {
+        pendingOpenSender = senderHandle;
+        pendingOpenChannel = channel;
+        PostlineSmsPlugin instance = activeInstance;
+        if (instance != null) {
+            JSObject payload = new JSObject();
+            payload.put("senderHandle", senderHandle);
+            payload.put("channel", channel != null ? channel : "sms");
+            instance.notifyListeners("notificationTapped", payload, true);
+        }
+    }
+
+    static void handleNotificationMarkRead(String senderHandle, String channel) {
+        PostlineSmsPlugin instance = activeInstance;
+        if (instance != null) {
+            JSObject payload = new JSObject();
+            payload.put("senderHandle", senderHandle);
+            payload.put("channel", channel != null ? channel : "sms");
+            instance.notifyListeners("notificationMarkedRead", payload, true);
+        }
+    }
+
+    static void handleNotificationInlineReply(String senderHandle, String channel, String text) {
+        PostlineSmsPlugin instance = activeInstance;
+        if (instance != null) {
+            JSObject payload = new JSObject();
+            payload.put("senderHandle", senderHandle);
+            payload.put("channel", channel != null ? channel : "sms");
+            payload.put("text", text);
+            instance.notifyListeners("notificationInlineReply", payload, true);
+        }
+    }
+
     static void emitIncomingFromDeliver(String address, String body, long timestamp) {
         PostlineSmsPlugin instance = activeInstance;
         if (instance == null) return;
+        String resolvedName = instance.resolveContactName(address);
+        if (!isActivelyViewingSender(address)) {
+            PostlineNotificationHelper.showMessageNotification(
+                instance.getContext(),
+                resolvedName,
+                address,
+                body,
+                "sms",
+                timestamp,
+                false
+            );
+        }
         JSObject payload = new JSObject();
         payload.put("id", "sms-live-" + timestamp + "-" + Math.abs((address + body).hashCode()));
         payload.put("address", address);
-        payload.put("contactName", instance.resolveContactName(address));
+        payload.put("contactName", resolvedName);
         payload.put("body", body);
         payload.put("timestamp", timestamp);
         payload.put("direction", "incoming");
@@ -224,6 +293,103 @@ public class PostlineSmsPlugin extends Plugin {
     private void permissionsCallback(PluginCall call) {
         ensureInboxObserver();
         getPermissionStatus(call);
+    }
+
+    private JSObject buildNotificationStatus() {
+        boolean systemEnabled = NotificationManagerCompat.from(getContext()).areNotificationsEnabled();
+        String state;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            PermissionState perm = getPermissionState("notifications");
+            if (perm == PermissionState.GRANTED) {
+                state = systemEnabled ? "granted" : "denied";
+            } else if (perm == PermissionState.DENIED) {
+                state = "denied";
+            } else {
+                state = "default";
+            }
+        } else {
+            state = systemEnabled ? "granted" : "denied";
+        }
+        JSObject res = new JSObject();
+        res.put("state", state);
+        res.put("enabledInSystem", systemEnabled);
+        return res;
+    }
+
+    @PluginMethod
+    public void getNotificationPermissionStatus(PluginCall call) {
+        call.resolve(buildNotificationStatus());
+    }
+
+    @PluginMethod
+    public void requestNotificationPermission(PluginCall call) {
+        PostlineNotificationHelper.ensureChannels(getContext());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (getPermissionState("notifications") != PermissionState.GRANTED) {
+                requestPermissionForAlias("notifications", call, "notificationPermissionCallback");
+                return;
+            }
+        }
+        call.resolve(buildNotificationStatus());
+    }
+
+    @PermissionCallback
+    private void notificationPermissionCallback(PluginCall call) {
+        call.resolve(buildNotificationStatus());
+    }
+
+    @PluginMethod
+    public void showMessageNotification(PluginCall call) {
+        String senderName = call.getString("senderName", "");
+        String senderHandle = call.getString("senderHandle", "Postline");
+        String body = call.getString("body", "New message");
+        String channel = call.getString("channel", "chat");
+        Long timestamp = call.getLong("timestamp", System.currentTimeMillis());
+        Boolean skipDedup = call.getBoolean("skipDedup", false);
+        PostlineNotificationHelper.showMessageNotification(
+            getContext(),
+            senderName,
+            senderHandle,
+            body,
+            channel,
+            timestamp != null ? timestamp : System.currentTimeMillis(),
+            Boolean.TRUE.equals(skipDedup)
+        );
+        JSObject res = new JSObject();
+        res.put("shown", PostlineNotificationHelper.canPostNotifications(getContext()));
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void clearNotification(PluginCall call) {
+        String senderHandle = call.getString("senderHandle", "");
+        PostlineNotificationHelper.clearNotificationForSender(getContext(), senderHandle);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void setActiveConversation(PluginCall call) {
+        String senderHandle = call.getString("senderHandle");
+        Boolean visible = call.getBoolean("visible", true);
+        appInForeground = Boolean.TRUE.equals(visible);
+        if (senderHandle != null && !senderHandle.trim().isEmpty()) {
+            activeSenderKey = PostlineNotificationHelper.normalizeKey(senderHandle);
+        } else {
+            activeSenderKey = null;
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void consumePendingNotificationTap(PluginCall call) {
+        JSObject res = new JSObject();
+        if (pendingOpenSender != null && !pendingOpenSender.trim().isEmpty()) {
+            res.put("senderHandle", pendingOpenSender);
+            res.put("channel", pendingOpenChannel != null ? pendingOpenChannel : "sms");
+            pendingOpenSender = null;
+            pendingOpenChannel = null;
+        }
+        call.resolve(res);
     }
 
     @PluginMethod

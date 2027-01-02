@@ -44,6 +44,18 @@ public class SmsDeliverReceiver extends BroadcastReceiver {
             // Only the Default SMS app has write access to Telephony.Sms.Inbox
         }
 
+        if (!PostlineSmsPlugin.isActivelyViewingSender(safeAddress)) {
+            PostlineNotificationHelper.showMessageNotification(
+                context,
+                null,
+                safeAddress,
+                fullBody,
+                "sms",
+                timestamp,
+                false
+            );
+        }
+
         PostlineSmsPlugin.emitIncomingFromDeliver(safeAddress, fullBody, timestamp);
     }
 }
